@@ -500,7 +500,7 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
 
 | Requirements | Status | Automated (planned file) | Manual only |
 |---|---|---|---|
-| NM-1 name | Planned | `manifest.test.ts`: `extName` is "Watchmark" | the name in Chrome's toolbar and in `chrome://extensions` |
+| NM-1 name | Implemented – unverified | `manifest.test.ts`: `extName` is "Watchmark" | the name in Chrome's toolbar and in `chrome://extensions` |
 | MD-1 to MD-8, §2.2, §2.3 | Planned | `ids.test.ts`, `parse.test.ts` (AC-1, AC-2) | — |
 | DET-1 to DET-5, settings §9.3 | Planned | `match.test.ts` (AC-3, AC-4, SP-4 for the core), `settings.test.ts` (AC-7) | — |
 | DET-6, YT-1 to YT-6, §3.2, WH-1, WH-2 | Planned | `cards.test.ts`, `place.test.ts`, `marks.test.ts` with `fixtures/youtube/` (AC-8, AC-9) | YT-7 live check (Task 1), AC-14, AC-15 |
@@ -510,11 +510,12 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
 | FA-1 to FA-8 | Planned | `file.test.ts`, `offscreen.test.ts`, `source.test.ts` (with fake handles) | Task 1 spike, AC-11 |
 | PO-1 to PO-9 | Planned | `popup.test.ts` | AC-16 against images 5 to 8 |
 | §7, SF-1 to SF-10, SA-1 to SA-6, SD-1 to SD-4 | Planned | `options.test.ts`, `rows.test.ts`, `appearance.test.ts`, `testvideo.test.ts`, `url.test.ts` | AC-16 against images 9 to 16, pickers, the 420 px layout |
-| §8 visual, §8.3 accessibility | Planned | `manifest.test.ts` (icons, bundled fonts, nothing remote), `contrast.test.ts` | keyboard walk-through, focus ring, reduced motion |
+| §8 visual, §8.3 accessibility | Planned (`manifest.test.ts` exists: icons, bundled fonts, nothing remote) | `manifest.test.ts` (icons, bundled fonts, nothing remote), `contrast.test.ts` | keyboard walk-through, focus ring, reduced motion |
 | SP-1 to SP-6 | Planned | `manifest.test.ts` (permissions), `match.test.ts` (SP-4 core), `marks.test.ts` (SP-3, SP-5) | SP-4 on a real page, SP-5 after reloading the extension |
 
 ## 16. Open and unverified items
 
+- **Not yet checked in Chrome:** `dist/` loads in Chrome without errors (Task 2 scaffold; no browser was available).
 - **[Proposed] items waiting for the owner:** MD-2, DET-4, WH-1, BT-4, TS-2, WR-3, WR-4, WR-8, PO-8, SF-2, SF-8, SA-3, SD-4, and the YouTube dark theme in §11.
 - **Plan decisions waiting for the owner:** D-12, D-13 and D-15.
 - **New UI copy waiting for the owner.** It is not in the brief and was written in the plan:

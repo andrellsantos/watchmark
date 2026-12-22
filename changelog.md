@@ -7,9 +7,13 @@ All notable changes to Watchmark, newest first.
 
 ## [Unreleased]
 
-Planning only: no extension code yet.
+Planning, spike docs and the project scaffold; no extension behavior yet.
 
 ### Added
+- Project scaffold (Task 2): Manifest V3 with the §9.2 permissions, two Vite builds (`dist/background.js` as an ES module, `dist/content.js` as one IIFE, D-02), vitest with happy-dom available (D-10), no runtime dependencies (D-01). The background, content, popup, options and offscreen entries are empty stubs.
+- The icon: a lime rounded square with an ink check at 16, 32, 48 and 128 px, drawn by `scripts/make-icons.mjs` (§8.2).
+- Bundled fonts Schibsted Grotesk (variable, 400 to 900) and JetBrains Mono (400, 500) with their OFL licenses, `src/shared/theme.css` with the §8.1 color tokens, the focus ring and reduced motion (§8.2, §8.3).
+- `public/_locales/en/messages.json` with `extName` = `Watchmark` (NM-1, SP-6) and `test/manifest.test.ts`.
 - `requirements.md` is the living source of truth. It holds:
   - the brief `design/initial-requirements.md` (Claude Design, 2026-12-22), with the brief's IDs kept and the acceptance checks numbered AC-1 to AC-16 (D-03);
   - §0 Requirement history;

@@ -65,6 +65,10 @@ Planned; update each line as its file is built.
   - `file-errors.ts`: `fileState`.
   - `messages.ts`: message types.
   - `theme.css`: the §8.1 tokens, fonts and focus ring.
+- `scripts/make-icons.mjs`: dependency-free PNG writer that draws `public/icons/{16,32,48,128}.png` (lime square, ink check, §8.2). Run it only to change the icon.
+- `public/`: `manifest.json` (MV3, §9.2 permissions), `_locales/en/messages.json`, `icons/`, `fonts/` (woff2 and OFL licenses). Copied as is to `dist/`.
+- `vite.config.ts` (service worker and HTML pages, also holds the vitest config) and `vite.content.config.ts` (content script IIFE).
+- `test/manifest.test.ts`: permissions, icon files, bundled fonts, nothing remote in `src/**/*.html` and `*.css`, non-empty messages.
 - `src/popup/`: `view.ts` (`popupView`, `countText`, `readAgo`) and the page.
 - `src/options/`: tabs (`#file`, `#appearance`, `#detection`) and `rows.ts` (`visibleRange`, the virtual list, SF-9).
 

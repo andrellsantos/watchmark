@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "122",
+  "name": "__MSG_extName__",
+  "description": "__MSG_extDescription__",
+  "version": "0.1.0",
+  "default_locale": "en",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
+  },
+  "options_page": "src/options/options.html",
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [
+    { "matches": ["https://www.youtube.com/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ],
+  "permissions": ["storage", "alarms", "offscreen"],
+  "host_permissions": ["https://www.youtube.com/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "web_accessible_resources": [
+    { "resources": ["fonts/*.woff2"], "matches": ["https://www.youtube.com/*"], "use_dynamic_url": true }
+  ]
+}

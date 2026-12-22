@@ -1,0 +1,43 @@
+/* Night lime tokens (§8.1) and bundled fonts (§8.2). Nothing loads from the network. */
+@font-face {
+  font-family: "Schibsted Grotesk";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/schibsted-grotesk-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+}
+
+:root {
+  --lime: #c8f04a;
+  --lime-soft: #ddf58f;
+  --ink: #15180e;
+  --surface: #2a2f1e;
+  --line: #3a4029;
+  --border: #6e7657;
+  --text: #f4f7ea;
+  --text-muted: #b2b8a2;
+  --switch-off: #5a6048;
+  --header-off: #c9cdbd;
+}
+
+:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+/* On lime surfaces the ring is ink (§8.3). */
+.on-lime:focus-visible, .on-lime :focus-visible { outline-color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
