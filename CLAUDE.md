@@ -52,11 +52,11 @@ Planned; update each line as its file is built.
   - `badge.ts`, `button.ts`, `toast.ts`: Shadow DOM UI.
   - `index.ts`: the observers, the batch pass, `teardown` and the orphan check (SP-5).
 - `src/background/`: the service worker.
-  - `index.ts`: `onInstalled` (default settings), the `hello` and `reread` messages, and the `reread` alarm that clears itself when no YouTube tab is open (SF-5). Built.
+  - `index.ts`: `onInstalled` (default settings), the `hello`, `reread`, `mark` and `undo` messages and the `reread` alarm (it clears itself when no YouTube tab is open, SF-5). Marks, undos and every reread (hello, message, alarm) run through one `serial()` queue, so a reread cannot put old text over a mark (WR-6, D-08). Built.
   - `offscreen.ts`: `ensureOffscreen`, behind one shared promise (FA-3). Built.
   - `source.ts`: `reread` for the file source; keeps the old text when a read fails (FA-4). The URL source is Task 16; text does nothing. Built.
-  - `queue.ts`: `serial`.
-  - `mark.ts`: `handleMark` and `handleUndo`, where a mark is written to.
+  - `queue.ts`: `serial`, jobs one at a time in call order; a failed job does not block the next (WR-6). Built.
+  - `mark.ts`: `handleMark` and `handleUndo` with `MarkDeps`. They route to the file (through the offscreen `edit` message), the pasted text or local overrides, write the new text to `cache` after a file mark, and return a `MarkResult` with a message key (WR-1 to WR-9, TS-3, D-15). Built.
   - `badge.ts`: the toolbar badge and the per-tab counts in `storage.session`.
 - `src/offscreen/`: `file.ts` (`readFile`, `editFile`; it always calls `queryPermission` first and never prompts, FA-4; it keeps the BOM) and `offscreen.ts`, the message listener for `{ target: 'offscreen', type: 'read' | 'edit' }`; it keeps its last handle in `held` (may keep the session grant alive, unverified). Built.
 - `src/shared/`:
@@ -64,7 +64,7 @@ Planned; update each line as its file is built.
   - `i18n.ts`: `t`, `localize`. Built.
   - `handle.ts`: `loadHandle`, `storeHandle`, `forgetHandle` over the IndexedDB `watchmark` (thin, no unit test). Built.
   - `file-errors.ts`: `fileState`. Built.
-  - `messages.ts`: message types.
+  - `messages.ts`: `Msg`, `UndoToken`, `MarkResult`. Built.
   - `theme.css`: the §8.1 tokens, fonts and focus ring.
 - `scripts/make-icons.mjs`: dependency-free PNG writer that draws `public/icons/{16,32,48,128}.png` (lime square, ink check, §8.2). Run it only to change the icon.
 - `public/`: `manifest.json` (MV3, §9.2 permissions), `_locales/en/messages.json`, `icons/`, `fonts/` (woff2 and OFL licenses). Copied as is to `dist/`.

@@ -1,4 +1,15 @@
 {
   "extName": { "message": "Watchmark" },
-  "extDescription": { "message": "Marks the YouTube videos you have already seen, from a Markdown list you own." }
+  "extDescription": { "message": "Marks the YouTube videos you have already seen, from a Markdown list you own." },
+  "toastAdded": { "message": "Added to $FILE$", "placeholders": { "file": { "content": "$1" } } },
+  "toastRemoved": { "message": "Removed from $FILE$", "placeholders": { "file": { "content": "$1" } } },
+  "toastLocalMarked": { "message": "Marked in Watchmark only" },
+  "toastLocalUnmarked": { "message": "Unmarked in Watchmark only" },
+  "toastOtherText": { "message": "This line has other text. Edit it in the file." },
+  "pastedTextName": { "message": "your pasted list" },
+  "errExpired": { "message": "Chrome no longer allows access to $FILE$. Open Watchmark to allow it.", "placeholders": { "file": { "content": "$1" } } },
+  "errMissing": { "message": "$FILE$ was moved or deleted.", "placeholders": { "file": { "content": "$1" } } },
+  "errLocked": { "message": "$FILE$ is in use by another app. Try again.", "placeholders": { "file": { "content": "$1" } } },
+  "errGeneric": { "message": "Couldn't write to $FILE$.", "placeholders": { "file": { "content": "$1" } } },
+  "errUndo": { "message": "Couldn't undo: that line changed in the file." }
 }

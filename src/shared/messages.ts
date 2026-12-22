@@ -1,0 +1,18 @@
+// Messages from pages and content scripts to the service worker. Messages with a `target` go to the offscreen document instead.
+import type { Patch } from '../core/types';
+
+export type UndoToken =
+  | { where: 'file' | 'text'; patches: Patch[] }                  // the patches that were applied; undo inverts them (WR-7)
+  | { where: 'local'; id: string; before: boolean | null };       // the override before the mark; null: there was none
+
+export type Msg =
+  | { type: 'hello' }
+  | { type: 'count'; seen: number; total: number }
+  | { type: 'mark'; video: { id: string; title: string }; seen: boolean }
+  | { type: 'undo'; undo: UndoToken }
+  | { type: 'reread' };
+
+/** `message` is a key from messages.json; `subs` fill its placeholders. */
+export type MarkResult =
+  | { ok: true; message: string; subs: string[]; undo: UndoToken }
+  | { ok: false; message: string; subs: string[] };
