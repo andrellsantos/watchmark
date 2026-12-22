@@ -1,6 +1,6 @@
 // The one stylesheet injected into the YouTube page (D-09). Every rule starts with the mode on <html> and uses attribute selectors
 // only, so it holds nothing for a page that is not marked. The badge itself is styled inside its shadow root (SP-3).
-import { DARK_THEME, THUMB_BOX, THUMB_IMG, TITLE } from './selectors';
+import { COMPACT, DARK_THEME, THUMB_BOX, THUMB_IMG, TITLE } from './selectors';
 
 // D-14: the page loads the bundled fonts through web_accessible_resources.
 const font = (family: string, weight: string, file: string) =>
@@ -23,5 +23,11 @@ export function pageCss(): string {
     `html[data-wm-mode="hide"] ${SEEN} { display: none !important; }`,
     // The badge sits in the thumbnail box. Zero specificity: it only fills in when YouTube leaves the box unpositioned.
     `:where(html[data-wm-mode] ${SEEN} :is(${THUMB_BOX})) { position: relative; }`,
+    // The mark button (BT-4). On a compact card it sits over the thumbnail and shows on hover and keyboard focus.
+    `:where(html[data-wm-mode] :is(${THUMB_BOX}):has(> watchmark-button)) { position: relative; }`,
+    `html[data-wm-mode] watchmark-button[data-compact] { opacity: 0; pointer-events: none; }`,
+    `html[data-wm-mode] :is(${COMPACT}):is(:hover, :focus-within) watchmark-button[data-compact] { opacity: 1; pointer-events: auto; }`,
+    // [Proposed] §11: the dark theme, as variables the button's shadow root reads.
+    `html[data-wm-mode]${DARK_THEME} watchmark-button { --wm-border: #6E7657; --wm-check: #F4F7EA; --wm-bg: transparent; --wm-ring: #F4F7EA; }`,
   ].join('\n');
 }

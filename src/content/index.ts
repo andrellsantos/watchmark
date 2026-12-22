@@ -2,12 +2,14 @@
 import { buildIndex } from '../core/match';
 import { parseList } from '../core/parse';
 import type { Settings } from '../core/types';
-import type { Msg } from '../shared/messages';
+import { t } from '../shared/i18n';
+import type { MarkResult, Msg } from '../shared/messages';
 import { listText, loadState, onState, type State } from '../shared/storage';
-import { cardOf, findCards } from './cards';
+import { cardOf, findCards, readCard } from './cards';
 import { createMarker, type CardResult, type PageCtx } from './marks';
 import { INACTIVE_PAGE, TITLE } from './selectors';
 import { pageCss } from './styles';
+import { hideToast, showToast } from './toast';
 
 interface Session { teardown(): void; stop(): void }
 let session: Session | null = null;
@@ -20,6 +22,10 @@ export function stop(): void { session?.stop(); session = null; }
 // A node that is ours: nothing it does may schedule work (YT-6).
 const own = (n: Node) => n instanceof Element && (n.localName.startsWith('watchmark-') || n.id === 'watchmark-style');
 const send = (m: Msg) => { try { void chrome.runtime.sendMessage(m).catch(() => {}); } catch { /* the extension went away */ } };
+/** A message with an answer. undefined: no answer (the worker restarted, or the extension went away). */
+const ask = async (m: Msg): Promise<MarkResult | undefined> => {
+  try { return (await chrome.runtime.sendMessage(m)) as MarkResult | undefined; } catch { return undefined; }
+};
 
 export async function start(): Promise<void> {
   stop();
@@ -29,6 +35,10 @@ export async function start(): Promise<void> {
   const dirty = new Set<Element>();
   let watched = new WeakSet<Element>(); // title elements already observed
   let ctx: Omit<PageCtx, 'pathname'> | null = null;
+  let state: State | null = null;
+  const pending = new Map<string, boolean>(); // TS-3: the card shows the new state while the worker writes
+  const pendingNo = new Map<string, number>(); // which click set it: an older answer must not clear a newer click
+  let clicks = 0;
   let version = 0;
   let sent: { seen: number; total: number } | null = null;
   let raf = 0;
@@ -91,7 +101,7 @@ export async function start(): Promise<void> {
   function evaluate(card: Element): void {
     if (!ctx) return;
     if (!card.isConnected) { results.delete(card); return; }
-    results.set(card, marker.evaluate(card, { ...ctx, pathname: location.pathname }));
+    results.set(card, marker.evaluate(card, pageCtx(ctx)));
     const title = card.querySelector(TITLE); // YT-2: the title can change after the href
     if (title && !watched.has(title)) {
       watched.add(title);
@@ -103,6 +113,38 @@ export async function start(): Promise<void> {
     if (!live() || !attached) return;
     findCards(document).forEach(evaluate);
     report();
+  }
+
+  const pageCtx = (c: Omit<PageCtx, 'pathname'>): PageCtx => ({ ...c, pathname: location.pathname });
+
+  // BT-3, YT-2: what a click acts on is read from the card NOW. The card may have been reused for another video since its button was drawn.
+  async function toggle(card: Element): Promise<void> {
+    if (!live() || !attached || !ctx) return;
+    const info = readCard(card);
+    const now = info && marker.evaluate(card, pageCtx(ctx)); // fresh: the decision for this very video, pending marks included
+    if (!info || !now) return;
+    const seen = !now.seen;
+    const no = ++clicks;
+    pending.set(info.id, seen);
+    pendingNo.set(info.id, no);
+    fullPass();
+    const r = await ask({ type: 'mark', video: { id: info.id, title: info.title }, seen });
+    if (pendingNo.get(info.id) === no) { pending.delete(info.id); pendingNo.delete(info.id); }
+    if (!live() || !attached) return;
+    if (r?.ok) { // the card is already right; the storage change confirms it
+      showToast({ text: t(r.message, ...r.subs), undoLabel: t('toastUndo'), onUndo: () => void undo(r.undo) });
+      return;
+    }
+    fullPass(); // TS-3: back to what the list says
+    const file = state?.settings.source === 'text' ? t('pastedTextName') : state?.cache.name;
+    showToast({ text: r ? t(r.message, ...r.subs) : file ? t('errGeneric', file) : t('errUnreachable') });
+  }
+
+  async function undo(token: Extract<Msg, { type: 'undo' }>['undo']): Promise<void> {
+    const r = await ask({ type: 'undo', undo: token });
+    if (!live() || !attached) return;
+    if (r?.ok && !r.message) hideToast(); // the card follows the storage change
+    else showToast({ text: r ? t(r.message, ...r.subs) : t('errUndo') });
   }
 
   // D-06: unique IDs, and only for cards on the page now: a card of an earlier page that YouTube keeps in a [hidden] subtree is left out.
@@ -147,6 +189,8 @@ export async function start(): Promise<void> {
     attached = false;
     dirty.clear();
     results.clear();
+    pending.clear();
+    pendingNo.clear();
     sent = null;
     marker.clearAll();
     document.getElementById('watchmark-style')?.remove();
@@ -159,10 +203,15 @@ export async function start(): Promise<void> {
   function apply(s: State): void {
     if (!live()) return;
     if (!s.settings.enabled) { restore(); return; }
+    state = s;
+    // D-15: with a file to write to but none chosen, a mark could only fail, so there is no button.
+    const canMark = !(s.settings.source === 'file' && s.settings.writeOnMark && s.cache.state === 'none');
     ctx = {
       index: buildIndex(parseList(listText(s.settings, s.cache)), s.settings.rule, s.settings.section, s.overrides),
       settings: s.settings,
       version: ++version, // every cached decision is out of date
+      pending,
+      onToggle: canMark ? (card) => void toggle(card) : undefined,
     };
     setPage(s.settings);
     attach();
