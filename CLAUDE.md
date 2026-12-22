@@ -71,7 +71,11 @@ Planned; update each line as its file is built.
 - `vite.config.ts` (service worker and HTML pages, also holds the vitest config) and `vite.content.config.ts` (content script IIFE).
 - `test/manifest.test.ts`: permissions, icon files, bundled fonts, nothing remote in `src/**/*.html` and `*.css`, non-empty messages.
 - `src/popup/`: `view.ts` (`popupView`, `countText`, `readAgo`, `readWhen`, `videoCount`, `fileNote`; pure, PO-1 to PO-8) and the page: `popup.html` (every state is a `data-views` element), `popup.css` and `popup.ts` (loads the handle at open so **Allow access** calls `requestPermission` first in its click, FA-5; no `runtime.onMessage`, it follows storage `onChanged`). Built.
-- `src/options/`: tabs (`#file`, `#appearance`, `#detection`) and `rows.ts` (`visibleRange`, the virtual list, SF-9).
+- `src/options/`: the settings page. Built so far: the shell and the MD file tab (Task 13). The Appearance and Detection tabs are empty sections that Tasks 14 and 15 fill.
+  - `options.html`, `options.css`, `options.ts`: the three tabs routed by hash (`#file`, `#appearance`, `#detection`), two columns from 860 px (§7.4). `options.ts` registers no `runtime.onMessage` listener.
+  - `view.ts`: `tabFromHash`, `fileTabView`, `cleanSection` (SF-4) and `fileStatusKey`. Pure.
+  - `file-tab.ts`: `initFileTab`. Change file (one click: picker, then `requestPermission` before any other await), Create a new file (`?create=1`), Allow access (`?allow=1`), the settings controls, the debounced text box, the count and the table.
+  - `rows.ts`: `visibleRange` and `mountRows`, the virtual list (SF-9).
 
 ## How to add new requirements without breaking existing ones
 

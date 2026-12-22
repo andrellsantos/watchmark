@@ -1,1 +1,24 @@
-// Stub: no behavior yet.
+import { localize } from '../shared/i18n';
+import { loadState, onState } from '../shared/storage';
+import { initFileTab } from './file-tab';
+import { tabFromHash } from './view';
+
+// §7: each tab has its own URL, `options.html#file`, `#appearance` and `#detection`.
+function route() {
+  const tab = tabFromHash(location.hash);
+  for (const e of document.querySelectorAll<HTMLElement>('main > [data-tab]')) e.hidden = e.dataset.tab !== tab;
+  for (const a of document.querySelectorAll<HTMLElement>('nav a')) {
+    if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+}
+
+async function init() {
+  localize(document);
+  route();
+  window.addEventListener('hashchange', route);
+  const render = await initFileTab(new URLSearchParams(location.search), await loadState());
+  onState(render); // D-04: every change, here or in the popup, arrives through storage
+}
+
+void init();

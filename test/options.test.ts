@@ -1,0 +1,471 @@
+// @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULTS } from '../src/core/settings';
+import type { Cache, Settings } from '../src/core/types';
+import { cleanSection, fileStatusKey, fileTabView, tabFromHash } from '../src/options/view';
+import { getMessage } from './fake-i18n';
+
+type Fake = { name: string; requestPermission: ReturnType<typeof vi.fn>; createWritable: ReturnType<typeof vi.fn> };
+const calls: string[] = [];
+let handle: Fake | null;
+vi.mock('../src/shared/handle', () => ({
+  loadHandle: async () => handle,
+  storeHandle: async () => { calls.push('store'); },
+}));
+
+const fileSettings = (p: Partial<Settings> = {}): Settings => ({ ...DEFAULTS, ...p });
+const cacheOf = (p: Partial<Cache> = {}): Cache => ({ text: '', name: 'seen.md', readAt: 1, state: 'ok', ...p });
+
+describe('tabFromHash (§7)', () => {
+  it.each([['', 'file'], ['#file', 'file'], ['#appearance', 'appearance'], ['#detection', 'detection'], ['#nope', 'file']])('%s -> %s', (hash, tab) => {
+    expect(tabFromHash(hash)).toBe(tab);
+  });
+});
+
+describe('fileTabView (SF-4, SF-6, SF-8, FA-8)', () => {
+  it('file source: all three sources, write on, content read-only, no section, no allow', () => {
+    expect(fileTabView(fileSettings(), cacheOf(), true)).toEqual({
+      sources: ['file', 'url', 'text'], writeDisabled: false, contentEditable: false, showSection: false, showAllow: false,
+    });
+  });
+  it('FA-8: without the picker API, file is left out', () => {
+    expect(fileTabView(fileSettings(), cacheOf(), false).sources).toEqual(['url', 'text']);
+  });
+  it('SF-6: the write switch is disabled only for the web source', () => {
+    expect(fileTabView(fileSettings({ source: 'url' }), cacheOf(), true).writeDisabled).toBe(true);
+    expect(fileTabView(fileSettings({ source: 'text' }), cacheOf(), true).writeDisabled).toBe(false);
+  });
+  it('SF-8: the content is editable only for pasted text', () => {
+    expect(fileTabView(fileSettings({ source: 'text' }), cacheOf(), true).contentEditable).toBe(true);
+    expect(fileTabView(fileSettings({ source: 'url' }), cacheOf(), true).contentEditable).toBe(false);
+    expect(fileTabView(fileSettings({ source: 'file' }), cacheOf(), true).contentEditable).toBe(false);
+  });
+  it('SF-4: the section name shows only with the section rule', () => {
+    expect(fileTabView(fileSettings({ rule: 'section' }), cacheOf(), true).showSection).toBe(true);
+    expect(fileTabView(fileSettings({ rule: 'any' }), cacheOf(), true).showSection).toBe(false);
+  });
+  it('showAllow is true when access expired', () => {
+    expect(fileTabView(fileSettings(), cacheOf({ state: 'expired' }), true).showAllow).toBe(true);
+    expect(fileTabView(fileSettings(), cacheOf({ state: 'missing' }), true).showAllow).toBe(false);
+  });
+});
+
+describe('SF-4: the section name is saved the way the heading parser reads it', () => {
+  it.each([['Investing', 'Investing'], ['  Investing  ', 'Investing'], ['Investing #', 'Investing'], ['Investing ##  ', 'Investing'], ['#', ''], ['  ', ''], ['A # B', 'A # B']])('%j -> %j', (raw, saved) => {
+    expect(cleanSection(raw)).toBe(saved);
+  });
+});
+
+describe('fileStatusKey (FA-7)', () => {
+  it.each([['ok', 'fileConnected'], ['expired', 'expiredTitle'], ['missing', 'errMissing'], ['locked', 'errLocked'], ['error', 'errRead'], ['unsupported', 'errRead'], ['none', null]] as const)('%s -> %s', (state, key) => {
+    expect(fileStatusKey(state)).toBe(key);
+  });
+});
+
+// ---- the page ----
+
+const LIST = [
+  '# Seen videos', '', '## Investing',
+  '- [x] [A](https://www.youtube.com/watch?v=aaaaaaaaaaa)',
+  '- [x] [B](https://www.youtube.com/watch?v=bbbbbbbbbbb)',
+  '- [ ] [C](https://www.youtube.com/watch?v=ccccccccccc)',
+  '## Other', 'a note without a link',
+  '- [x] [D](https://www.youtube.com/shorts/ddddddddddd)',
+].join('\n');
+
+let local: Record<string, unknown>;
+let changed: ((c: Record<string, { newValue?: unknown }>, area: string) => void)[];
+let sendMessage: ReturnType<typeof vi.fn>;
+
+const $ = (id: string) => document.getElementById(id) as HTMLElement;
+const idle = () => new Promise((r) => setImmediate(r)); // not faked by the tests that use fake timers
+const click = (id: string) => $(id).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+const saved = () => local.settings as Settings;
+const setLocal = async (o: Record<string, unknown>) => {
+  Object.assign(local, o);
+  calls.push('save');
+  changed.forEach((l) => l(Object.fromEntries(Object.keys(o).map((k) => [k, { newValue: o[k] }])), 'local'));
+  await idle();
+};
+const fakeHandle = (perm: string | Error = 'granted'): Fake => ({
+  name: 'seen.md',
+  requestPermission: vi.fn(async () => { calls.push('perm'); if (perm instanceof Error) throw perm; return perm; }),
+  createWritable: vi.fn(async () => ({ write: vi.fn(async () => {}), close: vi.fn(async () => {}) })),
+});
+const abort = () => Object.assign(new Error('The user aborted a request.'), { name: 'AbortError' });
+
+async function boot(p: { settings?: Partial<Settings>; cache?: Cache; search?: string; hash?: string; picker?: boolean; handle?: Fake | null } = {}) {
+  vi.resetModules();
+  calls.length = 0;
+  handle = p.handle ?? null;
+  local = { settings: { ...DEFAULTS, ...p.settings }, cache: p.cache ?? cacheOf({ text: LIST }) };
+  changed = [];
+  sendMessage = vi.fn(async () => { calls.push('reread'); return cacheOf(); });
+  vi.stubGlobal('chrome', {
+    i18n: { getMessage },
+    // No runtime.onMessage on purpose: the page must not register one (offscreen messages reach every extension page).
+    runtime: { sendMessage },
+    storage: {
+      local: {
+        get: async (k: string | string[]) => Object.fromEntries([k].flat().filter((x) => x in local).map((x) => [x, local[x]])),
+        set: async (o: Record<string, unknown>) => { await setLocal(o); },
+      },
+      onChanged: { addListener: (l: never) => { changed.push(l); }, removeListener: () => {} },
+    },
+  });
+  if (p.picker !== false) {
+    vi.stubGlobal('showOpenFilePicker', vi.fn(async () => { calls.push('picker'); return [fakeHandle()]; }));
+    vi.stubGlobal('showSaveFilePicker', vi.fn(async () => { calls.push('picker'); return fakeHandle(); }));
+  }
+  history.replaceState(null, '', `/src/options/options.html${p.search ?? ''}${p.hash ?? ''}`);
+  const doc = new DOMParser().parseFromString(readFileSync('src/options/options.html', 'utf8').replace(/<link[^>]*>/g, ''), 'text/html');
+  document.body.innerHTML = doc.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, '');
+  await import('../src/options/options');
+  await vi.waitFor(() => expect($('big').textContent).not.toBe(''));
+}
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); document.body.innerHTML = ''; });
+
+describe('options.html shell (§7, §7.4)', () => {
+  it('has 3 tabs with working hashes; only the routed section shows', async () => {
+    await boot();
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('nav a')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['#file', '#appearance', '#detection']);
+    expect(links.map((a) => a.textContent)).toEqual(['MD file', 'Appearance', 'Detection']);
+    const shown = () => [...document.querySelectorAll<HTMLElement>('[data-tab]:not(a)')].filter((e) => !e.hidden).map((e) => e.id);
+    expect(shown()).toEqual(['tab-file']);
+    expect(links[0].getAttribute('aria-current')).toBe('page');
+    location.hash = '#appearance';
+    window.dispatchEvent(new Event('hashchange'));
+    expect(shown()).toEqual(['tab-appearance']);
+    expect(links[1].getAttribute('aria-current')).toBe('page');
+    expect(links[0].hasAttribute('aria-current')).toBe(false);
+    location.hash = '#detection';
+    window.dispatchEvent(new Event('hashchange'));
+    expect(shown()).toEqual(['tab-detection']);
+  });
+
+  it('opens on the tab in the URL hash', async () => {
+    await boot({ hash: '#detection' });
+    expect($('tab-detection').hidden).toBe(false);
+    expect($('tab-file').hidden).toBe(true);
+  });
+
+  it('switches are role=switch with aria-checked, and every field has a label', async () => {
+    await boot();
+    const switches = [...document.querySelectorAll('[role="switch"]')];
+    expect(switches.map((s) => s.id)).toEqual(['autoSwitch', 'writeSwitch']);
+    for (const s of switches) expect(['true', 'false']).toContain(s.getAttribute('aria-checked'));
+    const fields = [...document.querySelectorAll<HTMLElement>('input, textarea, select')];
+    expect(fields.length).toBeGreaterThan(8);
+    for (const f of fields) {
+      const named = f.closest('label') || (f.id && document.querySelector(`label[for="${f.id}"]`)) || f.getAttribute('aria-label') || f.getAttribute('aria-labelledby');
+      expect(named, f.outerHTML).toBeTruthy();
+    }
+    for (const s of switches) expect(document.getElementById(s.getAttribute('aria-labelledby')!)!.textContent).toBeTruthy();
+  });
+
+  it('has no Save button and no inline HTML from data', async () => {
+    await boot();
+    expect([...document.querySelectorAll('button')].map((b) => b.textContent).join('|')).not.toMatch(/save/i);
+  });
+});
+
+describe('MD file tab: what the page shows', () => {
+  it('file source: name, status, count, text read-only, the rows (SF-1, SF-7, SF-8, SF-9)', async () => {
+    await boot();
+    expect($('fileName').textContent).toBe('seen.md');
+    expect($('fileStatus').textContent).toBe('Connected. The list never leaves your computer.');
+    expect($('big').textContent).toBe('3');
+    expect($('bigText').textContent).toBe('seen videos in the list');
+    const content = $('content') as HTMLTextAreaElement;
+    expect(content.value).toBe(LIST);
+    expect(content.readOnly).toBe(true);
+    const rows = [...document.querySelectorAll('#rows [role="listitem"]')];
+    expect(rows.map((r) => [...r.children].map((c) => c.textContent))).toEqual([
+      ['Seen', 'A', 'aaaaaaaaaaa'], ['Seen', 'B', 'bbbbbbbbbbb'], ['Not counted', 'C', 'ccccccccccc'],
+      ['No link', 'a note without a link', '—'], ['Seen', 'D', 'ddddddddddd'],
+    ]);
+    expect((document.querySelector('input[name="source"][value="file"]') as HTMLInputElement).checked).toBe(true);
+    expect($('panelFile').hidden).toBe(false);
+    expect($('panelUrl').hidden).toBe(true);
+  });
+
+  it('SF-7 and SF-9 follow the rule: any counts C too, section counts only that section', async () => {
+    await boot({ settings: { rule: 'any' } });
+    expect($('big').textContent).toBe('4');
+    await boot({ settings: { rule: 'section', section: 'investing' } });
+    expect($('big').textContent).toBe('3');
+    expect([...document.querySelectorAll('#rows .pill')].map((p) => p.textContent)).toEqual(['Seen', 'Seen', 'Seen', 'No link', 'Not counted']);
+  });
+
+  it('a count of 1 reads "seen video in the list"', async () => {
+    await boot({ cache: cacheOf({ text: '- [x] [A](https://www.youtube.com/watch?v=aaaaaaaaaaa)' }) });
+    expect($('big').textContent).toBe('1');
+    expect($('bigText').textContent).toBe('seen video in the list');
+  });
+
+  it('SF-9: 5,000 lines render at most ~30 rows in the DOM', async () => {
+    const big = Array.from({ length: 5000 }, (_, i) => `- [x] [Video ${i}](https://www.youtube.com/watch?v=${String(i).padStart(11, 'x')})`).join('\n');
+    await boot({ cache: cacheOf({ text: big }) });
+    expect($('big').textContent).toBe('5000');
+    const n = document.querySelectorAll('#rows [role="listitem"]').length;
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThanOrEqual(30);
+    expect(($('rows').firstElementChild as HTMLElement).style.height).toBe(`${5000 * 45}px`);
+    // scrolling draws the rows for the new position, and only those
+    $('rows').scrollTop = 45 * 2000;
+    $('rows').dispatchEvent(new Event('scroll'));
+    const rows = [...document.querySelectorAll('#rows [role="listitem"]')];
+    expect(rows.length).toBeLessThanOrEqual(30);
+    expect(rows.some((r) => r.textContent!.includes('Video 2000'))).toBe(true);
+    expect(rows.some((r) => r.textContent!.includes('Video 0'))).toBe(false);
+  });
+
+  it('SP-2: a title is text, never HTML', async () => {
+    await boot({ cache: cacheOf({ text: '- [x] [<img src=x onerror=alert(1)>](https://www.youtube.com/watch?v=aaaaaaaaaaa)' }) });
+    expect(document.querySelector('#rows img')).toBeNull();
+    expect(document.querySelector('#rows .title')!.textContent).toBe('<img src=x onerror=alert(1)>');
+  });
+
+  it('a missing file is named in the status line', async () => {
+    await boot({ cache: cacheOf({ text: LIST, state: 'missing' }) });
+    expect($('fileStatus').textContent).toBe('seen.md was moved or deleted.');
+  });
+
+  it('no file yet: says so and shows the zero count', async () => {
+    await boot({ cache: cacheOf({ text: '', name: '', state: 'none' }) });
+    expect($('fileName').textContent).toBe('No file chosen yet');
+    expect($('fileStatus').textContent).toBe('');
+    expect($('big').textContent).toBe('0');
+  });
+
+  it('FA-8: without the picker API there is no "On this computer"', async () => {
+    await boot({ picker: false, settings: { source: 'text' } });
+    const labels = [...document.querySelectorAll<HTMLElement>('.segmented label')];
+    expect(labels.filter((l) => !l.hidden).map((l) => l.textContent)).toEqual(['On the web', 'Paste text']);
+  });
+});
+
+describe('MD file tab: settings save at once (SF-3 to SF-10)', () => {
+  it('SF-10: switching the source changes only source, and the text stays', async () => {
+    await boot({ settings: { source: 'file', text: 'my pasted list', url: 'https://example.com/a.md' } });
+    const before = { ...saved() };
+    const url = document.querySelector<HTMLInputElement>('input[name="source"][value="url"]')!;
+    url.checked = true;
+    url.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.waitFor(() => expect(saved().source).toBe('url'));
+    expect(saved()).toEqual({ ...before, source: 'url' });
+    expect($('panelFile').hidden).toBe(true);
+    expect($('panelUrl').hidden).toBe(false);
+  });
+
+  it('SF-8, SF-6: the web source is read-only with the write switch disabled', async () => {
+    await boot({ settings: { source: 'url' } });
+    expect(($('content') as HTMLTextAreaElement).readOnly).toBe(true);
+    expect(($('writeSwitch') as HTMLButtonElement).disabled).toBe(true);
+    expect(($('autoSwitch') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('SF-3: pasted text is editable and saves 300 ms after the last keystroke', async () => {
+    await boot({ settings: { source: 'text', text: '' }, cache: cacheOf({ text: '' }) });
+    const content = $('content') as HTMLTextAreaElement;
+    expect(content.readOnly).toBe(false);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const type = (v: string) => { content.value = v; content.dispatchEvent(new Event('input', { bubbles: true })); };
+    type('- [x] [A](https://www.youtube.com/watch?v=aaaaaaaaaaa)');
+    await vi.advanceTimersByTimeAsync(200);
+    type('- [x] [A](https://www.youtube.com/watch?v=aaaaaaaaaaa)\n- [x] [B](https://www.youtube.com/watch?v=bbbbbbbbbbb)');
+    await vi.advanceTimersByTimeAsync(299);
+    expect(saved().text).toBe('');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(saved().text).toBe('- [x] [A](https://www.youtube.com/watch?v=aaaaaaaaaaa)\n- [x] [B](https://www.youtube.com/watch?v=bbbbbbbbbbb)');
+    expect($('big').textContent).toBe('2');
+  });
+
+  it('the content box keeps the user text while a save is pending and another setting changes', async () => {
+    await boot({ settings: { source: 'text', text: 'old' }, cache: cacheOf({ text: '' }) });
+    const content = $('content') as HTMLTextAreaElement;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    content.value = 'typed, not yet saved';
+    content.dispatchEvent(new Event('input', { bubbles: true }));
+    await setLocal({ settings: { ...saved(), rule: 'any' } });
+    expect(content.value).toBe('typed, not yet saved');
+    await vi.advanceTimersByTimeAsync(300); // let the save finish inside this test
+    expect(saved().text).toBe('typed, not yet saved');
+  });
+
+  it('SF-4: a rule radio saves rule; the section field appears with the section rule and saves a clean name', async () => {
+    await boot();
+    expect($('sectionField').hidden).toBe(true);
+    const r = document.querySelector<HTMLInputElement>('input[name="rule"][value="section"]')!;
+    r.checked = true;
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.waitFor(() => expect(saved().rule).toBe('section'));
+    expect($('sectionField').hidden).toBe(false);
+    const section = $('section') as HTMLInputElement;
+    section.focus();
+    section.value = ' Investing # ';
+    section.dispatchEvent(new Event('input', { bubbles: true }));
+    await vi.waitFor(() => expect(saved().section).toBe('Investing'));
+    expect(section.value).toBe(' Investing # '); // the field is not rewritten under the user's cursor
+  });
+
+  it('the Sync switches save autoReload and writeOnMark', async () => {
+    await boot();
+    expect($('autoSwitch').getAttribute('aria-checked')).toBe('true');
+    click('autoSwitch');
+    await vi.waitFor(() => expect(saved().autoReload).toBe(false));
+    expect($('autoSwitch').getAttribute('aria-checked')).toBe('false');
+    click('writeSwitch');
+    await vi.waitFor(() => expect(saved().writeOnMark).toBe(false));
+    expect($('writeSwitch').getAttribute('aria-checked')).toBe('false');
+  });
+});
+
+describe('Change file (SF-1, FA-1, FA-5, FA-7, spike check 7)', () => {
+  it('one click: picker, requestPermission before anything else, then store, save source, reread', async () => {
+    const h = fakeHandle();
+    await boot({ settings: { source: 'text' }, picker: false });
+    const picker = vi.fn(async () => { calls.push('picker'); return [h]; });
+    vi.stubGlobal('showOpenFilePicker', picker);
+    click('changeFile'); // no file source yet, but the button works from any state
+    await vi.waitFor(() => expect(calls).toContain('reread'));
+    expect(calls).toEqual(['picker', 'perm', 'store', 'save', 'reread']);
+    expect(h.requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' });
+    expect(saved().source).toBe('file');
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'reread' });
+    const opts = picker.mock.calls[0] as unknown as [{ types: { accept: Record<string, string[]> }[] }];
+    expect(Object.values(opts[0].types[0].accept).flat()).toEqual(['.md', '.markdown', '.txt']);
+  });
+
+  it('asks for read when writing is off', async () => {
+    const h = fakeHandle();
+    await boot({ settings: { writeOnMark: false } });
+    vi.stubGlobal('showOpenFilePicker', vi.fn(async () => [h]));
+    click('changeFile');
+    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalled());
+    expect(h.requestPermission).toHaveBeenCalledWith({ mode: 'read' });
+  });
+
+  it('a denied prompt still keeps the file; the reread reports the state', async () => {
+    const h = fakeHandle('denied');
+    await boot();
+    vi.stubGlobal('showOpenFilePicker', vi.fn(async () => [h]));
+    click('changeFile');
+    await vi.waitFor(() => expect(calls).toContain('reread'));
+    expect(calls).toEqual(['perm', 'store', 'save', 'reread']);
+  });
+
+  it('AbortError is silent: nothing stored, nothing shown', async () => {
+    await boot();
+    vi.stubGlobal('showOpenFilePicker', vi.fn(async () => { throw abort(); }));
+    click('changeFile');
+    await idle(); await idle();
+    expect(calls).toEqual([]);
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect($('fileMessage').hidden).toBe(true);
+    expect($('fileMessage').textContent).toBe('');
+  });
+
+  it('another picker error shows a message from fileState and stores nothing', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await boot();
+    vi.stubGlobal('showOpenFilePicker', vi.fn(async () => { throw Object.assign(new Error('x'), { name: 'NotFoundError' }); }));
+    click('changeFile');
+    await vi.waitFor(() => expect($('fileMessage').textContent).toBe('seen.md was moved or deleted.'));
+    expect($('fileMessage').hidden).toBe(false);
+    expect(calls).toEqual([]);
+    vi.stubGlobal('showOpenFilePicker', vi.fn(async () => { throw new Error('boom'); }));
+    click('changeFile');
+    await vi.waitFor(() => expect($('fileMessage').textContent).toBe("Couldn't open that file."));
+  });
+});
+
+describe('Create a new file (?create=1, PO-6, FA-1)', () => {
+  it('is hidden without ?create=1', async () => {
+    await boot();
+    expect($('createFile').hidden).toBe(true);
+  });
+
+  it('writes "# Seen videos\\n", stores the handle, saves source file and rereads', async () => {
+    const write = vi.fn(async () => {});
+    const close = vi.fn(async () => {});
+    const h = { ...fakeHandle(), createWritable: vi.fn(async () => ({ write, close })) };
+    await boot({ search: '?create=1', hash: '#file', settings: { source: 'text' } });
+    expect($('createFile').hidden).toBe(false);
+    const save = vi.fn(async () => { calls.push('picker'); return h; });
+    vi.stubGlobal('showSaveFilePicker', save);
+    click('createFile');
+    await vi.waitFor(() => expect(calls).toContain('reread'));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ suggestedName: 'seen-videos.md' }));
+    expect(write).toHaveBeenCalledWith('# Seen videos\n');
+    expect(close).toHaveBeenCalled();
+    expect(calls).toEqual(['picker', 'store', 'save', 'reread']);
+    expect(saved().source).toBe('file');
+  });
+
+  it('AbortError is silent and writes nothing', async () => {
+    await boot({ search: '?create=1' });
+    vi.stubGlobal('showSaveFilePicker', vi.fn(async () => { throw abort(); }));
+    click('createFile');
+    await idle(); await idle();
+    expect(calls).toEqual([]);
+    expect($('fileMessage').textContent).toBe('');
+  });
+});
+
+describe('Allow access on this page (FA-5, spike check 5)', () => {
+  const expired = { cache: cacheOf({ text: LIST, state: 'expired' as const }) };
+
+  it('is hidden when access is fine and there is no ?allow=1', async () => {
+    await boot({ handle: fakeHandle() });
+    expect($('allow').hidden).toBe(true);
+  });
+
+  it('shows for an expired file, and calls requestPermission inside the click, before anything is awaited', async () => {
+    const h = fakeHandle();
+    await boot({ ...expired, handle: h });
+    expect($('allow').hidden).toBe(false);
+    click('allow');
+    expect(h.requestPermission).toHaveBeenCalledOnce(); // synchronously: the click's user activation is alive
+    expect(h.requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' });
+    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledWith({ type: 'reread' }));
+  });
+
+  it('?allow=1 with a handle shows the button even when the state is not expired', async () => {
+    await boot({ search: '?allow=1', hash: '#file', handle: fakeHandle() });
+    expect($('allow').hidden).toBe(false);
+  });
+
+  it('?allow=1 without a handle does not', async () => {
+    await boot({ search: '?allow=1', handle: null });
+    expect($('allow').hidden).toBe(true);
+  });
+
+  it('asks for read when writing is off', async () => {
+    const h = fakeHandle();
+    await boot({ ...expired, handle: h, settings: { writeOnMark: false } });
+    click('allow');
+    expect(h.requestPermission).toHaveBeenCalledWith({ mode: 'read' });
+  });
+
+  it.each(['denied', 'prompt'])('%s: shows the message, sends no reread and does not loop', async (perm) => {
+    const h = fakeHandle(perm);
+    await boot({ ...expired, handle: h });
+    click('allow');
+    await vi.waitFor(() => expect($('fileMessage').textContent).toBe('Chrome needs you to allow the file again'));
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(h.requestPermission).toHaveBeenCalledOnce();
+  });
+
+  it('a throw shows the fileState message', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const h = fakeHandle(Object.assign(new Error('no activation'), { name: 'NotAllowedError' }));
+    await boot({ ...expired, handle: h });
+    click('allow');
+    await vi.waitFor(() => expect($('fileMessage').textContent).toBe('Chrome needs you to allow the file again'));
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+});

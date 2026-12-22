@@ -14,7 +14,7 @@ The list of seen videos is a Markdown file **you own**, for example in your note
 
 Watchmark reads that list and marks matching videos on YouTube. A marked video can be **dimmed** with a "Seen" badge, shown with **the badge only**, or **hidden**. You can mark or unmark a video from its card, and the change is written back to the file.
 
-> **Status:** v1 is in progress. The core logic (parsing, matching, line edits), reading and writing the local file, the popup and the toolbar badge are built. There are no page marks or settings page yet, and the popup's count and the badge stay at 0 until the content script is built.
+> **Status:** v1 is in progress. The core logic (parsing, matching, line edits), reading and writing the local file, the popup, the toolbar badge and the MD file settings tab (choose or create a file, pasted text, the rule, the line table) are built. There are no page marks yet, the Appearance and Detection tabs are empty, the web source is not wired, and the popup's count and the badge stay at 0 until the content script is built.
 > - The requirements are in [requirements.md](requirements.md).
 > - The implementation plan is in [docs/superpowers/plans/2026-12-22-watchmark-v1.md](docs/superpowers/plans/2026-12-22-watchmark-v1.md).
 > - The commands below describe the project once Task 2 of the plan (scaffold) is done.
@@ -57,7 +57,7 @@ After changing the code, run `npm run build` again. Then click the reload icon (
 ## First use
 
 1. Click the Watchmark icon and choose **Choose MD file**, or **Create a new file** to start with `seen-videos.md`.
-2. In the **MD file** settings tab, pick your file. Chrome asks to allow access: choose **Allow on every visit** so it does not ask again after a restart.
+2. In the **MD file** settings tab, click **Change file** (or **Create a new file**, which writes `seen-videos.md` where you save it) and pick your file. Chrome asks to allow access: choose **Allow on every visit** so it does not ask again after a restart. You can also choose **Paste text** and type the list there.
 3. Open YouTube. Videos in your list are marked. Use the check button next to a title to mark or unmark one.
 
 If Chrome stops allowing access, for example after a restart without "Allow on every visit", marks keep working from the last read. The popup then shows **Allow access**. Click it and allow the file in Chrome's prompt. If no prompt appears, the popup opens the MD file tab, which has the same button.
