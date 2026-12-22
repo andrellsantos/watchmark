@@ -3,11 +3,11 @@ import { fileState } from '../src/shared/file-errors';
 import { editFile, readFile } from '../src/offscreen/file';
 
 // Fake file handle. Like a real disk, an outside edit just replaces `content`.
-function fakeHandle(o: { perm?: string; content?: string; getFileError?: string; createWritableError?: string } = {}) {
-  const calls = { query: [] as string[], request: 0, getFile: 0, writes: [] as string[] };
+function fakeHandle(o: { perm?: string; content?: string | Uint8Array<ArrayBuffer>; getFileError?: string; createWritableError?: string } = {}) {
+  const calls = { query: [] as string[], request: 0, getFile: 0, writes: [] as string[], created: 0 };
   const h = {
     name: 'seen.md',
-    content: o.content ?? '',
+    content: (o.content ?? '') as string | Uint8Array<ArrayBuffer>,
     calls,
     queryPermission: async ({ mode }: { mode: string }) => { calls.query.push(mode); return o.perm ?? 'granted'; },
     requestPermission: async () => { calls.request++; return 'granted'; },
@@ -17,6 +17,7 @@ function fakeHandle(o: { perm?: string; content?: string; getFileError?: string;
       return new File([h.content], 'seen.md');
     },
     createWritable: async () => {
+      calls.created++;
       if (o.createWritableError) throw Object.assign(new Error('x'), { name: o.createWritableError });
       let pending = '';
       return { write: async (t: string) => { pending = t; calls.writes.push(t); }, close: async () => { h.content = pending; } };
@@ -62,6 +63,29 @@ describe('readFile', () => {
   });
   it('FA-7: a locked file gives { state: locked }', async () => {
     expect(await readFile(asHandle(fakeHandle({ getFileError: 'NotReadableError' })), 'read')).toEqual({ state: 'locked' });
+  });
+});
+
+describe('a file that is not UTF-8 (WR-11)', () => {
+  const win1252 = new Uint8Array([0x2d, 0x20, 0x5b, 0x78, 0x5d, 0x20, 0x41, 0xe7, 0xe3, 0x6f, 0x0a]); // "- [x] Ação\n" in Windows-1252
+  const utf16 = new Uint8Array([0xff, 0xfe, 0x2d, 0x00, 0x20, 0x00, 0x61, 0x00]); // "- a" in UTF-16 LE with its BOM
+  it.each([['Windows-1252', win1252], ['UTF-16 LE with a BOM', utf16]])('%s: editFile gives { error: encoding }, never opens a writable and leaves the bytes as they were', async (_n, bytes) => {
+    const h = fakeHandle({ content: bytes });
+    expect(await editFile(asHandle(h), mark)).toEqual({ error: 'encoding' });
+    expect(h.calls.created).toBe(0);
+    expect(h.content).toBe(bytes);
+  });
+  it('readFile still returns text from it, so marks keep showing (reading never writes)', async () => {
+    const h = fakeHandle({ content: win1252 });
+    const r = await readFile(asHandle(h), 'read');
+    expect(r).toMatchObject({ name: 'seen.md' });
+    expect('text' in r && r.text).toContain('- [x] A');
+  });
+  it('a UTF-8 file with a BOM still edits and keeps its BOM', async () => {
+    const h = fakeHandle({ content: new TextEncoder().encode('\uFEFF- [ ] [T](https://youtu.be/aaaaaaaaaaa)\n') });
+    const r = await editFile(asHandle(h), mark);
+    expect(r).toMatchObject({ text: '\uFEFF- [x] [T](https://youtu.be/aaaaaaaaaaa)\n' });
+    expect(h.content).toBe('\uFEFF- [x] [T](https://youtu.be/aaaaaaaaaaa)\n');
   });
 });
 

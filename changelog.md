@@ -7,6 +7,9 @@ All notable changes to Watchmark, newest first.
 
 ## [Unreleased]
 
+### Fixed
+- A mark on a file that is not UTF-8 no longer rewrites the file (WR-11, WR-5): the edit path decodes strictly and, on an invalid byte, writes nothing and answers `encoding`. A Windows-1252 file lost its `ç` and `ã` to U+FFFD, and a UTF-16 file was destroyed. The mark and Undo toast says the file is not saved as UTF-8 (`errEncoding`, [Proposed]), sets no override and adds no pending entry; the flush of pending marks stops like a conflict. Reading stays lossy, so the marks of such a file still show.
+
 ## [0.1.0] - 2026-12-22
 
 The first version: marking seen videos on YouTube from a Markdown list (file, web address or pasted text), the popup and toolbar badge, the three settings tabs, the mark button with Undo, and pending marks. It is built and unit-tested, and only partly checked in Chrome (see `requirements.md` §16: the owner has seen the extension load, a file picked and read, the popup's connected and expired views, the Home-page marks and the button below the three-dot menu). The acceptance checks AC-11 to AC-16 are not run. The final whole-branch review may still add fixes under 0.1.0, which is not published.

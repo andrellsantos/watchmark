@@ -106,6 +106,17 @@ describe('WR-10: flushPending', () => {
     expect(w.cache.state).toBe('ok');
   });
 
+  it('WR-11: a file that is not UTF-8 stops the flush like a conflict: nothing is written, the entry and the rest stay', async () => {
+    make({ pending: [entry(A), entry(B), entry(C)] });
+    const real = deps.editFile;
+    deps.editFile = async (a) => (a.kind === 'mark' && a.video.id === B ? { error: 'encoding' } : real(a));
+    await flushPending(deps);
+    expect(w.pending).toEqual([entry(B), entry(C)]);
+    expect(w.file).toContain(A);
+    expect(w.file).not.toContain(B);
+    expect(w.file).not.toContain(C);
+  });
+
   it('a throwing edit stops the flush as an error state', async () => {
     make({ pending: [entry(A)] });
     vi.spyOn(console, 'warn').mockImplementation(() => {});

@@ -22,7 +22,7 @@ export async function tryEdit(deps: MarkDeps, action: EditAction): Promise<FileE
 
 /**
  * Writes the pending marks to the current file, in order. Call it after a reread that gave `ok`.
- * An entry is removed when written, or when its line has other text (its override stays). On a `conflict` or a file state the flush
+ * An entry is removed when written, or when its line has other text (its override stays). On a `conflict`, an `encoding` error or a file state the flush
  * stops and the entry and the rest stay, in place. The cache, the overrides and the pending list are each saved once, at the end (WR-10).
  */
 export async function flushPending(deps: MarkDeps): Promise<void> {
@@ -35,7 +35,7 @@ export async function flushPending(deps: MarkDeps): Promise<void> {
   for (const p of pending) {
     const r = await tryEdit(deps, markAction({ id: p.id, title: p.title }, p.seen, settings));
     if ('state' in r) { stop = r.state; break; }
-    if ('error' in r && r.error === 'conflict') break;
+    if ('error' in r && (r.error === 'conflict' || r.error === 'encoding')) break; // WR-11: a file that is not UTF-8 takes nothing
     left = left.filter((x) => x !== p);
     if ('error' in r) continue; // other-text: the line stays as it is, the local mark stays too
     last = r;

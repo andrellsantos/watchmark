@@ -42,7 +42,7 @@ async function apply(
     if (kept) return kept();
     return fail(FILE_ERRORS[r.state] ?? 'errGeneric', [st.cache.name]);
   }
-  if ('error' in r) return other(r.error);
+  if ('error' in r) return r.error === 'encoding' ? fail('errEncoding', [st.cache.name]) : other(r.error); // WR-11: nothing was written, so no override and no pending entry
   // Every tab updates through storage.onChanged. Also when nothing changed: the text just read is the freshest, and the state is ok.
   await deps.saveCache({ text: r.text, name: r.name, readAt: Date.now(), state: 'ok' });
   return done(r.name, r.patches);

@@ -13,6 +13,7 @@
   "errMissing": { "message": "$FILE$ was moved or deleted.", "placeholders": { "file": { "content": "$1" } } },
   "errLocked": { "message": "$FILE$ is in use by another app. Try again.", "placeholders": { "file": { "content": "$1" } } },
   "errGeneric": { "message": "Couldn't write to $FILE$.", "placeholders": { "file": { "content": "$1" } } },
+  "errEncoding": { "message": "Couldn't write to $FILE$: it isn't saved as UTF-8. Save it as UTF-8 to mark from YouTube.", "placeholders": { "file": { "content": "$1" } } },
   "errUndo": { "message": "Couldn't undo: that line changed in the file." },
   "errUnreachable": { "message": "Couldn't save that change. Try again." },
   "btnMark": { "message": "Mark as seen" },

@@ -8,11 +8,12 @@ type Mode = 'read' | 'readwrite';
 type Handle = FileSystemFileHandle & { queryPermission(d: { mode: Mode }): Promise<PermissionState> };
 
 export type ReadResult = { text: string; name: string } | { state: FileState };
-export type EditResult = { text: string; name: string; patches: Patch[] } | { state: FileState } | { error: 'other-text' | 'conflict' };
+export type EditResult = { text: string; name: string; patches: Patch[] } | { state: FileState } | { error: 'other-text' | 'conflict' | 'encoding' };
 
 // File.text() drops a leading BOM; keep it so a write puts every byte back (WR-7).
-async function readText(h: FileSystemFileHandle): Promise<string> {
-  return new TextDecoder('utf-8', { ignoreBOM: true }).decode(await (await h.getFile()).arrayBuffer());
+// `fatal` is for the edit path: a byte that is not UTF-8 would become U+FFFD on write, so the edit throws instead (WR-11). Reading stays lossy.
+async function readText(h: FileSystemFileHandle, fatal = false): Promise<string> {
+  return new TextDecoder('utf-8', { ignoreBOM: true, fatal }).decode(await (await h.getFile()).arrayBuffer());
 }
 
 export async function readFile(h: FileSystemFileHandle, mode: Mode): Promise<ReadResult> {
@@ -27,7 +28,14 @@ export async function readFile(h: FileSystemFileHandle, mode: Mode): Promise<Rea
 export async function editFile(h: FileSystemFileHandle, action: EditAction): Promise<EditResult> {
   try {
     if ((await (h as Handle).queryPermission({ mode: 'readwrite' })) !== 'granted') return { state: 'expired' };
-    const r = editText(await readText(h), action); // fresh text, right before the write (WR-5)
+    let text: string;
+    try {
+      text = await readText(h, true); // fresh text, right before the write (WR-5)
+    } catch (e) {
+      if (e instanceof TypeError) return { error: 'encoding' }; // not UTF-8: write nothing (WR-11). Other errors are file states.
+      throw e;
+    }
+    const r = editText(text, action);
     if ('error' in r) return r;
     if (r.patches.length) {
       const w = await h.createWritable();

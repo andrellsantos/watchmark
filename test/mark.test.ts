@@ -376,6 +376,22 @@ describe('WR-7: undo', () => {
     expect(w.file).toBe('# Seen\n');
   });
 
+  it('WR-11: a mark on a file that is not UTF-8 gives errEncoding and keeps no override and no pending entry', async () => {
+    make({ overrides: { [B]: true } });
+    deps.editFile = async () => ({ error: 'encoding' });
+    expect(await handleMark({ video: vid(A), seen: true }, deps)).toEqual({ ok: false, message: 'errEncoding', subs: ['seen.md'] });
+    expect(w.overrides).toEqual({ [B]: true });
+    expect(w.pending).toEqual([]);
+    expect(w.cache).toEqual({ text: '# Seen\n', name: 'seen.md', readAt: 1, state: 'ok' });
+  });
+
+  it('WR-11: undo of a file mark that meets a file that is not UTF-8 gives errEncoding', async () => {
+    make();
+    const m = await handleMark({ video: vid(A), seen: true }, deps);
+    deps.editFile = async () => ({ error: 'encoding' });
+    expect(await handleUndo(undoOf(m), deps)).toEqual({ ok: false, message: 'errEncoding', subs: ['seen.md'] });
+  });
+
   it('undo with an expired file → the access error', async () => {
     make();
     const m = await handleMark({ video: vid(A), seen: true }, deps);

@@ -126,4 +126,5 @@ Watchmark never asks for `tabs`, `history`, `downloads` or access to all sites.
 - Videos are recognized by link ID and exact title only. There is no matching by thumbnail and no automatic marking of what you play.
 - YouTube changes its markup often. When a selector stops matching, Watchmark marks nothing rather than the wrong thing. Every selector is in `src/content/selectors.ts`.
 - Chrome offers an extension only "Allow" for a file, not "Allow on every visit", and the access ends when no Watchmark page is open. A mark made without access waits inside Watchmark and is written to the file when you click **Allow access**. Until then the file does not have it, and nothing outside Chrome sees it.
+- The file must be saved as UTF-8 for Watchmark to write to it. With another encoding (Windows-1252, UTF-16) the marks still show, but a click on the mark button writes nothing and the toast says so.
 - The web source is read only. Marks made there are kept inside Watchmark, not in the file.
