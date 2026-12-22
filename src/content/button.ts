@@ -21,7 +21,13 @@ const CSS = `
 svg { display: block; width: 20px; height: 20px; }
 `;
 
-const handlers = new WeakMap<Element, () => void>(); // the latest onToggle of each host
+const handlers = new WeakMap<Element, (host: Element) => void>(); // the latest onToggle of each host
+const measured = new WeakSet<Element>(); // hosts whose gap beside the menu is settled
+
+/** BT-4: YouTube may lay the menu's container out of the flow (absolute at the right). Its space is then ours to leave: its width plus 4 px. Otherwise 0. */
+export function menuGap(position: string, width: number): number {
+  return (position === 'absolute' || position === 'fixed') && width > 0 ? Math.ceil(width) + 4 : 0;
+}
 
 function checkIcon(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
@@ -45,9 +51,9 @@ function create(): HTMLElement {
   host.attachShadow({ mode: 'open' }).append(style, btn);
   // BT-3: stopped in the capture phase on the host, so no bubble listener of the card or its link sees the event.
   for (const type of EVENTS) host.addEventListener(type, (e) => {
-    e.preventDefault();
+    if (type !== 'touchstart') e.preventDefault(); // D-23: a cancelled touchstart drops the tap, so `click` would never come
     e.stopPropagation();
-    if (type === 'click') handlers.get(host)?.();
+    if (type === 'click') handlers.get(host)?.(host);
   }, true);
   return host;
 }
@@ -57,23 +63,32 @@ function place(host: HTMLElement, card: Element, info: CardInfo): boolean {
   if (info.compact) { // BT-4: over the thumbnail, no room beside the menu
     if (!info.thumb) return false;
     if (host.parentElement !== info.thumb) info.thumb.append(host);
+    host.style.removeProperty('margin-inline-end');
     return true;
   }
   const menu = card.querySelector(MENU);
   if (menu) { // BT-1, BT-4: just before the menu's container, so the menu is never covered
     let box: Element = menu;
     while (box.parentElement && box.parentElement !== card && !(info.titleEl && box.parentElement.contains(info.titleEl))) box = box.parentElement;
-    if (host.nextElementSibling !== box || host.parentElement !== box.parentElement) box.before(host);
+    if (host.nextElementSibling !== box || host.parentElement !== box.parentElement) { box.before(host); measured.delete(host); }
+    if (!measured.has(host)) { // read once per placing: layout reads inside a pass would force a layout for every card
+      const position = getComputedStyle(box).position;
+      const width = box.getBoundingClientRect().width;
+      const gap = menuGap(position, width);
+      if (gap) host.style.setProperty('margin-inline-end', `${gap}px`); else host.style.removeProperty('margin-inline-end');
+      if (gap || position === 'static' || position === 'relative') measured.add(host); // width 0: not laid out yet, ask again
+    }
     return true;
   }
   const block = info.titleEl?.parentElement; // UNVERIFIED fallback: after the title block
   if (!block) return false;
   if (host.previousElementSibling !== block) block.after(host);
+  host.style.removeProperty('margin-inline-end');
   return true;
 }
 
 /** Adds or updates the card's button. `pressed` is whether the video counts as seen. */
-export function ensureButton(card: Element, info: CardInfo, pressed: boolean, onToggle: () => void): void {
+export function ensureButton(card: Element, info: CardInfo, pressed: boolean, onToggle: (host: Element) => void): void {
   // A cloned card carries a host with no shadow root (cloneNode does not copy it): not ours to reuse.
   const found = [...card.querySelectorAll<HTMLElement>(TAG)];
   const host = found.find((h) => h.shadowRoot) ?? create();

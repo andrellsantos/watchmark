@@ -11,8 +11,8 @@ export interface PageCtx {
   index: SeenIndex; settings: Settings; pathname: string; version: number;
   /** TS-3: marks sent and not yet answered, by video ID. They win over the list, so the card flips at once. */
   pending?: ReadonlyMap<string, boolean>;
-  /** Set when cards get a mark button (BT-1); called with the card that was clicked. */
-  onToggle?: (card: Element) => void;
+  /** Set when cards get a mark button (BT-1); called with the button that was clicked (the card is found from it at click time, YT-2). */
+  onToggle?: (button: Element) => void;
 }
 export interface CardResult { id: string; seen: boolean }
 export interface Marker {
@@ -57,7 +57,7 @@ export function createMarker(doc: Document): Marker {
     // The button follows the decision on every pass: its state and place are cheap to check, and YouTube may have rebuilt the card around it.
     const sync = (seen: boolean) => {
       const { onToggle } = ctx;
-      if (onToggle) ensureButton(card, info, seen, () => onToggle(card)); else removeButton(card);
+      if (onToggle) ensureButton(card, info, seen, onToggle); else removeButton(card);
     };
     if (prev?.key === key && intact(card, info, prev.seen, ctx.settings)) { sync(prev.seen); return { id: info.id, seen: prev.seen }; }
 

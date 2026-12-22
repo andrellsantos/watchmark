@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ensureButton, removeButton } from '../src/content/button';
+import { ensureButton, menuGap, removeButton } from '../src/content/button';
 import { findCards, readCard } from '../src/content/cards';
 import { start, stop, teardown } from '../src/content/index';
 import { MENU } from '../src/content/selectors';
@@ -22,7 +22,18 @@ const wait = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 const list = (ids: string[]) => ids.map((id) => `- [x] [Title ${id}](https://youtu.be/${id})`).join('\n');
 const hosts = (el: ParentNode = document) => [...el.querySelectorAll('watchmark-button')] as HTMLElement[];
 const inner = (host: Element) => host.shadowRoot!.querySelector('button')!;
-const toast = () => (document.querySelector('watchmark-toast')?.shadowRoot?.querySelector('[role="status"]') ?? null) as HTMLElement | null;
+// The status box, when it holds a toast (an emptied box stays on the page, TS-1).
+const toast = () => {
+  const b = document.querySelector('watchmark-toast')?.shadowRoot?.querySelector('[role="status"]') as HTMLElement | undefined;
+  return b?.textContent ? b : null;
+};
+// Mark requests that wait for an explicit answer, in order.
+function deferMarks() {
+  const answers: ((r: Reply) => void)[] = [];
+  send.mockImplementation((m: any) => (m.type === 'mark' ? new Promise((r) => answers.push(r)) : Promise.resolve(undefined)));
+  return answers;
+}
+const writeList = (ids: string[]) => { store.settings = { ...(store.settings as object), text: list(ids) }; }; // what the worker's write does to storage
 const calls = (type: string) => send.mock.calls.map((c) => c[0]).filter((m) => m.type === type);
 const links = (el: Element) => el.querySelectorAll('a[href^="/watch?"]');
 const moveTo = (el: Element, id: string) => links(el).forEach((l) => l.setAttribute('href', `/watch?v=${id}`));
@@ -86,7 +97,7 @@ describe('the button on its own (BT-1 to BT-4)', () => {
     expect(hosts()[0].hasAttribute('data-compact')).toBe(false);
   });
 
-  it('BT-3: a click does not reach listeners on the card or the link, and is default-prevented; only click toggles', () => {
+  it('BT-3: none of the four events reaches the card or the link; click, mousedown and pointerdown are default-prevented, touchstart is not (D-23); only click toggles', () => {
     const [c] = load();
     const onToggle = vi.fn();
     ensureButton(c.el, c.info, false, onToggle);
@@ -99,7 +110,7 @@ describe('the button on its own (BT-1 to BT-4)', () => {
     for (const type of ['mousedown', 'pointerdown', 'touchstart', 'click']) {
       const e = new Event(type, { bubbles: true, cancelable: true, composed: true });
       inner(hosts()[0]).dispatchEvent(e);
-      expect(e.defaultPrevented).toBe(true);
+      expect(e.defaultPrevented).toBe(type !== 'touchstart'); // a cancelled touchstart would drop the tap
     }
     expect(reached).not.toHaveBeenCalled();
     expect(onToggle).toHaveBeenCalledTimes(1);
@@ -227,19 +238,26 @@ describe('the button on the page (BT-1, YT-2, TS-3, D-15)', () => {
     await wait();
   });
 
-  it('TS-3: ok:true shows "Added to {file}" with Undo, and the card stays marked once storage confirms', async () => {
+  it('TS-3: ok:true shows "Added to {file}" with Undo, and the card stays marked: the stored state is read after the answer', async () => {
     const [a] = load();
     await boot({});
-    reply((m) => (m.type === 'mark' ? ok() : undefined));
+    reply((m) => { if (m.type !== 'mark') return undefined; writeList([a.info.id]); return ok(); }); // no storage event is delivered
     inner(hosts(a.el)[0]).click();
-    await wait();
+    await wait(80);
     expect(toast()!.textContent).toContain('Added to seen-videos.md');
     expect(toast()!.querySelector('button')!.textContent).toBe('Undo');
-    store.settings = { ...(store.settings as object), text: list([a.info.id]) }; // the storage change the worker causes
-    listeners.forEach((l) => l({ settings: {} }, 'local'));
-    await wait();
     expect(a.el.getAttribute('data-wm')).toBe('seen');
     expect(inner(hosts(a.el)[0]).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('TS-3: ok:true with nothing changed in storage (pasted text) does not leave the card on the pending decision', async () => {
+    const [a] = load();
+    await boot({});
+    reply((m) => (m.type === 'mark' ? ok('toastLocalMarked', []) : undefined)); // the list did not change
+    inner(hosts(a.el)[0]).click();
+    await wait(80);
+    expect(a.el.hasAttribute('data-wm')).toBe(false);
+    expect(inner(hosts(a.el)[0]).getAttribute('aria-pressed')).toBe('false');
   });
 
   it('TS-3: ok:false reverts the card and shows the error', async () => {
@@ -254,23 +272,18 @@ describe('the button on the page (BT-1, YT-2, TS-3, D-15)', () => {
     expect(toast()!.querySelector('button')).toBeNull();
   });
 
-  it('a mark that gets no answer reverts the card and names the file (the worker was restarting)', async () => {
-    const [a] = load();
-    await boot({ patch: { source: 'url', url: 'https://example.com/a.md' }, cache: { text: '', name: 'a.md', readAt: 1, state: 'ok' } });
-    send.mockImplementation(async (m: any) => { if (m.type === 'mark') throw new Error('Could not establish connection'); });
-    inner(hosts(a.el)[0]).click();
-    await wait();
-    expect(a.el.hasAttribute('data-wm')).toBe(false);
-    expect(toast()!.textContent).toBe("Couldn't write to a.md.");
-  });
-
-  it('a mark that gets no answer with no file name shows the generic message', async () => {
-    const [a] = load();
-    await boot({ patch: { writeOnMark: false, source: 'file' }, cache: { text: '', name: '', readAt: 0, state: 'none' } });
-    send.mockImplementation(async (m: any) => { if (m.type === 'mark') throw new Error('x'); });
-    inner(hosts(a.el)[0]).click();
-    await wait();
-    expect(toast()!.textContent).toBe("Couldn't save that change. Try again.");
+  it('a mark that gets no answer reverts the card and says so, whatever the source (the worker was restarting)', async () => {
+    for (const patch of [{ source: 'url' as const, url: 'https://example.com/a.md' }, { source: 'text' as const }, { source: 'file' as const, writeOnMark: false }]) {
+      const [a] = load();
+      await boot({ patch, cache: { text: '', name: 'a.md', readAt: 1, state: 'ok' } });
+      send.mockImplementation(async (m: any) => { if (m.type === 'mark') throw new Error('Could not establish connection'); });
+      inner(hosts(a.el)[0]).click();
+      await wait(80);
+      expect(a.el.hasAttribute('data-wm')).toBe(false);
+      expect(toast()!.textContent).toBe("Couldn't save that change. Try again.");
+      stop();
+      document.body.innerHTML = '';
+    }
   });
 
   it('Undo sends the token, and a successful undo (message "") hides the toast with no text', async () => {
@@ -300,10 +313,10 @@ describe('the button on the page (BT-1, YT-2, TS-3, D-15)', () => {
     await wait();
     toast()!.querySelector('button')!.click();
     await wait();
-    expect(toast()!.textContent).toBe("Couldn't undo: that line changed in the file.");
+    expect(toast()!.textContent).toBe("Couldn't save that change. Try again."); // no answer: not "that line changed"
   });
 
-  it('a button is removed when its place is turned off or the card stops being a video', async () => {
+  it('a button is removed when its place is turned off (only the members card, another place, keeps its button)', async () => {
     const [a] = load();
     await boot({});
     expect(hosts().length).toBeGreaterThan(0);
@@ -343,5 +356,117 @@ describe('the button on the page (BT-1, YT-2, TS-3, D-15)', () => {
     document.body.append(document.createElement('watchmark-toast'));
     await wait();
     expect(raf).not.toHaveBeenCalled();
+    moveTo(a.el, 'AAAAAAAAAAA'); // control: a real change of the card does schedule a pass
+    await wait(5);
+    expect(raf).toHaveBeenCalled();
+  });
+});
+
+describe('the gap beside an absolutely placed menu (BT-4, fixed blind)', () => {
+  it('menuGap: the menu width plus 4 px when the container is absolute or fixed, else 0', () => {
+    expect(menuGap('absolute', 40)).toBe(44);
+    expect(menuGap('fixed', 40.2)).toBe(45);
+    expect(menuGap('static', 40)).toBe(0);
+    expect(menuGap('relative', 40)).toBe(0);
+    expect(menuGap('absolute', 0)).toBe(0); // not laid out yet
+  });
+
+  const stub = (position: string, width: number) => {
+    const box = document.querySelector(MENU)!.closest('.ytLockupMetadataViewModelMenuButton')!;
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(((el: Element, p?: string) => (el === box ? { position } : real(el, p))) as typeof window.getComputedStyle);
+    vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({ width } as DOMRect);
+  };
+
+  it('an absolute menu container: the host leaves its width plus 4 px at the inline end', () => {
+    const [c] = load();
+    stub('absolute', 40);
+    ensureButton(c.el, c.info, false, () => {});
+    expect(hosts()[0].style.getPropertyValue('margin-inline-end')).toBe('44px');
+  });
+
+  it('an in-flow menu container: no margin is set', () => {
+    const [c] = load();
+    stub('static', 40);
+    ensureButton(c.el, c.info, false, () => {});
+    expect(hosts()[0].style.getPropertyValue('margin-inline-end')).toBe('');
+  });
+});
+
+describe('the pending mark (TS-3, D-22)', () => {
+  it('two quick clicks on one card: mark, then unmark; the first answer does not undo the second click', async () => {
+    const [a] = load();
+    await boot({});
+    const answers = deferMarks();
+    inner(hosts(a.el)[0]).click();
+    inner(hosts(a.el)[0]).click();
+    expect(calls('mark').map((m) => m.seen)).toEqual([true, false]);
+    writeList([a.info.id]); // the first write reached the file
+    answers[0](ok());
+    await wait(80);
+    expect(a.el.hasAttribute('data-wm')).toBe(false); // the newer click still wins
+    writeList([]);
+    answers[1](ok('toastRemoved'));
+    await wait(80);
+    expect(a.el.hasAttribute('data-wm')).toBe(false);
+    expect(toast()!.textContent).toContain('Removed from seen-videos.md');
+  });
+
+  it('a card reused for another video before the answer: the new video keeps its own state, and a failure does not touch it', async () => {
+    const [a, b] = load();
+    await boot({ ids: [b.info.id] });
+    const answers = deferMarks();
+    inner(hosts(a.el)[0]).click();
+    expect(a.el.getAttribute('data-wm')).toBe('seen');
+    moveTo(a.el, b.info.id); // YouTube reuses the card for a video that is on the list
+    await wait();
+    expect(a.el.getAttribute('data-wm')).toBe('seen'); // b is seen by the list, not by a's pending mark
+    moveTo(a.el, 'AAAAAAAAAAA'); // and now for a video that is not on it
+    await wait();
+    expect(a.el.hasAttribute('data-wm')).toBe(false);
+    expect(inner(hosts(a.el)[0]).getAttribute('aria-pressed')).toBe('false');
+    answers[0]({ ok: false, message: 'errLocked', subs: ['seen-videos.md'] });
+    await wait();
+    expect(a.el.hasAttribute('data-wm')).toBe(false);
+    expect(calls('mark')[0].video.id).toBe(a.info.id);
+    expect(toast()!.textContent).toContain('in use by another app');
+  });
+
+  it('ok:false for an older click does not revert a newer one', async () => {
+    const [a] = load();
+    await boot({});
+    const answers = deferMarks();
+    for (let i = 0; i < 3; i++) inner(hosts(a.el)[0]).click(); // mark, unmark, mark
+    expect(calls('mark').map((m) => m.seen)).toEqual([true, false, true]);
+    answers[0]({ ok: false, message: 'errGeneric', subs: ['seen-videos.md'] });
+    await wait();
+    expect(a.el.getAttribute('data-wm')).toBe('seen'); // the third click is still pending
+    expect(toast()!.textContent).toContain("Couldn't write to seen-videos.md.");
+  });
+
+  it('a late undo answer does not close a newer toast', async () => {
+    const [a, b] = load();
+    await boot({});
+    let undone!: (r: Reply) => void;
+    send.mockImplementation((m: any) => (m.type === 'mark' ? Promise.resolve(ok()) : new Promise((r) => { undone = r; })));
+    inner(hosts(a.el)[0]).click();
+    await wait(80);
+    toast()!.querySelector('button')!.click();
+    await wait();
+    inner(hosts(b.el)[0]).click(); // a newer toast
+    await wait(80);
+    undone({ ok: true, message: '', subs: [], undo: { where: 'file', patches: [] } });
+    await wait();
+    expect(toast()!.textContent).toContain('Added to seen-videos.md');
+  });
+
+  it('the click acts on the card the button is in now (cardOf), not on the card it was drawn for', async () => {
+    const [a, b] = load();
+    await boot({});
+    const host = hosts(a.el)[0];
+    b.el.querySelector(MENU)!.closest('.ytLockupMetadataViewModelMenuButton')!.before(host); // the button ends up in b's card
+    inner(host).click();
+    await wait();
+    expect(calls('mark')[0].video.id).toBe(b.info.id);
   });
 });
