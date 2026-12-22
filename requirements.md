@@ -515,7 +515,7 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
 
 ## 16. Open and unverified items
 
-- **Not yet checked in Chrome:** `dist/` loads in Chrome without errors (Task 2 scaffold; no browser was available).
+- ~~**Not yet checked in Chrome:** `dist/` loads in Chrome without errors (Task 2 scaffold; no browser was available).~~ **Verified 2026-12-22 by the user:** the Task 2 build of `dist/` loads unpacked with no errors. The popup is still an empty stub until Task 12.
 - **[Proposed] items waiting for the owner:** MD-2, DET-4, WH-1, BT-4, TS-2, WR-3, WR-4, WR-8, PO-8, SF-2, SF-8, SA-3, SD-4, and the YouTube dark theme in §11.
 - **Plan decisions waiting for the owner:** D-12, D-13 and D-15.
 - **New UI copy waiting for the owner.** It is not in the brief and was written in the plan:
