@@ -527,7 +527,7 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
   - the handle survives in IndexedDB across a browser restart (FA-2);
   - `queryPermission` works in the offscreen document and in the service worker, and an offscreen append with `createWritable` works (FA-3);
   - after a restart without a persistent grant, `queryPermission` returns `prompt` and nothing prompts (FA-4);
-  - **Allow access** in the popup makes `requestPermission` return `granted`, and the popup stays open (FA-5);
+  - **Allow access** in the popup makes `requestPermission` return `granted`, and the popup stays open (FA-5). Whether that grant lasts after the popup closes is open, see below;
   - `requestPermission` works in the same click right after `showOpenFilePicker`, so one click suffices (Task 13);
   - `chrome.tabs.query({ url })` returns YouTube tabs with their `url` without the `tabs` permission (SF-5).
 - **Still open from the spike:**
@@ -535,5 +535,6 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
   - the service-worker-stop variant of FA-2 was not run;
   - which option the permission prompt offers: "Allow on every visit" was either not offered or not chosen, so FA-6 is unconfirmed (expiry is the normal path, and **Allow access** covers it);
   - the live selectors for each card kind, the members-only signal (WH-2), how ads, mixes and playlists differ (DET-6), and the room beside the three-dot menu (BT-4).
+- **Does a grant from the popup survive for the offscreen document after the popup closes?** The offscreen document now holds its last handle (`held` in `src/offscreen/offscreen.ts`). Not yet checked in Chrome.
 - **Name in the screens:** every image says "WatchMark". The name is "Watchmark" (NM-1).
 - **Branch model:** not decided yet. The sibling project marknow uses `develop` for betas and `main` for releases.
