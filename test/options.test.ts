@@ -263,6 +263,7 @@ describe('MD file tab: settings save at once (SF-3 to SF-10)', () => {
     url.dispatchEvent(new Event('change', { bubbles: true }));
     await vi.waitFor(() => expect(saved().source).toBe('url'));
     expect(saved()).toEqual({ ...before, source: 'url' });
+    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledWith({ type: 'reread', fresh: true })); // FA-9: the other source's list must not stay
     expect($('panelFile').hidden).toBe(true);
     expect($('panelUrl').hidden).toBe(false);
   });
@@ -341,7 +342,7 @@ describe('Change file (SF-1, FA-1, FA-5, FA-7, spike check 7)', () => {
     expect(calls).toEqual(['picker', 'perm', 'store', 'save', 'reread']);
     expect(h.requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' });
     expect(saved().source).toBe('file');
-    expect(sendMessage).toHaveBeenCalledWith({ type: 'reread' });
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'reread', fresh: true }); // FA-9: the old file's list must not stay
     const opts = picker.mock.calls[0] as unknown as [{ types: { accept: Record<string, string[]> }[] }];
     expect(Object.values(opts[0].types[0].accept).flat()).toEqual(['.md', '.markdown', '.txt']);
   });
@@ -529,7 +530,7 @@ describe('Web source: confirming the address (SF-2, SP-1)', () => {
     click('useUrl');
     expect(permRequest).toHaveBeenCalledOnce(); // synchronously: the click's user activation is alive
     expect(permRequest).toHaveBeenCalledWith({ origins: ['https://raw.githubusercontent.com/*'] });
-    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledWith({ type: 'reread' }));
+    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledWith({ type: 'reread', fresh: true })); // FA-9
     expect(saved().source).toBe('url');
     expect(saved().url).toBe('https://raw.githubusercontent.com/a/b/main/seen.md');
     expect(calls).toEqual(['origin', 'save', 'reread']);

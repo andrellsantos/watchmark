@@ -75,14 +75,36 @@ describe('reread (FA-4, PO-7)', () => {
     const { reread } = await import('../src/background/source');
     expect(await reread()).toEqual({ ...OLD, state: 'error' });
   });
-  it('two rereads at once make one offscreen read and share the result', async () => {
-    sendMessage.mockResolvedValue({ text: 'once', name: 'seen.md' });
+  it('FA-9: a fresh reread that finds the file expired empties the list and keeps only the name; readAt 0', async () => {
+    store.cache = OLD;
+    sendMessage.mockResolvedValue({ state: 'expired', name: 'b.md' });
     const { reread } = await import('../src/background/source');
-    const [a, b] = await Promise.all([reread(), reread()]);
-    expect(sendMessage).toHaveBeenCalledTimes(1);
-    expect(a).toBe(b);
-    await reread(); // the in-flight promise is cleared: the next call reads again
-    expect(sendMessage).toHaveBeenCalledTimes(2);
+    const c = await reread(true);
+    expect(c).toEqual({ text: '', name: 'b.md', readAt: 0, state: 'expired' });
+    expect(store.cache).toEqual(c);
+  });
+  it('FA-9: a fresh reread with no file chosen gives state none, no name, no text', async () => {
+    store.cache = OLD;
+    sendMessage.mockResolvedValue({ state: 'none' });
+    const { reread } = await import('../src/background/source');
+    expect(await reread(true)).toEqual({ text: '', name: '', readAt: 0, state: 'none' });
+  });
+  it('FA-9: a fresh reread whose offscreen message fails also starts from an empty list', async () => {
+    store.cache = OLD;
+    sendMessage.mockRejectedValue(new Error('no receiver'));
+    const { reread } = await import('../src/background/source');
+    expect(await reread(true)).toEqual({ text: '', name: '', readAt: 0, state: 'error' });
+  });
+  it('FA-9: a fresh reread that works is the same as any other', async () => {
+    sendMessage.mockResolvedValue({ text: '- [x] new', name: 'b.md' });
+    const { reread } = await import('../src/background/source');
+    expect(await reread(true)).toMatchObject({ text: '- [x] new', name: 'b.md', state: 'ok' });
+  });
+  it('FA-4 still holds without `fresh`: an expired answer that carries a name keeps the old list and name', async () => {
+    store.cache = OLD;
+    sendMessage.mockResolvedValue({ state: 'expired', name: 'seen.md' });
+    const { reread } = await import('../src/background/source');
+    expect(await reread()).toEqual({ ...OLD, state: 'expired' });
   });
   describe('url (SF-2, SP-1)', () => {
     const URL_ = 'https://example.com/lists/list.md';
@@ -128,6 +150,18 @@ describe('reread (FA-4, PO-7)', () => {
       expect(c).toEqual({ ...OLD, state: 'error', error: '404' });
       expect(store.cache).toEqual(c);
       expect(console.warn).toHaveBeenCalled();
+    });
+    it('FA-9: a fresh reread that fails starts from an empty list with the address\'s name', async () => {
+      fetchMock.mockResolvedValue({ ok: false, status: 404, text: async () => '' });
+      const { reread } = await import('../src/background/source');
+      expect(await reread(true)).toEqual({ text: '', name: 'list.md', readAt: 0, state: 'error', error: '404' });
+    });
+    it('FA-9: a fresh reread with no address yet clears the other source\'s list; without `fresh` it does not', async () => {
+      store.settings = { ...DEFAULTS, source: 'url', url: '' };
+      const { reread } = await import('../src/background/source');
+      expect(await reread()).toEqual(OLD);
+      expect(await reread(true)).toEqual(EMPTY_CACHE);
+      expect(store.cache).toEqual(EMPTY_CACHE);
     });
     it('a network error: state error, error is the message, the old text stays', async () => {
       fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));

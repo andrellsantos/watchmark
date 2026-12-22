@@ -161,6 +161,15 @@ describe('popup, other states (PO-5 to PO-8)', () => {
   });
 });
 
+describe('FA-9: access expired with nothing read from the file', () => {
+  it('says there is no list, not "from 1970-01-01"', async () => {
+    await boot({ cache: cache({ state: 'expired', readAt: 0, text: '' }) });
+    expect(document.body.dataset.view).toBe('expired');
+    expect($('expiredBody').textContent).toBe('Until then, the page has no list from seen.md.');
+    expect($('expiredBody').querySelector('code')!.textContent).toBe('seen.md');
+  });
+});
+
 describe('PO-10: the pending line', () => {
   const one = [{ id: 'aaaaaaaaaaa', seen: true, title: 'A' }];
   const two = [...one, { id: 'bbbbbbbbbbb', seen: false, title: 'B' }];

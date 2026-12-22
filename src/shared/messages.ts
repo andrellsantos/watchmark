@@ -14,7 +14,7 @@ export type Msg =
   | { type: 'count'; seen: number; total: number }
   | { type: 'mark'; video: { id: string; title: string }; seen: boolean }
   | { type: 'undo'; undo: UndoToken }
-  | { type: 'reread' };
+  | { type: 'reread'; fresh?: true }; // fresh (FA-9): after a change of file or source a failed read must not keep the old list
 
 /** `message` is a key from messages.json; `subs` fill its placeholders. */
 export type MarkResult =

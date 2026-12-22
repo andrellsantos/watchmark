@@ -77,6 +77,6 @@ describe('offscreen message listener', () => {
   it('a handle that throws gives a state, not an unanswered message', async () => {
     const handle = { name: 'x', queryPermission: async () => { throw Object.assign(new Error('x'), { name: 'SecurityError' }); } };
     const l = await load(handle);
-    expect(await ask(l, { target: 'offscreen', type: 'read' })).toEqual({ state: 'expired' });
+    expect(await ask(l, { target: 'offscreen', type: 'read' })).toEqual({ state: 'expired', name: 'x' });
   });
 });

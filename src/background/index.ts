@@ -12,12 +12,11 @@ import { reread } from './source';
 const ALARM = 'reread';
 
 // WR-6, D-08: marks, undos and rereads all run in this one queue. A reread reads the cache, awaits the file and writes the cache back,
-// so a mark that landed in between would be lost. Tabs that ask while a reread is waiting share it.
+// so a mark that landed in between would be lost. Requests that arrive while a reread is WAITING share it (D-29).
 const queue = serial();
-let rereadJob: ReturnType<typeof rereadAndFlush> | null = null;
 // WR-10: after a reread that gave `ok`, the pending marks go into the file, in the same queue job. The answer is the cache after the flush.
-async function rereadAndFlush() {
-  const read = await reread();
+async function rereadAndFlush(fresh: boolean) {
+  const read = await reread(fresh);
   if (read.state !== 'ok') return read;
   try {
     await flushPending(deps);
@@ -26,7 +25,16 @@ async function rereadAndFlush() {
   }
   return (await loadState()).cache;
 }
-const queuedReread = () => (rereadJob ??= queue(rereadAndFlush).finally(() => { rereadJob = null; }));
+// D-29: never share a reread that already runs: its answer can be older than the request (Allow access during a hello's reread
+// would get `expired` and no flush). A fresh request makes the waiting job fresh (FA-9).
+let waiting: { fresh: boolean; job: ReturnType<typeof rereadAndFlush> } | null = null;
+function queuedReread(fresh = false) {
+  if (waiting) { waiting.fresh ||= fresh; return waiting.job; }
+  const w = { fresh, job: undefined as unknown as ReturnType<typeof rereadAndFlush> };
+  w.job = queue(() => { waiting = null; return rereadAndFlush(w.fresh); });
+  waiting = w;
+  return w.job;
+}
 
 const deps: MarkDeps = {
   load: loadState,
@@ -64,7 +72,7 @@ chrome.runtime.onMessage.addListener((msg: Msg & { target?: string }, sender, re
     return true;
   }
   if (msg?.type === 'reread') {
-    queuedReread().then(reply, (e) => { console.warn('Watchmark: reread failed', e); reply(null); });
+    queuedReread(msg.fresh === true).then(reply, (e) => { console.warn('Watchmark: reread failed', e); reply(null); });
     return true;
   }
   if (msg?.type === 'mark') {

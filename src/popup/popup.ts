@@ -4,7 +4,7 @@ import type { Counts } from '../shared/messages';
 import { loadHandle } from '../shared/handle';
 import { localize, t } from '../shared/i18n';
 import { listText, loadState, onState, saveSettings, type State } from '../shared/storage';
-import { countText, fileNote, pendingNote, popupView, readAgo, readWhen, videoCount } from './view';
+import { countText, expiredBody, fileNote, pendingNote, popupView, readAgo, videoCount } from './view';
 
 // No chrome.runtime.onMessage here: the worker's { target: 'offscreen' } messages reach every extension page. State arrives through storage.onChanged.
 let state: State;
@@ -40,7 +40,7 @@ function render() {
     : settings.source === 'text' || !cache.readAt ? videoCount(seen) : t('popupFileMeta', videoCount(seen), readAgo(cache.readAt, now));
 
   // The file name is set in mono, so the sentence is built around it. U+2063 marks where it goes.
-  const [before, after = ''] = t('expiredBody', '\u2063', readWhen(cache.readAt, now), videoCount(seen)).split('\u2063');
+  const [before, after = ''] = expiredBody('\u2063', cache.readAt, now, seen).split('\u2063');
   const code = document.createElement('code');
   code.textContent = name;
   $('expiredBody').replaceChildren(before, code, after);

@@ -44,6 +44,7 @@
   "createFile": { "message": "Create a new file" },
   "expiredTitle": { "message": "Chrome needs you to allow the file again" },
   "expiredBody": { "message": "Until then, the page uses the last read of $FILE$, from $WHEN$, with $COUNT$.", "placeholders": { "file": { "content": "$1" }, "when": {"content": "$2"}, "count": {"content": "$3"} } },
+  "expiredBodyNoRead": { "message": "Until then, the page has no list from $FILE$.", "placeholders": { "file": { "content": "$1" } } },
   "allowAccess": { "message": "Allow access" },
   "useAnotherFile": { "message": "Use another file" },
   "whenToday": { "message": "today at $TIME$", "placeholders": { "time": { "content": "$1" } } },

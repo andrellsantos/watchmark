@@ -54,15 +54,15 @@ describe('readFile', () => {
   });
   it('FA-4: permission "prompt" gives { state: expired } and requestPermission is never called', async () => {
     const h = fakeHandle({ perm: 'prompt' });
-    expect(await readFile(asHandle(h), 'read')).toEqual({ state: 'expired' });
+    expect(await readFile(asHandle(h), 'read')).toEqual({ state: 'expired', name: 'seen.md' }); // FA-9: the name needs no permission
     expect(h.calls.request).toBe(0);
     expect(h.calls.getFile).toBe(0);
   });
   it('FA-7: getFile throwing NotFoundError gives { state: missing }', async () => {
-    expect(await readFile(asHandle(fakeHandle({ getFileError: 'NotFoundError' })), 'read')).toEqual({ state: 'missing' });
+    expect(await readFile(asHandle(fakeHandle({ getFileError: 'NotFoundError' })), 'read')).toEqual({ state: 'missing', name: 'seen.md' });
   });
   it('FA-7: a locked file gives { state: locked }', async () => {
-    expect(await readFile(asHandle(fakeHandle({ getFileError: 'NotReadableError' })), 'read')).toEqual({ state: 'locked' });
+    expect(await readFile(asHandle(fakeHandle({ getFileError: 'NotReadableError' })), 'read')).toEqual({ state: 'locked', name: 'seen.md' });
   });
 });
 

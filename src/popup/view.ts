@@ -43,6 +43,10 @@ export function readWhen(readAt: number, now: number): string {
   return t('whenDate', `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, time);
 }
 
+/** PO-7, FA-9: the expired sentence. `readAt` 0 means nothing was read from this file, so there is no last read to name. `file` is the stand-in for the name. */
+export const expiredBody = (file: string, readAt: number, now: number, seen: number): string =>
+  readAt ? t('expiredBody', file, readWhen(readAt, now), videoCount(seen)) : t('expiredBodyNoRead', file);
+
 export const videoCount = (n: number): string => (n === 1 ? t('videoCountOne') : t('videoCountMany', n));
 
 /** The file row shows a missing or locked file in place of the read time. Other states keep the last read (FA-4). */

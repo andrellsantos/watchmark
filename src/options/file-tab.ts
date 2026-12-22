@@ -94,7 +94,7 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
     handle = h;
     await storeHandle(h);
     await saveSettings({ source: 'file' });
-    await chrome.runtime.sendMessage({ type: 'reread' }); // the new cache arrives through onState
+    await chrome.runtime.sendMessage({ type: 'reread', fresh: true }); // FA-9: a failed read must not keep the old file's list. The new cache arrives through onState
   }
 
   // Spike check 7: requestPermission works in the same click, right after the picker, so one click suffices.
@@ -145,7 +145,7 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
     try {
       if (!(await chrome.permissions.request({ origins: [origin + '/*'] }))) return say('errUrlDenied', host);
       await saveSettings({ source: 'url', url: raw });
-      await chrome.runtime.sendMessage({ type: 'reread' });
+      await chrome.runtime.sendMessage({ type: 'reread', fresh: true }); // FA-9
     } catch (e) {
       console.warn('Watchmark: asking for the address failed', e);
       say('errUrlDenied', host);
@@ -153,7 +153,9 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
   }
 
   const pending = (patch: Parameters<typeof saveSettings>[0]) => void saveSettings(patch);
-  radios('source').forEach((r) => r.addEventListener('change', () => pending({ source: r.value as Source }))); // SF-10
+  // SF-10: only `source` is saved. FA-9: then a fresh reread, so the cache stops describing the other source's list.
+  radios('source').forEach((r) => r.addEventListener('change', () => void saveSettings({ source: r.value as Source })
+    .then(() => chrome.runtime.sendMessage({ type: 'reread', fresh: true })).catch((e) => console.warn('Watchmark: switching the source failed', e))));
   radios('rule').forEach((r) => r.addEventListener('change', () => pending({ rule: r.value as Rule })));
   $('section').addEventListener('input', (e) => pending({ section: cleanSection((e.target as HTMLInputElement).value) }));
   $('autoSwitch').addEventListener('click', () => pending({ autoReload: !state.settings.autoReload }));

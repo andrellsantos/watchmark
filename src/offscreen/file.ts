@@ -7,7 +7,7 @@ type Mode = 'read' | 'readwrite';
 // queryPermission is not in TypeScript's DOM lib yet.
 type Handle = FileSystemFileHandle & { queryPermission(d: { mode: Mode }): Promise<PermissionState> };
 
-export type ReadResult = { text: string; name: string } | { state: FileState };
+export type ReadResult = { text: string; name: string } | { state: FileState; name?: string }; // name: FA-9, reading `h.name` needs no permission
 export type EditResult = { text: string; name: string; patches: Patch[] } | { state: FileState } | { error: 'other-text' | 'conflict' | 'encoding' };
 
 // File.text() drops a leading BOM; keep it so a write puts every byte back (WR-7).
@@ -18,10 +18,10 @@ async function readText(h: FileSystemFileHandle, fatal = false): Promise<string>
 
 export async function readFile(h: FileSystemFileHandle, mode: Mode): Promise<ReadResult> {
   try {
-    if ((await (h as Handle).queryPermission({ mode })) !== 'granted') return { state: 'expired' };
+    if ((await (h as Handle).queryPermission({ mode })) !== 'granted') return { state: 'expired', name: h.name };
     return { text: await readText(h), name: h.name };
   } catch (e) {
-    return { state: fileState(e) };
+    return { state: fileState(e), name: h.name };
   }
 }
 

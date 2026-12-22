@@ -8,6 +8,7 @@ All notable changes to Watchmark, newest first.
 ## [Unreleased]
 
 ### Fixed
+- A change of file or source starts a fresh list (FA-9, D-29, FA-4, PO-7): the `reread` message has a `fresh` flag, sent after Change file, Create a new file, Use this address and every switch of the source radio (the switch used to send nothing, so the other source's list stayed for up to 5 minutes). A failed fresh read leaves `{ text: '', name, readAt: 0, state }` instead of the old list (the offscreen `read` now returns the handle's `name` with every state), so the popup no longer says "from 1970-01-01" and the page no longer marks from the old file. Its popup sentence is `expiredBodyNoRead` ([Proposed]). The worker shares a `reread` request only with a job that is still waiting, never one that runs (D-29): an Allow access during a `hello`'s reread used to get that run's `expired` answer and no flush.
 - A mark on a file that is not UTF-8 no longer rewrites the file (WR-11, WR-5): the edit path decodes strictly and, on an invalid byte, writes nothing and answers `encoding`. A Windows-1252 file lost its `ç` and `ã` to U+FFFD, and a UTF-16 file was destroyed. The mark and Undo toast says the file is not saved as UTF-8 (`errEncoding`, [Proposed]), sets no override and adds no pending entry; the flush of pending marks stops like a conflict. Reading stays lossy, so the marks of such a file still show.
 
 ## [0.1.0] - 2026-12-22

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULTS } from '../src/core/settings';
 import type { Cache, Settings } from '../src/core/types';
 import { EMPTY_CACHE } from '../src/shared/storage';
-import { countText, fileNote, pendingNote, popupView, readAgo, readWhen, videoCount } from '../src/popup/view';
+import { countText, expiredBody, fileNote, pendingNote, popupView, readAgo, readWhen, videoCount } from '../src/popup/view';
 import { onCount, onTabRemoved, refreshBadges } from '../src/background/badge';
 import { getMessage } from './fake-i18n';
 
@@ -89,6 +89,19 @@ describe('readWhen (PO-7)', () => {
     expect(readWhen(at(22, 8, 5), now)).toBe('today at 08:05');
     expect(readWhen(at(21, 21, 14), now)).toBe('yesterday at 21:14');
     expect(readWhen(at(19, 7, 30), now)).toBe('2026-12-19 at 07:30');
+  });
+});
+
+describe('expiredBody (PO-7, FA-9)', () => {
+  const at = new Date(2026, 11, 21, 21, 14).getTime();
+  const now = new Date(2026, 11, 22, 10, 0).getTime();
+  it('with a last read: the sentence names the file, when and how many', () => {
+    expect(expiredBody('\u2063', at, now, 2)).toBe('Until then, the page uses the last read of \u2063, from yesterday at 21:14, with 2 videos.');
+  });
+  it('FA-9: readAt 0 means nothing was read from this file: no "from 1970-01-01"', () => {
+    const text = expiredBody('\u2063', 0, now, 0);
+    expect(text).toBe('Until then, the page has no list from \u2063.');
+    expect(text).not.toContain('1970');
   });
 });
 

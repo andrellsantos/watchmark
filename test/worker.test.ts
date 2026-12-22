@@ -53,6 +53,17 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+// Holds the queue: a mark whose edit waits until `release()`. Whatever is sent next waits behind it.
+async function holdQueue(id = A) {
+  const real = sendMessage.getMockImplementation() as (m: any) => Promise<any>;
+  let release!: () => void;
+  const gate = new Promise<void>((r) => { release = r; });
+  sendMessage.mockImplementation(async (m: any) => { if (m.type === 'edit') await gate; return real(m); });
+  const marking = send({ type: 'mark', video: { id, title: 'T' }, seen: true });
+  await vi.waitFor(() => expect(sendMessage.mock.calls.some(([m]: any[]) => m.type === 'edit')).toBe(true));
+  return { release, marking, real };
+}
+
 describe('service worker: mark and undo (WR-6, D-08)', () => {
   it('mark writes the file through the offscreen edit message, updates the cache and replies with an undo token', async () => {
     await import('../src/background/index');
@@ -90,8 +101,54 @@ describe('service worker: mark and undo (WR-6, D-08)', () => {
 
   it('tabs that say hello while a reread waits share one read', async () => {
     await import('../src/background/index');
-    await Promise.all([send({ type: 'hello' }), send({ type: 'hello' }), send({ type: 'reread' })]);
+    const q = await holdQueue();
+    const all = Promise.all([send({ type: 'hello' }), send({ type: 'hello' }), send({ type: 'reread' })]);
+    await tick();
+    q.release();
+    await all;
+    await q.marking;
     expect(sendMessage.mock.calls.filter(([m]: any[]) => m.type === 'read')).toHaveLength(1);
+  });
+
+  it('D-29: a request that arrives while a reread RUNS gets its own run, not the old answer', async () => {
+    await import('../src/background/index');
+    const first = { release: () => {} };
+    const real = sendMessage.getMockImplementation() as (m: any) => Promise<any>;
+    let held = false;
+    const gate = new Promise<void>((r) => { first.release = r; });
+    sendMessage.mockImplementation(async (m: any) => {
+      if (m.type === 'read' && !held) { held = true; await gate; return { state: 'expired', name: 'seen.md' }; } // the running reread, before Allow access
+      return real(m);
+    });
+    const hello = send({ type: 'hello' });
+    await vi.waitFor(() => expect(held).toBe(true));
+    const allow = send({ type: 'reread' }); // Allow access, after the grant
+    await tick();
+    first.release();
+    await hello;
+    expect(await allow).toMatchObject({ state: 'ok' });
+    expect(sendMessage.mock.calls.filter(([m]: any[]) => m.type === 'read')).toHaveLength(2);
+  });
+
+  it('FA-9, D-29: a fresh request that joins a waiting reread makes that reread fresh', async () => {
+    await import('../src/background/index');
+    const q = await holdQueue();
+    sendMessage.mockImplementation(async (m: any) => (m.type === 'read' ? { state: 'expired', name: 'b.md' } : q.real(m)));
+    const plain = send({ type: 'reread' });
+    const fresh = send({ type: 'reread', fresh: true });
+    q.release();
+    const [a, b] = await Promise.all([plain, fresh]);
+    await q.marking;
+    expect(a).toEqual({ text: '', name: 'b.md', readAt: 0, state: 'expired' });
+    expect(b).toEqual(a);
+    expect(store.cache).toEqual(a);
+  });
+
+  it('FA-9: a fresh reread after a switch to the file with no file chosen gives state none, so the page shows no button', async () => {
+    store.cache = { text: '- [x] [Web](https://youtu.be/bbbbbbbbbbb)', name: 'list.md', readAt: 5, state: 'ok' }; // the web source's list
+    sendMessage.mockImplementation(async () => ({ state: 'none' }));
+    await import('../src/background/index');
+    expect(await send({ type: 'reread', fresh: true })).toEqual({ text: '', name: '', readAt: 0, state: 'none' });
   });
 
   it('the alarm reread also waits for a mark in front of it', async () => {
@@ -172,7 +229,13 @@ describe('service worker: pending marks and the flush (WR-10, D-24)', () => {
     await mark(A);
     access.allow();
     sendMessage.mockClear();
-    await Promise.all([send({ type: 'hello' }), send({ type: 'reread' }), send({ type: 'reread' })]);
+    const q = await holdQueue('ccccccccccc');
+    sendMessage.mockClear();
+    const all = Promise.all([send({ type: 'hello' }), send({ type: 'reread' }), send({ type: 'reread' })]);
+    await tick();
+    q.release();
+    await all;
+    await q.marking;
     expect(sendMessage.mock.calls.filter(([m]: any[]) => m.type === 'read')).toHaveLength(1);
     expect(edits()).toHaveLength(1);
     expect(store.pending).toEqual([]);
