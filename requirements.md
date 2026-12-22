@@ -493,8 +493,8 @@ Decisions made while planning (`docs/superpowers/plans/2026-12-22-watchmark-v1.m
 | D-13 | *owner*: a card that is both members-only and a Short follows the "Members only" option. | WH-1 puts both before the page but does not order them. |
 | D-14 | The YouTube page loads the bundled fonts too, through `web_accessible_resources` (fonts only, `use_dynamic_url: true`) and `@font-face` in the injected stylesheet. | Images 1 to 4 show the badge in Schibsted Grotesk. A shadow root cannot declare fonts, and nothing may load from the network (§8.2). |
 | D-15 | *owner*: when the source is a local file with writing on but access is not `ok` (expired, missing, locked), marking fails. The card is restored and the toast says why (TS-3). It does not fall back to local overrides. | This keeps the file the source of truth and makes the problem visible. Overrides are used only when the user chose not to write, or for a web source (WR-8). |
-| D-17 | A successful file or text write removes that video's local override (WR-8), and undo puts it back. The state D-15 checks is the live one, answered by the write itself, not the stored `cache.state`. | `decide` checks overrides first, so an override made with writing off or under a web source would keep hiding the file's state after the user switches back. Removing it on write keeps the file the source of truth (D-15) without silently dropping every override when the source changes. A stored `locked` state must not block later marks. |
 | D-16 | A throwaway prototype comes first (`spike/`, ignored by git). Its results go in `docs/spike-report.md` and the HTML samples in `fixtures/youtube/`. If file access does not work as §9.1 says, work stops and the owner decides. | Spec §9.1 and §12 step 1: file access in extensions is the riskiest part and is poorly documented, and YouTube's markup must be checked live (YT-7). |
+| D-17 | A successful file or text write removes that video's local override (WR-8), and undo puts it back. The state D-15 checks is the live one, answered by the write itself, not the stored `cache.state`. | `decide` checks overrides first, so an override made with writing off or under a web source would keep hiding the file's state after the user switches back. Removing it on write keeps the file the source of truth (D-15) without silently dropping every override when the source changes. A stored `locked` state must not block later marks. |
 
 ## 15. Test coverage and status
 
@@ -529,7 +529,7 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
   - the handle survives in IndexedDB across a browser restart (FA-2);
   - `queryPermission` works in the offscreen document and in the service worker, and an offscreen append with `createWritable` works (FA-3);
   - after a restart without a persistent grant, `queryPermission` returns `prompt` and nothing prompts (FA-4);
-  - **Allow access** in the popup makes `requestPermission` return `granted`, and the popup stays open (FA-5). Whether that grant lasts after the popup closes is open, see below;
+  - **Allow access** in the popup makes `requestPermission` return `granted`, and the popup stays open (FA-5). The grant also lasts after the popup closes, shown in the follow-up run (check 5, see below);
   - `requestPermission` works in the same click right after `showOpenFilePicker`, so one click suffices (Task 13);
   - `chrome.tabs.query({ url })` returns YouTube tabs with their `url` without the `tabs` permission (SF-5).
 - **Still open from the spike:**
