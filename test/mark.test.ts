@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPending } from '../src/background/pending';
 import { serial } from '../src/background/queue';
 import { handleMark, handleUndo, type MarkDeps } from '../src/background/mark';
 import { editText } from '../src/core/edit';
@@ -213,6 +214,22 @@ describe('TS-3, D-15, D-24: a file that cannot be written', () => {
     expect(w.file).toContain(link(A));
     expect(w.pending).toEqual([{ id: B, seen: true, title: 'B' }]);
     expect(w.overrides).toEqual({ [B]: true });
+  });
+
+  it('ruling 2, extended: a local mark (writing off) or a text mark drops that id\'s pending entry; a flush then writes nothing old and the newer override stays', async () => {
+    make({ pending: [{ id: A, seen: true, title: 'A' }, { id: B, seen: true, title: 'B' }], overrides: { [A]: true, [B]: true } });
+    w.settings = { ...w.settings, writeOnMark: false };
+    await handleMark({ video: vid(A), seen: false }, deps);
+    expect(w.pending).toEqual([{ id: B, seen: true, title: 'B' }]);
+    expect(w.overrides).toEqual({ [A]: false, [B]: true });
+    w.settings = { ...w.settings, writeOnMark: true };
+    await flushPending(deps);
+    expect(w.file).not.toContain(link(A)); // the old "seen" value was not written
+    expect(w.file).toContain(link(B));
+    expect(w.overrides).toEqual({ [A]: false }); // the newer local choice stays
+    make({ settings: { source: 'text', text: '# P\n' }, pending: [{ id: A, seen: true, title: 'A' }] });
+    await handleMark({ video: vid(A), seen: true }, deps);
+    expect(w.pending).toEqual([]);
   });
 
   it('writing off, a web source and pasted text never make pending marks', async () => {

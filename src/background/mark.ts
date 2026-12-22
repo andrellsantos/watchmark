@@ -54,6 +54,7 @@ export async function handleMark(req: { video: { id: string; title: string }; se
   const { id } = req.video;
   if (settings.source === 'url' || !settings.writeOnMark) { // WR-8
     await deps.saveOverrides({ ...overrides, [id]: req.seen });
+    await dropPending(st, id, deps);
     return { ok: true, message: req.seen ? 'toastLocalMarked' : 'toastLocalUnmarked', subs: [], undo: { where: 'local', id, before: id in overrides ? overrides[id] : null } };
   }
   const where = settings.source === 'text' ? 'text' : 'file'; // WR-9
@@ -62,12 +63,17 @@ export async function handleMark(req: { video: { id: string; title: string }; se
   const r = await apply(where, action, st, deps, 'errGeneric', (name, patches) =>
     ({ ok: true, message: req.seen ? 'toastAdded' : 'toastRemoved', subs: [name], undo: { where, patches } }),
     where === 'file' ? () => keep(req, st, deps) : undefined);
-  if (r.ok && r.undo.where === 'file' && st.pending.some((p) => p.id === id)) await deps.savePending(withEntry(st.pending, id, null)); // WR-10: the file has the newer value
+  if (r.ok && r.undo.where !== 'pending') await dropPending(st, id, deps);
   if (!r.ok || !(id in overrides) || r.undo.where === 'pending') return r;
   // D-17: the file or text now decides this video, so a stale override must not hide it. Undo puts the override back.
   const { [id]: removed, ...rest } = overrides;
   await deps.saveOverrides(rest);
   return { ...r, undo: { ...r.undo as FileToken, override: { id, before: removed } } };
+}
+
+/** WR-10: a mark that decides this id (file, text or local) makes an older pending value for it stale, so a flush must not write it. */
+async function dropPending(st: State, id: string, deps: MarkDeps): Promise<void> {
+  if (st.pending.some((p) => p.id === id)) await deps.savePending(withEntry(st.pending, id, null));
 }
 
 /** WR-10, D-24: the file cannot take the mark now. It shows at once as an override and waits in `pending` for access. */
