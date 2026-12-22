@@ -58,7 +58,7 @@ Planned; update each line as its file is built.
   - `queue.ts`: `serial`.
   - `mark.ts`: `handleMark` and `handleUndo`, where a mark is written to.
   - `badge.ts`: the toolbar badge and the per-tab counts in `storage.session`.
-- `src/offscreen/`: `file.ts` (`readFile`, `editFile`; it always calls `queryPermission` first and never prompts, FA-4; it keeps the BOM) and `offscreen.ts`, the message listener for `{ target: 'offscreen', type: 'read' | 'edit' }`. Built.
+- `src/offscreen/`: `file.ts` (`readFile`, `editFile`; it always calls `queryPermission` first and never prompts, FA-4; it keeps the BOM) and `offscreen.ts`, the message listener for `{ target: 'offscreen', type: 'read' | 'edit' }`; it keeps its last handle in `held` (may keep the session grant alive, unverified). Built.
 - `src/shared/`:
   - `storage.ts`: `loadState`, `saveSettings`, `onState`, `listText`, `EMPTY_CACHE`. Built.
   - `i18n.ts`: `t`, `localize`. Built.

@@ -17,11 +17,11 @@ chrome.runtime.onMessage.addListener((msg: { target?: string; type?: string }, _
       if (!(await loadState()).settings.autoReload) return;
       await reread();
       if (!(await chrome.alarms.get(ALARM))) await chrome.alarms.create(ALARM, { periodInMinutes: 5 });
-    })().then(() => reply({}), () => reply({}));
+    })().then(() => reply({}), (e) => { console.warn('Watchmark: hello failed', e); reply({}); });
     return true;
   }
   if (msg?.type === 'reread') {
-    reread().then(reply, () => reply(null));
+    reread().then(reply, (e) => { console.warn('Watchmark: reread failed', e); reply(null); });
     return true;
   }
 });

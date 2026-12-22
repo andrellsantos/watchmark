@@ -74,6 +74,15 @@ describe('reread (FA-4, PO-7)', () => {
     const { reread } = await import('../src/background/source');
     expect(await reread()).toEqual({ ...OLD, state: 'error' });
   });
+  it('two rereads at once make one offscreen read and share the result', async () => {
+    sendMessage.mockResolvedValue({ text: 'once', name: 'seen.md' });
+    const { reread } = await import('../src/background/source');
+    const [a, b] = await Promise.all([reread(), reread()]);
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(a).toBe(b);
+    await reread(); // the in-flight promise is cleared: the next call reads again
+    expect(sendMessage).toHaveBeenCalledTimes(2);
+  });
   it('url: returns the cache unchanged (Task 16)', async () => {
     store.settings = { ...DEFAULTS, source: 'url' };
     store.cache = OLD;

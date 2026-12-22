@@ -4,7 +4,7 @@ Status: **file access checks run on 2026-12-22 (section 2). YouTube selectors, f
 
 Covers FA-1 to FA-6 and YT-7 of `requirements.md`. Everything here is throwaway data. The spike extension in `spike/` is local, ignored by git and never shipped.
 
-Run date: ____  Chrome version (`chrome://version`): ____  OS: ____
+Run date: 2026-12-22  Chrome version (`chrome://version`): not recorded  OS: Windows 11
 
 ## 1. Load the spike
 
@@ -118,7 +118,7 @@ Across all nine files together, the set must contain at least:
 - If FA-1 to FA-6 do not behave as spec §9.1 says, **stop and report to the user**. Do not choose another approach alone.
 - Otherwise, write the final selector list at the end of this report, then add the spike's results to `requirements.md` §16: close the items it verified and keep the rest.
 
-Gate outcome: File access gate PASSED on 2026-12-22. YouTube selectors and fixtures still pending.
+Gate outcome: File access gate passed on 2026-12-22, except check 5 (PARTIAL, follow-up pending). YouTube selectors and fixtures still pending.
 
 ## 6. Final selector list
 

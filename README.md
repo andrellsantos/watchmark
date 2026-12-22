@@ -14,7 +14,7 @@ The list of seen videos is a Markdown file **you own**, for example in your note
 
 Watchmark reads that list and marks matching videos on YouTube. A marked video can be **dimmed** with a "Seen" badge, shown with **the badge only**, or **hidden**. You can mark or unmark a video from its card, and the change is written back to the file.
 
-> **Status:** planning. No code has been written yet.
+> **Status:** v1 is in progress. The core logic (parsing, matching, line edits) and reading the local file are built. There is no UI yet: no page marks, popup or settings page.
 > - The requirements are in [requirements.md](requirements.md).
 > - The implementation plan is in [docs/superpowers/plans/2026-12-22-watchmark-v1.md](docs/superpowers/plans/2026-12-22-watchmark-v1.md).
 > - The commands below describe the project once Task 2 of the plan (scaffold) is done.
@@ -120,4 +120,5 @@ Watchmark never asks for `tabs`, `history`, `downloads` or access to all sites.
 - Desktop YouTube only (`www.youtube.com`). Not `m.youtube.com`, YouTube Music or embedded players.
 - Videos are recognized by link ID and exact title only. There is no matching by thumbnail and no automatic marking of what you play.
 - YouTube changes its markup often. When a selector stops matching, Watchmark marks nothing rather than the wrong thing. Every selector is in `src/content/selectors.ts`.
+- File access normally ends when Chrome restarts, and the popup's **Allow access** restores it. Choosing **Allow on every visit** in Chrome's prompt, when it is offered, avoids that.
 - The web source is read only. Marks made there are kept inside Watchmark, not in the file.

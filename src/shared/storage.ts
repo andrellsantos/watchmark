@@ -3,7 +3,7 @@ import { withDefaults } from '../core/settings';
 
 export interface State { settings: Settings; cache: Cache; overrides: Record<string, boolean> }
 
-export const EMPTY_CACHE: Cache = { text: '', name: '', readAt: 0, state: 'none' };
+export const EMPTY_CACHE: Cache = Object.freeze({ text: '', name: '', readAt: 0, state: 'none' });
 
 const KEYS: (keyof State)[] = ['settings', 'cache', 'overrides'];
 
