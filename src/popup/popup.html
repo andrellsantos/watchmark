@@ -30,6 +30,7 @@
         <div class="file-text">
           <p id="fileName" class="mono"></p>
           <p id="fileMeta" class="muted"></p>
+          <p id="filePending" class="muted" hidden></p>
         </div>
         <button id="reread" class="icon-btn" type="button" data-i18n-label="rereadLabel">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
@@ -46,6 +47,7 @@
 
     <section id="expired" data-views="expired">
       <p id="expiredBody" class="muted body"></p>
+      <p id="expiredPending" class="muted body" hidden></p>
       <button id="allow" class="btn primary on-lime" type="button" data-i18n="allowAccess"></button>
       <button id="another" class="btn secondary" type="button" data-open="#file" data-i18n="useAnotherFile"></button>
     </section>

@@ -27,8 +27,8 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('loadState', () => {
-  it('an empty storage gives the defaults, an empty cache and no overrides', async () => {
-    expect(await loadState()).toEqual({ settings: DEFAULTS, cache: EMPTY_CACHE, overrides: {} });
+  it('an empty storage gives the defaults, an empty cache, no overrides and no pending marks', async () => {
+    expect(await loadState()).toEqual({ settings: DEFAULTS, cache: EMPTY_CACHE, overrides: {}, pending: [] });
   });
   it('applies withDefaults to stored settings', async () => {
     store.settings = { mode: 'hide', bogus: 1 };
@@ -42,6 +42,14 @@ describe('loadState', () => {
     const s = await loadState();
     expect(s.cache).toEqual(cache);
     expect(s.overrides).toEqual({ aaaaaaaaaaa: true });
+  });
+  it('returns the stored pending marks (WR-10), and onState follows that key', async () => {
+    store.pending = [{ id: 'aaaaaaaaaaa', seen: true, title: 'A' }];
+    expect((await loadState()).pending).toEqual(store.pending);
+    const cb = vi.fn();
+    onState(cb);
+    changed[0]({ pending: {} }, 'local');
+    await vi.waitFor(() => expect(cb).toHaveBeenCalledTimes(1));
   });
 });
 

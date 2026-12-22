@@ -1,4 +1,4 @@
-// Popup decisions (PO-1 to PO-8) as pure functions of the state, so they can be tested without a browser.
+// Popup decisions (PO-1 to PO-10) as pure functions of the state, so they can be tested without a browser.
 import type { Cache, FileState, Settings } from '../core/types';
 import { t } from '../shared/i18n';
 
@@ -48,4 +48,9 @@ export const videoCount = (n: number): string => (n === 1 ? t('videoCountOne') :
 /** The file row shows a missing or locked file in place of the read time. Other states keep the last read (FA-4). */
 export function fileNote(state: FileState): 'errMissing' | 'errLocked' | null {
   return state === 'missing' ? 'errMissing' : state === 'locked' ? 'errLocked' : null;
+}
+
+/** PO-10: "3 marks waiting to be written to seen.md", only for a file source with something pending. */
+export function pendingNote(source: Settings['source'], n: number, name: string): string | null {
+  return source !== 'file' || n < 1 ? null : n === 1 ? t('popupPendingOne', name) : t('popupPendingMany', n, name);
 }

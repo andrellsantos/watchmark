@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULTS } from '../src/core/settings';
 import type { Cache, Settings } from '../src/core/types';
 import { EMPTY_CACHE } from '../src/shared/storage';
-import { countText, fileNote, popupView, readAgo, readWhen, videoCount } from '../src/popup/view';
+import { countText, fileNote, pendingNote, popupView, readAgo, readWhen, videoCount } from '../src/popup/view';
 import { onCount, onTabRemoved, refreshBadges } from '../src/background/badge';
 import { getMessage } from './fake-i18n';
 
@@ -59,6 +59,18 @@ describe('readAgo and the file row (PO-4)', () => {
   });
   it('fileNote names a missing or locked file, nothing else', () => {
     expect([fileNote('missing'), fileNote('locked'), fileNote('ok'), fileNote('error'), fileNote('none')]).toEqual(['errMissing', 'errLocked', null, null, null]);
+  });
+});
+
+describe('pendingNote (PO-10)', () => {
+  it('singular for 1, plural for more, nothing for 0', () => {
+    expect(pendingNote('file', 1, 'seen.md')).toBe('1 mark waiting to be written to seen.md');
+    expect(pendingNote('file', 3, 'seen.md')).toBe('3 marks waiting to be written to seen.md');
+    expect(pendingNote('file', 0, 'seen.md')).toBeNull();
+  });
+  it('only for a file source', () => {
+    expect(pendingNote('url', 2, 'a.md')).toBeNull();
+    expect(pendingNote('text', 2, '')).toBeNull();
   });
 });
 

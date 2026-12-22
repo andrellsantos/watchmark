@@ -108,11 +108,12 @@ describe('service worker: mark and undo (WR-6, D-08)', () => {
     expect((store.cache as { text: string }).text).toContain(A);
   });
 
-  it('a throwing offscreen message gives an errGeneric reply, not a hung message', async () => {
+  it('a throwing offscreen message gives a reply, not a hung message: the mark waits as pending (D-24)', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     sendMessage.mockRejectedValue(new Error('no receiver'));
     await import('../src/background/index');
-    expect(await send({ type: 'mark', video: { id: A, title: 'T' }, seen: true })).toMatchObject({ ok: false, message: 'errGeneric' });
+    expect(await send({ type: 'mark', video: { id: A, title: 'T' }, seen: true })).toMatchObject({ ok: true, message: 'toastPending' });
+    expect(store.pending).toEqual([{ id: A, seen: true, title: 'T' }]);
   });
 
   it('a local mark writes the overrides key', async () => {
@@ -121,6 +122,95 @@ describe('service worker: mark and undo (WR-6, D-08)', () => {
     await send({ type: 'mark', video: { id: A, title: 'T' }, seen: true });
     expect(store.overrides).toEqual({ [A]: true });
     expect(sendMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe('service worker: pending marks and the flush (WR-10, D-24)', () => {
+  const edits = () => sendMessage.mock.calls.filter(([m]: any[]) => m.type === 'edit');
+  // The offscreen document with access that Chrome took back: reads and edits answer `expired` until `allow()`.
+  function expire() {
+    const real = sendMessage.getMockImplementation() as (m: any) => Promise<any>;
+    let expired = true;
+    sendMessage.mockImplementation(async (m: any) => (expired ? { state: 'expired' } : real(m)));
+    return { allow: () => { expired = false; }, real };
+  }
+  const mark = (id: string) => send({ type: 'mark', video: { id, title: `T ${id}` }, seen: true });
+
+  it('marks while expired wait; a reread with access writes them in order, once each, and replies with the final cache', async () => {
+    await import('../src/background/index');
+    const access = expire();
+    const ids = Array.from({ length: 10 }, (_, i) => `id${String(i).padStart(9, '0')}`);
+    const results = await Promise.all(ids.map(mark));
+    expect(results.every((r) => r.ok && r.message === 'toastPending' && r.undo.where === 'pending')).toBe(true);
+    expect((store.pending as unknown[]).length).toBe(10);
+    expect(Object.keys(store.overrides as object)).toHaveLength(10);
+    expect(file).toBe('# Seen\n');
+    expect((store.cache as { state: string }).state).toBe('expired');
+
+    access.allow();
+    const cache = await send({ type: 'reread' });
+    for (const id of ids) expect(file.split(`v=${id}`).length - 1, id).toBe(1);
+    expect(file.split('\n').filter((l) => l.startsWith('- [x]'))).toHaveLength(10);
+    expect(store.pending).toEqual([]);
+    expect(store.overrides).toEqual({});
+    expect(cache).toMatchObject({ text: file, state: 'ok' });
+    expect(store.cache).toEqual(cache);
+  });
+
+  it('a reread that does not give ok writes nothing and keeps the pending marks', async () => {
+    await import('../src/background/index');
+    expire();
+    await mark(A);
+    expect(await send({ type: 'reread' })).toMatchObject({ state: 'expired' });
+    expect(edits()).toHaveLength(1); // the mark's own try
+    expect(store.pending).toHaveLength(1);
+  });
+
+  it('hello and reread at once share one reread and one flush', async () => {
+    await import('../src/background/index');
+    const access = expire();
+    await mark(A);
+    access.allow();
+    sendMessage.mockClear();
+    await Promise.all([send({ type: 'hello' }), send({ type: 'reread' }), send({ type: 'reread' })]);
+    expect(sendMessage.mock.calls.filter(([m]: any[]) => m.type === 'read')).toHaveLength(1);
+    expect(edits()).toHaveLength(1);
+    expect(store.pending).toEqual([]);
+  });
+
+  it('a mark queued while the flush waits for the file is not lost', async () => {
+    await import('../src/background/index');
+    const access = expire();
+    await mark(A);
+    access.allow();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const real = sendMessage.getMockImplementation() as (m: any) => Promise<any>;
+    sendMessage.mockImplementation(async (m: any) => { if (m.type === 'edit') await gate; return real(m); });
+    const rereading = send({ type: 'reread' });
+    await vi.waitFor(() => expect(edits()).toHaveLength(2)); // the flush's edit is waiting
+    const marking = mark('bbbbbbbbbbb');
+    await tick();
+    expect(edits()).toHaveLength(2); // the new mark waits behind the flush
+    release();
+    await rereading;
+    expect(await marking).toMatchObject({ ok: true, message: 'toastAdded' });
+    expect(file).toBe(`# Seen\n- [x] [T ${A}](https://www.youtube.com/watch?v=${A})\n- [x] [T bbbbbbbbbbb](https://www.youtube.com/watch?v=bbbbbbbbbbb)\n`);
+    expect((store.cache as { text: string }).text).toBe(file);
+    expect(store.pending).toEqual([]);
+  });
+
+  it('a flush that fails keeps the entries, and the reread still answers', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await import('../src/background/index');
+    const access = expire();
+    await mark(A);
+    access.allow();
+    const real = access.real;
+    sendMessage.mockImplementation(async (m: any) => { if (m.type === 'edit') throw new Error('gone'); return real(m); });
+    expect(await send({ type: 'reread' })).toMatchObject({ state: 'error' });
+    expect(store.pending).toHaveLength(1);
+    expect(store.overrides).toEqual({ [A]: true });
   });
 });
 

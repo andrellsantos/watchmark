@@ -58,10 +58,12 @@ After changing the code, run `npm run build` again. Then click the reload icon (
 ## First use
 
 1. Click the Watchmark icon and choose **Choose MD file**, or **Create a new file** to start with `seen-videos.md`.
-2. In the **MD file** settings tab, click **Change file** (or **Create a new file**, which writes `seen-videos.md` where you save it) and pick your file. Chrome asks to allow access: choose **Allow on every visit** so it does not ask again after a restart. You can also choose **Paste text** and type the list there.
+2. In the **MD file** settings tab, click **Change file** (or **Create a new file**, which writes `seen-videos.md` where you save it) and pick your file. Chrome asks to allow access. You can also choose **Paste text** and type the list there.
 3. Open YouTube. Videos in your list are marked. Use the check button next to a title to mark or unmark one.
 
-If Chrome stops allowing access, for example after a restart without "Allow on every visit", marks keep working from the last read. The popup then shows **Allow access**. Click it and allow the file in Chrome's prompt. If no prompt appears, the popup opens the MD file tab, which has the same button.
+If Chrome stops allowing access, marks keep working from the last read. The popup then shows **Allow access**. Click it and allow the file in Chrome's prompt. If no prompt appears, the popup opens the MD file tab, which has the same button.
+
+Chrome ends the access to your file as soon as no Watchmark page is open, so it is often gone when you click the mark button on YouTube. The mark is then kept inside Watchmark and shown at once, and the popup says how many marks are waiting. They are written to the file, in order, the next time access is allowed (**Allow access** in the popup or on the settings page, also after **Change file**).
 
 ## Development
 
@@ -121,5 +123,5 @@ Watchmark never asks for `tabs`, `history`, `downloads` or access to all sites.
 - Desktop YouTube only (`www.youtube.com`). Not `m.youtube.com`, YouTube Music or embedded players.
 - Videos are recognized by link ID and exact title only. There is no matching by thumbnail and no automatic marking of what you play.
 - YouTube changes its markup often. When a selector stops matching, Watchmark marks nothing rather than the wrong thing. Every selector is in `src/content/selectors.ts`.
-- File access normally ends when Chrome restarts, and the popup's **Allow access** restores it. Choosing **Allow on every visit** in Chrome's prompt, when it is offered, avoids that.
+- Chrome offers an extension only "Allow" for a file, not "Allow on every visit", and the access ends when no Watchmark page is open. A mark made without access waits inside Watchmark and is written to the file when you click **Allow access**. Until then the file does not have it, and nothing outside Chrome sees it.
 - The web source is read only. Marks made there are kept inside Watchmark, not in the file.

@@ -5,6 +5,7 @@ import { loadState, saveSettings } from '../shared/storage';
 import { onCount, onTabRemoved, refreshBadges } from './badge';
 import { handleMark, handleUndo, type MarkDeps } from './mark';
 import { ensureOffscreen } from './offscreen';
+import { flushPending } from './pending';
 import { serial } from './queue';
 import { reread } from './source';
 
@@ -13,8 +14,19 @@ const ALARM = 'reread';
 // WR-6, D-08: marks, undos and rereads all run in this one queue. A reread reads the cache, awaits the file and writes the cache back,
 // so a mark that landed in between would be lost. Tabs that ask while a reread is waiting share it.
 const queue = serial();
-let rereadJob: ReturnType<typeof reread> | null = null;
-const queuedReread = () => (rereadJob ??= queue(reread).finally(() => { rereadJob = null; }));
+let rereadJob: ReturnType<typeof rereadAndFlush> | null = null;
+// WR-10: after a reread that gave `ok`, the pending marks go into the file, in the same queue job. The answer is the cache after the flush.
+async function rereadAndFlush() {
+  const read = await reread();
+  if (read.state !== 'ok') return read;
+  try {
+    await flushPending(deps);
+  } catch (e) {
+    console.warn('Watchmark: writing the pending marks failed', e); // they stay in `pending` for the next reread
+  }
+  return (await loadState()).cache;
+}
+const queuedReread = () => (rereadJob ??= queue(rereadAndFlush).finally(() => { rereadJob = null; }));
 
 const deps: MarkDeps = {
   load: loadState,
@@ -25,6 +37,7 @@ const deps: MarkDeps = {
   saveSettings,
   saveOverrides: (overrides) => chrome.storage.local.set({ overrides }),
   saveCache: (cache) => chrome.storage.local.set({ cache }),
+  savePending: (pending) => chrome.storage.local.set({ pending }),
 };
 const failed = (e: unknown): MarkResult => { console.warn('Watchmark: mark failed', e); return { ok: false, message: 'errGeneric', subs: [] }; };
 

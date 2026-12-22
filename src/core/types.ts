@@ -63,3 +63,6 @@ export type EditAction =
 export type EditResult = { text: string; patches: Patch[] } | { error: 'other-text' | 'conflict' };
 
 export interface Cache { text: string; name: string; readAt: number; state: FileState; error?: string }
+
+/** WR-10, D-24: a mark the file has not received yet. In click order, at most one per id. */
+export interface PendingMark { id: string; seen: boolean; title: string }

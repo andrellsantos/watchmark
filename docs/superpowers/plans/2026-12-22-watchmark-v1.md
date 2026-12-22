@@ -1030,3 +1030,12 @@ These messages go into `messages.json`:
   - every difference from the spec;
   - every check that was not run.
 - [ ] **Step 6: Commit** `docs: accessibility pass, acceptance results, release 0.1.0`.
+
+## Task 18: Pending marks, written to the file when access returns (WR-10, PO-10, D-24)
+
+Added after the owner's Chrome check on 2026-12-22. For an extension, Chrome's prompt offers only "Allow", and the grant ends when no extension page is open. So D-15 (a file mark fails without access) would fail almost every click. D-24 supersedes it: a mark the file cannot take is kept as a pending mark, shown at once, and written when a reread gives `ok`.
+
+- Behavior and acceptance: `requirements.md` WR-10 and PO-10, decision D-24, coverage in §15 and the Chrome checks in §16.
+- Code: `src/background/mark.ts` (the pending branch and its undo token), `src/background/pending.ts` (`flushPending`), `src/background/index.ts` (the flush in the queued reread job), `src/shared/storage.ts` (`pending` in `State`), `src/popup/` (the pending line).
+- Tests: `test/mark.test.ts`, `test/pending.test.ts`, `test/worker.test.ts`, `test/popup.test.ts`, `test/popup-page.test.ts`, `test/storage.test.ts`.
+- Commit: `feat: pending marks are written to the file when access returns (WR-10, PO-10, D-24)`.

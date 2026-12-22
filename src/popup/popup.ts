@@ -4,7 +4,7 @@ import type { Counts } from '../shared/messages';
 import { loadHandle } from '../shared/handle';
 import { localize, t } from '../shared/i18n';
 import { listText, loadState, onState, saveSettings, type State } from '../shared/storage';
-import { countText, fileNote, popupView, readAgo, readWhen, videoCount } from './view';
+import { countText, fileNote, pendingNote, popupView, readAgo, readWhen, videoCount } from './view';
 
 // No chrome.runtime.onMessage here: the worker's { target: 'offscreen' } messages reach every extension page. State arrives through storage.onChanged.
 let state: State;
@@ -18,7 +18,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const openOptions = (suffix: string) => chrome.tabs.create({ url: chrome.runtime.getURL(`src/options/options.html${suffix}`) });
 
 function render() {
-  const { settings, cache, overrides } = state;
+  const { settings, cache, overrides, pending } = state;
   const now = Date.now();
   const view = popupView({ settings, cache, hasHandle: handle !== null, onYouTube: tab.onYouTube });
   document.body.dataset.view = view;
@@ -44,6 +44,9 @@ function render() {
   const code = document.createElement('code');
   code.textContent = name;
   $('expiredBody').replaceChildren(before, code, after);
+
+  const waiting = pendingNote(settings.source, pending.length, name); // PO-10
+  for (const id of ['filePending', 'expiredPending']) { $(id).hidden = waiting === null; $(id).textContent = waiting ?? ''; }
 }
 
 // FA-5: requestPermission must run inside the click. Nothing before it is awaited.

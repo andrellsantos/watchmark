@@ -34,7 +34,7 @@ Before saying work is done, run `npx tsc --noEmit`, `npm test` and `npm run buil
 Planned; update each line as its file is built.
 
 - `src/core/`: pure functions with no Chrome or DOM APIs, used by every context.
-  - `types.ts`: shared types (`Settings`, `ParsedLine`, `LineStatus`, `SeenIndex`, `Patch` and the rest).
+  - `types.ts`: shared types (`Settings`, `ParsedLine`, `LineStatus`, `SeenIndex`, `Patch`, `PendingMark` and the rest).
   - `ids.ts`: `videoIdFromUrl`, `findVideoLinks` (MD-4).
   - `parse.ts`: `parseList` (one pass over the lines, `ParsedLine` per list line), `lineStatus` (MD-1 to MD-8, §2.2, §2.3). Built; test fixture `fixtures/seen-videos.md`.
   - `match.ts`: `normalizeTitle`, `buildIndex`, `seenCount`, `decide`. `decide` is the one matching function, used by the page and the Detection test (DET-1 to DET-5).
@@ -50,29 +50,30 @@ Planned; update each line as its file is built.
   - `marks.ts`: `createMarker` (`evaluate` clears a card's old mark before it decides again; the cache key is version, place, ID, title and the pending mark, YT-2, TS-3; it also keeps the card's button in step, and removes it when the card is cleared) and `clearAll` (marks, badges, buttons and the toast); the `data-wm` attribute and the badge on cards (D-09). Built.
   - `styles.ts`: `pageCss`, the one page stylesheet (attribute selectors gated by `data-wm-mode`, the bundled fonts). Built.
   - `badge.ts`: `renderBadge`, the Seen badge in a shadow root (also the Appearance preview). Built.
-  - `button.ts`: `ensureButton` and `removeButton`, the `<watchmark-button>` in a shadow root (BT-1 to BT-4). It knows no video: the caller passes the pressed state and a click handler. `marks.ts` calls it on every `evaluate`, so the state, the label and the place follow the card.
+  - `button.ts`: `ensureButton` and `removeButton`, the `<watchmark-button>` in a shadow root (BT-1 to BT-4). It knows no video: the caller passes the pressed state and a click handler. `marks.ts` calls it on every `evaluate`, so the state, the label and the place follow the card. `menuGap` measures the room beside the three-dot menu (BT-4).
   - `toast.ts`: `showToast` (returns a handle), `closeToast` (empties the box; with a handle, only if that toast is still current) and `hideToast` (removes the host, for teardown). One `<watchmark-toast>` on the body with one `role=status` box that stays while marking is on (TS-1, TS-2). Built.
   - `index.ts`: `start` (the observers, one pass per frame, a full pass on `yt-navigate-finish`, `hello` and `count`), `teardown` (page restored, still listening) and `stop`. A button click goes through `toggle`: it reads the card again at click time (YT-2), sets the in-memory pending mark, sends `mark`, and shows the toast; `undo` sends the token (TS-3). The orphan check (SP-5) is local only: with `chrome.runtime.id` gone it disconnects the observers, removes the `yt-navigate-finish` listener and restores the page, with no chrome call (it does not remove the storage listener: a dead runtime fires no events). Built; it starts itself when it loads in the extension.
 - `src/background/`: the service worker.
-  - `index.ts`: `onInstalled` (default settings), the `hello`, `count`, `reread`, `mark` and `undo` messages and the `reread` alarm (it clears itself when no YouTube tab is open, SF-5). Marks, undos and every reread (hello, message, alarm) run through one `serial()` queue, so a reread cannot put old text over a mark (WR-6, D-08). Built.
+  - `index.ts`: `onInstalled` (default settings), the `hello`, `count`, `reread`, `mark` and `undo` messages and the `reread` alarm (it clears itself when no YouTube tab is open, SF-5). Marks, undos and every reread (hello, message, alarm) run through one `serial()` queue, so a reread cannot put old text over a mark (WR-6, D-08). A reread that gives `ok` for a file is followed by `flushPending` in the same queue job, and the `reread` message replies with the cache after the flush (WR-10). Built.
   - `offscreen.ts`: `ensureOffscreen`, behind one shared promise (FA-3). Built.
   - `source.ts`: `reread` for the file source (offscreen) and the URL source (`fetch` with `no-store` and `credentials: omit`, the only network request, SP-1); keeps the old text when a read fails (FA-4, SF-2); text does nothing. Built.
   - `queue.ts`: `serial`, jobs one at a time in call order; a failed job does not block the next (WR-6). Built.
-  - `mark.ts`: `handleMark` and `handleUndo` with `MarkDeps`. They route to the file (through the offscreen `edit` message), the pasted text or local overrides, write the new text to `cache` after a file mark, and return a `MarkResult` with a message key (WR-1 to WR-9, TS-3, D-15). Built.
+  - `mark.ts`: `handleMark` and `handleUndo` with `MarkDeps`. They route to the file (through the offscreen `edit` message), the pasted text or local overrides, write the new text to `cache` after a file mark, and return a `MarkResult` with a message key (WR-1 to WR-9, TS-3). When the file answers a state, or throws, a file mark becomes a pending mark: override at once, entry in `pending`, `toastPending` (WR-10, D-24; D-15 is superseded). A direct mark removes that ID's pending entry. `MarkDeps` has `savePending`. Built.
+  - `pending.ts`: `flushPending` (writes the `pending` entries to the current file in order through `deps.editFile`, never through `handleMark`; a failed entry keeps its place; cache, overrides and pending saved once at the end), `withEntry`, `markAction` and `tryEdit` (an edit that throws counts as `error`). Built.
   - `badge.ts`: `onCount` (the tab's badge and `counts[tabId]` in `storage.session`, behind a `serial()` queue), `onTabRemoved` and `refreshBadges` (no badge while marking is off, PO-9, D-06). Built.
 - `src/offscreen/`: `file.ts` (`readFile`, `editFile`; it always calls `queryPermission` first and never prompts, FA-4; it keeps the BOM) and `offscreen.ts`, the message listener for `{ target: 'offscreen', type: 'read' | 'edit' }`; it keeps its last handle in `held` (observed to keep the session grant alive; verified in the spike while an extension page is open). Built.
 - `src/shared/`:
-  - `storage.ts`: `loadState`, `saveSettings`, `onState`, `listText`, `EMPTY_CACHE`. Built.
+  - `storage.ts`: `loadState` (`State` is `settings`, `cache`, `overrides` and `pending`), `saveSettings`, `onState`, `listText`, `EMPTY_CACHE`. Built.
   - `i18n.ts`: `t`, `localize`. Built.
   - `handle.ts`: `loadHandle`, `storeHandle`, `forgetHandle` over the IndexedDB `watchmark` (thin, no unit test). Built.
   - `file-errors.ts`: `fileState`. Built.
-  - `messages.ts`: `Msg`, `UndoToken`, `MarkResult`. Built.
+  - `messages.ts`: `Msg`, `UndoToken` (file, text, local and pending variants), `MarkResult`. Built.
   - `theme.css`: the §8.1 tokens, fonts and focus ring.
 - `scripts/make-icons.mjs`: dependency-free PNG writer that draws `public/icons/{16,32,48,128}.png` (lime square, ink check, §8.2). Run it only to change the icon.
 - `public/`: `manifest.json` (MV3, §9.2 permissions), `_locales/en/messages.json`, `icons/`, `fonts/` (woff2 and OFL licenses). Copied as is to `dist/`.
 - `vite.config.ts` (service worker and HTML pages, also holds the vitest config) and `vite.content.config.ts` (content script IIFE).
 - `test/manifest.test.ts`: permissions, icon files, bundled fonts, nothing remote in `src/**/*.html` and `*.css`, non-empty messages.
-- `src/popup/`: `view.ts` (`popupView`, `countText`, `readAgo`, `readWhen`, `videoCount`, `fileNote`; pure, PO-1 to PO-8) and the page: `popup.html` (every state is a `data-views` element), `popup.css` and `popup.ts` (loads the handle at open so **Allow access** calls `requestPermission` first in its click, FA-5; no `runtime.onMessage`, it follows storage `onChanged`). Built.
+- `src/popup/`: `view.ts` (`popupView`, `countText`, `readAgo`, `readWhen`, `videoCount`, `fileNote`, `pendingNote`; pure, PO-1 to PO-8 and PO-10) and the page: `popup.html` (every state is a `data-views` element), `popup.css` and `popup.ts` (loads the handle at open so **Allow access** calls `requestPermission` first in its click, FA-5; no `runtime.onMessage`, it follows storage `onChanged`). Built.
 - `src/options/`: the settings page. Built so far: the shell, the MD file tab (Task 13) and the Detection tab (Task 15). The Appearance tab is an empty section that Task 14 fills.
   - `options.html`, `options.css`, `options.ts`: the three tabs routed by hash (`#file`, `#appearance`, `#detection`), two columns from 860 px (§7.4). `options.ts` registers no `runtime.onMessage` listener.
   - `view.ts`: `tabFromHash`, `fileTabView`, `cleanSection` (SF-4) and `fileStatusKey`. Pure.

@@ -1,11 +1,12 @@
 // Where a mark is written (WR-1 to WR-9). Callers run these through one serial() queue (WR-6, D-08).
 import { editText } from '../core/edit';
 import { invert } from '../core/lines';
-import type { Cache, EditAction, Patch, Settings } from '../core/types';
+import type { Cache, EditAction, Patch, PendingMark, Settings } from '../core/types';
 import type { EditResult as FileEdit } from '../offscreen/file';
 import { t } from '../shared/i18n';
 import type { MarkResult, UndoToken } from '../shared/messages';
 import type { State } from '../shared/storage';
+import { markAction, tryEdit, withEntry } from './pending';
 
 export interface MarkDeps {
   load(): Promise<State>;
@@ -13,15 +14,20 @@ export interface MarkDeps {
   saveSettings(p: Partial<Settings>): Promise<void>;
   saveOverrides(o: Record<string, boolean>): Promise<void>;
   saveCache(c: Cache): Promise<void>;
+  savePending(p: PendingMark[]): Promise<void>;
 }
 
 const fail = (message: string, subs: string[] = []): MarkResult => ({ ok: false, message, subs });
 const FILE_ERRORS: Record<string, string> = { expired: 'errExpired', missing: 'errMissing', locked: 'errLocked' };
 
-/** Runs one edit on the file or the pasted text, then reports through `done` with the patches that were applied. */
+/**
+ * Runs one edit on the file or the pasted text, then reports through `done` with the patches that were applied.
+ * `kept` answers when the file gave a state instead (D-24); without it that is an error for the toast.
+ */
 async function apply(
   where: 'file' | 'text', action: EditAction, st: State, deps: MarkDeps, conflict: string,
   done: (name: string, patches: Patch[]) => MarkResult,
+  kept?: () => Promise<MarkResult>,
 ): Promise<MarkResult> {
   const other = (e: 'other-text' | 'conflict') => fail(e === 'other-text' ? 'toastOtherText' : conflict);
   if (where === 'text') {
@@ -30,15 +36,10 @@ async function apply(
     if (r.patches.length) await deps.saveSettings({ text: r.text });
     return done(t('pastedTextName'), r.patches);
   }
-  let r: FileEdit;
-  try {
-    r = await deps.editFile(action);
-  } catch (e) {
-    console.warn('Watchmark: writing the file failed', e);
-    r = { state: 'error' };
-  }
+  const r = await tryEdit(deps, action);
   if ('state' in r) {
     await deps.saveCache({ ...st.cache, state: r.state }); // the popup shows why; the old text stays (FA-4)
+    if (kept) return kept();
     return fail(FILE_ERRORS[r.state] ?? 'errGeneric', [st.cache.name]);
   }
   if ('error' in r) return other(r.error);
@@ -57,14 +58,28 @@ export async function handleMark(req: { video: { id: string; title: string }; se
   }
   const where = settings.source === 'text' ? 'text' : 'file'; // WR-9
   // TS-3, D-15: no check of the stored cache.state here. editFile answers with the live state, so a stale `locked` cannot block marks.
-  const action: EditAction = { kind: req.seen ? 'mark' : 'unmark', video: req.video, ctx: { rule: settings.rule, section: settings.section } };
+  const action = markAction(req.video, req.seen, settings);
   const r = await apply(where, action, st, deps, 'errGeneric', (name, patches) =>
-    ({ ok: true, message: req.seen ? 'toastAdded' : 'toastRemoved', subs: [name], undo: { where, patches } }));
-  if (!r.ok || !(id in overrides)) return r;
+    ({ ok: true, message: req.seen ? 'toastAdded' : 'toastRemoved', subs: [name], undo: { where, patches } }),
+    where === 'file' ? () => keep(req, st, deps) : undefined);
+  if (r.ok && r.undo.where === 'file' && st.pending.some((p) => p.id === id)) await deps.savePending(withEntry(st.pending, id, null)); // WR-10: the file has the newer value
+  if (!r.ok || !(id in overrides) || r.undo.where === 'pending') return r;
   // D-17: the file or text now decides this video, so a stale override must not hide it. Undo puts the override back.
   const { [id]: removed, ...rest } = overrides;
   await deps.saveOverrides(rest);
   return { ...r, undo: { ...r.undo as FileToken, override: { id, before: removed } } };
+}
+
+/** WR-10, D-24: the file cannot take the mark now. It shows at once as an override and waits in `pending` for access. */
+async function keep(req: { video: { id: string; title: string }; seen: boolean }, st: State, deps: MarkDeps): Promise<MarkResult> {
+  const { id, title } = req.video;
+  const name = st.cache.name;
+  await deps.saveOverrides({ ...st.overrides, [id]: req.seen });
+  await deps.savePending(withEntry(st.pending, id, { id, seen: req.seen, title }));
+  return {
+    ok: true, message: name ? 'toastPending' : 'toastPendingNoName', subs: name ? [name] : [],
+    undo: { where: 'pending', id, before: id in st.overrides ? st.overrides[id] : null, pendingBefore: st.pending.find((p) => p.id === id) ?? null },
+  };
 }
 
 type FileToken = Extract<UndoToken, { patches: Patch[] }>;
@@ -76,6 +91,12 @@ export async function handleUndo(token: UndoToken, deps: MarkDeps): Promise<Mark
     const { [token.id]: now = null, ...rest } = st.overrides;
     await deps.saveOverrides(token.before === null ? rest : { ...rest, [token.id]: token.before });
     return { ok: true, message: '', subs: [], undo: { where: 'local', id: token.id, before: now } };
+  }
+  if (token.where === 'pending') { // WR-10: back to the override and the pending entry from before. The redo token holds what is there now.
+    const { [token.id]: now = null, ...rest } = st.overrides;
+    await deps.saveOverrides(token.before === null ? rest : { ...rest, [token.id]: token.before });
+    await deps.savePending(withEntry(st.pending, token.id, token.pendingBefore));
+    return { ok: true, message: '', subs: [], undo: { where: 'pending', id: token.id, before: now, pendingBefore: st.pending.find((p) => p.id === token.id) ?? null } };
   }
   const action: EditAction = { kind: 'patches', patches: invert(token.patches) };
   const r = await apply(token.where, action, st, deps, 'errUndo', (_name, patches) => ({ ok: true, message: '', subs: [], undo: { where: token.where, patches } }));

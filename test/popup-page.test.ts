@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULTS } from '../src/core/settings';
-import type { Cache, Settings } from '../src/core/types';
+import type { Cache, PendingMark, Settings } from '../src/core/types';
 import { getMessage } from './fake-i18n';
 
 type Handle = { requestPermission: ReturnType<typeof vi.fn> };
@@ -28,9 +28,9 @@ const setLocal = async (o: Record<string, unknown>) => {
   await idle();
 };
 
-async function boot(p: { settings?: Partial<Settings>; cache?: Cache; counts?: Record<number, { seen: number; total: number }>; grant?: 'granted' | 'prompt' | 'denied' | 'throw' | 'nohandle'; url?: string } = {}) {
+async function boot(p: { settings?: Partial<Settings>; cache?: Cache; pending?: PendingMark[]; counts?: Record<number, { seen: number; total: number }>; grant?: 'granted' | 'prompt' | 'denied' | 'throw' | 'nohandle'; url?: string } = {}) {
   vi.resetModules();
-  local = { settings: { ...DEFAULTS, ...p.settings }, cache: p.cache ?? cache() };
+  local = { settings: { ...DEFAULTS, ...p.settings }, cache: p.cache ?? cache(), ...(p.pending && { pending: p.pending }) };
   session = { counts: p.counts ?? { 7: { seen: 4, total: 9 } } };
   changed = [];
   handle = p.grant === 'nohandle' || (p.settings?.source && p.settings.source !== 'file') ? null
@@ -158,6 +158,37 @@ describe('popup, other states (PO-5 to PO-8)', () => {
     expect($('expiredBody').querySelector('code')!.textContent).toBe('seen.md');
     click('another');
     expect(create.mock.calls[0][0].url).toBe('chrome-extension://id/src/options/options.html#file');
+  });
+});
+
+describe('PO-10: the pending line', () => {
+  const one = [{ id: 'aaaaaaaaaaa', seen: true, title: 'A' }];
+  const two = [...one, { id: 'bbbbbbbbbbb', seen: false, title: 'B' }];
+
+  it('shows in the file row, singular and plural, and goes when the list empties', async () => {
+    await boot({ pending: one });
+    expect($('filePending').hidden).toBe(false);
+    expect($('filePending').textContent).toBe('1 mark waiting to be written to seen.md');
+    await setLocal({ pending: two });
+    expect($('filePending').textContent).toBe('2 marks waiting to be written to seen.md');
+    await setLocal({ pending: [] });
+    expect($('filePending').hidden).toBe(true);
+    expect($('filePending').textContent).toBe('');
+  });
+
+  it('shows in the expired view too, above Allow access', async () => {
+    await boot({ pending: two, cache: cache({ state: 'expired' }) });
+    expect(document.body.dataset.view).toBe('expired');
+    expect($('expiredPending').hidden).toBe(false);
+    expect($('expiredPending').textContent).toBe('2 marks waiting to be written to seen.md');
+    expect($('expiredPending').parentElement!.hidden).toBe(false);
+  });
+
+  it('is not shown with no pending key, or for pasted text', async () => {
+    await boot();
+    expect($('filePending').hidden).toBe(true);
+    await boot({ settings: { source: 'text', text: LIST }, pending: two, cache: cache({ name: '', readAt: 0 }) });
+    expect($('filePending').hidden).toBe(true);
   });
 });
 

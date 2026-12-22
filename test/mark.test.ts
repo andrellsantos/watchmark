@@ -3,8 +3,9 @@ import { serial } from '../src/background/queue';
 import { handleMark, handleUndo, type MarkDeps } from '../src/background/mark';
 import { editText } from '../src/core/edit';
 import { DEFAULTS } from '../src/core/settings';
-import type { Cache, FileState, Settings } from '../src/core/types';
+import type { Cache, FileState, PendingMark, Settings } from '../src/core/types';
 import type { MarkResult, UndoToken } from '../src/shared/messages';
+import { EMPTY_CACHE } from '../src/shared/storage';
 
 const A = 'aaaaaaaaaaa';
 const B = 'bbbbbbbbbbb';
@@ -13,21 +14,21 @@ const undoOf = (r: MarkResult): UndoToken => { if (!r.ok) throw new Error(r.mess
 const vid = (id: string, title = `T ${id}`) => ({ id, title });
 
 interface World {
-  settings: Settings; cache: Cache; overrides: Record<string, boolean>;
+  settings: Settings; cache: Cache; overrides: Record<string, boolean>; pending: PendingMark[];
   file: string; fileFail: FileState | null; editCalls: number;
 }
 let w: World;
 let deps: MarkDeps;
 
-function make(over: { settings?: Partial<Settings>; state?: FileState; file?: string; overrides?: Record<string, boolean> } = {}) {
+function make(over: { settings?: Partial<Settings>; state?: FileState; file?: string; overrides?: Record<string, boolean>; pending?: PendingMark[] } = {}) {
   const file = over.file ?? '# Seen\n';
   w = {
     settings: { ...DEFAULTS, ...over.settings },
     cache: { text: file, name: 'seen.md', readAt: 1, state: over.state ?? 'ok' },
-    overrides: over.overrides ?? {}, file, fileFail: null, editCalls: 0,
+    overrides: over.overrides ?? {}, pending: over.pending ?? [], file, fileFail: null, editCalls: 0,
   };
   deps = {
-    load: async () => ({ settings: w.settings, cache: w.cache, overrides: w.overrides }),
+    load: async () => ({ settings: w.settings, cache: w.cache, overrides: w.overrides, pending: w.pending }),
     editFile: async (a) => {
       w.editCalls++;
       if (w.fileFail) return { state: w.fileFail };
@@ -41,6 +42,7 @@ function make(over: { settings?: Partial<Settings>; state?: FileState; file?: st
     saveSettings: async (p) => { w.settings = { ...w.settings, ...p }; },
     saveOverrides: async (o) => { w.overrides = o; },
     saveCache: async (c) => { w.cache = c; },
+    savePending: async (p) => { w.pending = p; },
   };
 }
 
@@ -123,7 +125,7 @@ describe('WR-8, WR-9: where a mark is written', () => {
   });
 });
 
-describe('TS-3, D-15: a file that cannot be written', () => {
+describe('TS-3, D-15, D-24: a file that cannot be written', () => {
   it('a mark after a stored locked state, with the file writable again, succeeds and sets the state back to ok', async () => {
     make({ state: 'locked' });
     const r = await handleMark({ video: vid(A), seen: true }, deps);
@@ -133,21 +135,93 @@ describe('TS-3, D-15: a file that cannot be written', () => {
     expect(w.cache).toMatchObject({ text: w.file, state: 'ok' });
   });
 
-  it.each([['expired', 'errExpired'], ['missing', 'errMissing'], ['locked', 'errLocked'], ['error', 'errGeneric']] as const)(
-    'the write itself answers %s → %s, and the state and the old text go to the cache', async (state, key) => {
+  it.each(['expired', 'missing', 'locked', 'error'] as const)(
+    'the write itself answers %s → a pending mark: ok, toastPending, the state and the old text go to the cache (D-24)', async (state) => {
       make();
       w.fileFail = state;
-      expect(await handleMark({ video: vid(A), seen: true }, deps)).toEqual({ ok: false, message: key, subs: ['seen.md'] });
+      const r = await handleMark({ video: vid(A), seen: true }, deps);
+      expect(r).toMatchObject({ ok: true, message: 'toastPending', subs: ['seen.md'], undo: { where: 'pending', id: A, before: null, pendingBefore: null } });
       expect(w.cache).toEqual({ text: '# Seen\n', name: 'seen.md', readAt: 1, state });
       expect(w.file).toBe('# Seen\n');
-      expect(w.overrides).toEqual({});
+      expect(w.overrides).toEqual({ [A]: true });
+      expect(w.pending).toEqual([{ id: A, seen: true, title: `T ${A}` }]);
     });
 
-  it('the offscreen message throwing → errGeneric, not an unhandled rejection', async () => {
+  it('the offscreen message throwing → a pending mark too, not an unhandled rejection', async () => {
     make();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     deps.editFile = async () => { throw new Error('no offscreen'); };
-    expect(await handleMark({ video: vid(A), seen: true }, deps)).toEqual({ ok: false, message: 'errGeneric', subs: ['seen.md'] });
+    expect(await handleMark({ video: vid(A), seen: true }, deps)).toMatchObject({ ok: true, message: 'toastPending' });
+    expect(w.pending).toHaveLength(1);
+    expect(w.cache.state).toBe('error');
+  });
+
+  it('no file name yet → toastPendingNoName with no substitution', async () => {
+    make();
+    w.cache = { ...EMPTY_CACHE };
+    w.fileFail = 'expired';
+    expect(await handleMark({ video: vid(A), seen: true }, deps)).toMatchObject({ ok: true, message: 'toastPendingNoName', subs: [] });
+  });
+
+  it('an unmark is kept the same way', async () => {
+    make();
+    w.fileFail = 'expired';
+    await handleMark({ video: vid(A), seen: false }, deps);
+    expect(w.overrides).toEqual({ [A]: false });
+    expect(w.pending).toEqual([{ id: A, seen: false, title: `T ${A}` }]);
+  });
+
+  it('two clicks on one id leave one entry with the last value, at the end', async () => {
+    make();
+    w.fileFail = 'expired';
+    await handleMark({ video: vid(A), seen: true }, deps);
+    await handleMark({ video: vid(B), seen: true }, deps);
+    await handleMark({ video: vid(A, 'New'), seen: false }, deps);
+    expect(w.pending).toEqual([{ id: B, seen: true, title: `T ${B}` }, { id: A, seen: false, title: 'New' }]);
+    expect(w.overrides).toEqual({ [A]: false, [B]: true });
+  });
+
+  it('undo restores the override and the pending entry; the redo token puts the mark back', async () => {
+    make({ overrides: { [A]: false }, pending: [{ id: A, seen: false, title: 'Old' }, { id: B, seen: true, title: 'B' }] });
+    w.fileFail = 'expired';
+    const m = await handleMark({ video: vid(A), seen: true }, deps);
+    expect(m).toMatchObject({ undo: { where: 'pending', id: A, before: false, pendingBefore: { id: A, seen: false, title: 'Old' } } });
+    expect(w.pending.map((p) => p.id)).toEqual([B, A]);
+    const u = await handleUndo(undoOf(m), deps);
+    expect(u).toMatchObject({ ok: true, message: '' });
+    expect(w.overrides).toEqual({ [A]: false });
+    expect(w.pending).toEqual(expect.arrayContaining([{ id: A, seen: false, title: 'Old' }, { id: B, seen: true, title: 'B' }]));
+    expect(w.pending).toHaveLength(2);
+    await handleUndo(undoOf(u), deps); // redo
+    expect(w.overrides).toEqual({ [A]: true });
+    expect(w.pending.find((p) => p.id === A)).toEqual({ id: A, seen: true, title: `T ${A}` });
+  });
+
+  it('undo of a first pending mark removes both', async () => {
+    make();
+    w.fileFail = 'expired';
+    const m = await handleMark({ video: vid(A), seen: true }, deps);
+    await handleUndo(undoOf(m), deps);
+    expect(w.overrides).toEqual({});
+    expect(w.pending).toEqual([]);
+    expect(w.editCalls).toBe(1); // undo never touches the file
+  });
+
+  it('ruling 2: a direct mark that reaches the file drops the pending entry of that id, and keeps the others', async () => {
+    make({ pending: [{ id: A, seen: false, title: 'old' }, { id: B, seen: true, title: 'B' }], overrides: { [A]: false, [B]: true } });
+    await handleMark({ video: vid(A), seen: true }, deps);
+    expect(w.file).toContain(link(A));
+    expect(w.pending).toEqual([{ id: B, seen: true, title: 'B' }]);
+    expect(w.overrides).toEqual({ [B]: true });
+  });
+
+  it('writing off, a web source and pasted text never make pending marks', async () => {
+    for (const settings of [{ writeOnMark: false }, { source: 'url' as const }, { source: 'text' as const, text: '# P\n' }]) {
+      make({ settings });
+      w.fileFail = 'expired';
+      await handleMark({ video: vid(A), seen: true }, deps);
+      expect(w.pending).toEqual([]);
+    }
   });
 });
 
@@ -189,11 +263,11 @@ describe('D-17: a stale override and a file or text write', () => {
     expect(w.overrides).toEqual({ [B]: true });
   });
 
-  it('a failed write keeps the override', async () => {
+  it('a failed write does not remove the override: the pending mark sets it to the new value (D-24)', async () => {
     make({ overrides: { [A]: false } });
     w.fileFail = 'locked';
     await handleMark({ video: vid(A), seen: true }, deps);
-    expect(w.overrides).toEqual({ [A]: false });
+    expect(w.overrides).toEqual({ [A]: true });
   });
 });
 
