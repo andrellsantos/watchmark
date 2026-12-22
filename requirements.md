@@ -502,7 +502,7 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
 |---|---|---|---|
 | NM-1 name | Implemented – unverified | `manifest.test.ts`: `extName` is "Watchmark" | the name in Chrome's toolbar and in `chrome://extensions` |
 | MD-1 to MD-8, §2.2, §2.3 | Implemented | `ids.test.ts` (MD-4, AC-1), `parse.test.ts` (MD-1 to MD-3, MD-5 to MD-8, §2.2, §2.3, with `fixtures/seen-videos.md` for images 9 and 10) | — (pure logic, nothing Chrome-only) |
-| DET-1 to DET-5, settings §9.3 | Planned | `match.test.ts` (AC-3, AC-4, SP-4 for the core), `settings.test.ts` (AC-7) | — |
+| DET-1 to DET-5, settings §9.3 | Implemented | `match.test.ts` (AC-2, AC-3, AC-4, WR-8 override, SP-4 core timing: 100 decisions on 5,000 lines under 16 ms), `settings.test.ts` (§9.3 defaults, AC-7) | — (pure logic; SP-4 in the page is measured with the content script) |
 | DET-6, YT-1 to YT-6, §3.2, WH-1, WH-2 | Planned | `cards.test.ts`, `place.test.ts`, `marks.test.ts` with `fixtures/youtube/` (AC-8, AC-9) | YT-7 live check (Task 1), AC-14, AC-15 |
 | §4.1 modes, PG-1 to PG-6 | Planned | `marks.test.ts` (AC-10), `build.test.ts` (D-02) | the look on real YouTube, light and dark theme |
 | BT-1 to BT-4, TS-1 to TS-3 | Planned | `button.test.ts`, `toast.test.ts` | clicks on real cards, YouTube's hover preview, the three-dot menu |
