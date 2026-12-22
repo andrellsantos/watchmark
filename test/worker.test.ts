@@ -7,9 +7,11 @@ let store: Record<string, unknown>;
 let listeners: Record<string, Listener>;
 let file: string;
 let sendMessage: ReturnType<typeof vi.fn>;
+let session: Record<string, unknown>;
+let badge: Record<number, string>;
 
 const A = 'aaaaaaaaaaa';
-const send = (msg: unknown) => new Promise<any>((res) => { listeners.message(msg, {}, res); });
+const send = (msg: unknown, sender: unknown = {}) => new Promise<any>((res) => { listeners.message(msg, sender, res); });
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
@@ -17,6 +19,8 @@ beforeEach(() => {
   file = '# Seen\n';
   store = { settings: DEFAULTS, cache: { text: file, name: 'seen.md', readAt: 1, state: 'ok' } };
   listeners = {};
+  session = {};
+  badge = {};
   const on = (name: string) => ({ addListener: (l: Listener) => { listeners[name] = l; } });
   // The offscreen document, in memory: `read` returns the file, `edit` runs editText on it.
   sendMessage = vi.fn(async (m: { type: string; action: any }) => {
@@ -32,11 +36,18 @@ beforeEach(() => {
         get: async (k: string | string[]) => Object.fromEntries([k].flat().filter((k) => k in store).map((k) => [k, store[k]])),
         set: async (o: Record<string, unknown>) => { Object.assign(store, o); },
       },
+      session: { get: async (k: string) => ({ [k]: session[k] }), set: async (o: Record<string, unknown>) => { Object.assign(session, o); } },
+      onChanged: on('storage'),
+    },
+    action: {
+      setBadgeText: async ({ tabId, text }: { tabId: number; text: string }) => { badge[tabId] = text; },
+      setBadgeBackgroundColor: async () => {},
+      setBadgeTextColor: async () => {},
     },
     runtime: { onInstalled: on('installed'), onMessage: on('message'), sendMessage, getContexts: async () => [{}] },
     offscreen: { createDocument: async () => {} },
     alarms: { onAlarm: on('alarm'), create: async () => {}, get: async () => undefined, clear: async () => true },
-    tabs: { query: async () => [] },
+    tabs: { query: async () => [], onRemoved: on('removed') },
     i18n: { getMessage: (key: string) => key },
   });
 });
@@ -110,5 +121,35 @@ describe('service worker: mark and undo (WR-6, D-08)', () => {
     await send({ type: 'mark', video: { id: A, title: 'T' }, seen: true });
     expect(store.overrides).toEqual({ [A]: true });
     expect(sendMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe('service worker: count and the toolbar badge (D-06, PO-9)', () => {
+  it('a count from a tab sets that tab\'s badge and stores it in session storage', async () => {
+    await import('../src/background/index');
+    listeners.message({ type: 'count', seen: 4, total: 9 }, { tab: { id: 7 } }, () => {});
+    await vi.waitFor(() => expect(badge[7]).toBe('4'));
+    expect(session.counts).toEqual({ 7: { seen: 4, total: 9 } });
+    await listeners.removed(7);
+    await vi.waitFor(() => expect(session.counts).toEqual({}));
+  });
+
+  it('a count from a sender with no tab is ignored', async () => {
+    await import('../src/background/index');
+    listeners.message({ type: 'count', seen: 4, total: 9 }, {}, () => {});
+    await tick();
+    expect(session.counts).toBeUndefined();
+  });
+
+  it('no badge while marking is off, and it comes back when marking is on', async () => {
+    await import('../src/background/index');
+    listeners.message({ type: 'count', seen: 4, total: 9 }, { tab: { id: 7 } }, () => {});
+    await vi.waitFor(() => expect(badge[7]).toBe('4'));
+    store.settings = { ...DEFAULTS, enabled: false };
+    listeners.storage({ settings: { oldValue: DEFAULTS, newValue: store.settings } }, 'local');
+    await vi.waitFor(() => expect(badge[7]).toBe(''));
+    store.settings = DEFAULTS;
+    listeners.storage({ settings: { oldValue: { ...DEFAULTS, enabled: false }, newValue: DEFAULTS } }, 'local');
+    await vi.waitFor(() => expect(badge[7]).toBe('4'));
   });
 });

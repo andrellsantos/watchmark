@@ -23,6 +23,7 @@ beforeEach(() => {
         get: async (k: string | string[]) => Object.fromEntries([k].flat().filter((k) => k in store).map((k) => [k, store[k]])),
         set: async (o: Record<string, unknown>) => { Object.assign(store, o); },
       },
+      onChanged: on('storage'),
     },
     runtime: {
       onInstalled: on('installed'), onMessage: on('message'), sendMessage,
@@ -35,7 +36,7 @@ beforeEach(() => {
       get: async (name: string) => (alarms.has(name) ? { name } : undefined),
       clear: async (name: string) => alarms.delete(name),
     },
-    tabs: { query: async () => tabs },
+    tabs: { query: async () => tabs, onRemoved: on('removed') },
   });
 });
 afterEach(() => vi.unstubAllGlobals());

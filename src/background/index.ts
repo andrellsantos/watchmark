@@ -1,6 +1,8 @@
 import { DEFAULTS } from '../core/settings';
+import type { Settings } from '../core/types';
 import type { MarkResult, Msg } from '../shared/messages';
 import { loadState, saveSettings } from '../shared/storage';
+import { onCount, onTabRemoved, refreshBadges } from './badge';
 import { handleMark, handleUndo, type MarkDeps } from './mark';
 import { ensureOffscreen } from './offscreen';
 import { serial } from './queue';
@@ -31,8 +33,14 @@ chrome.runtime.onInstalled.addListener(async () => {
   if (!settings) await chrome.storage.local.set({ settings: DEFAULTS }); // schema v1
 });
 
-chrome.runtime.onMessage.addListener((msg: Msg & { target?: string }, _sender, reply) => {
+chrome.runtime.onMessage.addListener((msg: Msg & { target?: string }, sender, reply) => {
   if (msg?.target) return; // addressed to the offscreen document
+  if (msg?.type === 'count') {
+    // D-06: the tab comes from the sender, so no `tabs` permission is needed.
+    const tabId = sender.tab?.id;
+    if (tabId !== undefined) loadState().then((s) => onCount(tabId, msg.seen, msg.total, s.settings.enabled)).catch((e) => console.warn('Watchmark: count failed', e));
+    return;
+  }
   if (msg?.type === 'hello') {
     // SF-5: reread when a YouTube tab opens, then every 5 minutes while one is open.
     (async () => {
@@ -53,6 +61,16 @@ chrome.runtime.onMessage.addListener((msg: Msg & { target?: string }, _sender, r
   if (msg?.type === 'undo') {
     queue(() => handleUndo(msg.undo, deps)).then(reply, (e) => reply(failed(e)));
     return true;
+  }
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => { onTabRemoved(tabId).catch((e) => console.warn('Watchmark: dropping the count failed', e)); });
+
+// PO-9: no badge while marking is off.
+chrome.storage.onChanged.addListener((changes, area) => {
+  const c = changes.settings as { oldValue?: Settings; newValue?: Settings } | undefined;
+  if (area === 'local' && c && c.oldValue?.enabled !== c.newValue?.enabled) {
+    loadState().then((s) => refreshBadges(s.settings.enabled)).catch((e) => console.warn('Watchmark: refreshing the badges failed', e));
   }
 });
 
