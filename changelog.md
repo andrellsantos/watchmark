@@ -10,6 +10,7 @@ All notable changes to Watchmark, newest first.
 Planning, spike docs and the project scaffold; no extension behavior yet.
 
 ### Added
+- `src/core/ids.ts`: `videoIdFromUrl` and `findVideoLinks` read the 11-character video ID from `watch?v=`, `youtu.be/`, `/shorts/`, `/live/` and `/embed/` links on youtube.com, www.youtube.com, m.youtube.com and youtu.be over http or https, and reject anything else, including a 12th ID character (MD-4, AC-1).
 - Project scaffold (Task 2): Manifest V3 with the §9.2 permissions, two Vite builds (`dist/background.js` as an ES module, `dist/content.js` as one IIFE, D-02), vitest with happy-dom available (D-10), no runtime dependencies (D-01). The background, content, popup, options and offscreen entries are empty stubs.
 - The icon: a lime rounded square with an ink check at 16, 32, 48 and 128 px, drawn by `scripts/make-icons.mjs` (§8.2).
 - Bundled fonts Schibsted Grotesk (variable, 400 to 900) and JetBrains Mono (400, 500) with their OFL licenses, `src/shared/theme.css` with the §8.1 color tokens, the focus ring and reduced motion (§8.2, §8.3).

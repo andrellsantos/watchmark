@@ -501,7 +501,7 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
 | Requirements | Status | Automated (planned file) | Manual only |
 |---|---|---|---|
 | NM-1 name | Implemented – unverified | `manifest.test.ts`: `extName` is "Watchmark" | the name in Chrome's toolbar and in `chrome://extensions` |
-| MD-1 to MD-8, §2.2, §2.3 | Planned | `ids.test.ts`, `parse.test.ts` (AC-1, AC-2) | — |
+| MD-1 to MD-8, §2.2, §2.3 | Planned | `ids.test.ts` (exists; covers MD-4 and AC-1), `parse.test.ts` (AC-1, AC-2) | Parser still to come (Task 4) |
 | DET-1 to DET-5, settings §9.3 | Planned | `match.test.ts` (AC-3, AC-4, SP-4 for the core), `settings.test.ts` (AC-7) | — |
 | DET-6, YT-1 to YT-6, §3.2, WH-1, WH-2 | Planned | `cards.test.ts`, `place.test.ts`, `marks.test.ts` with `fixtures/youtube/` (AC-8, AC-9) | YT-7 live check (Task 1), AC-14, AC-15 |
 | §4.1 modes, PG-1 to PG-6 | Planned | `marks.test.ts` (AC-10), `build.test.ts` (D-02) | the look on real YouTube, light and dark theme |
