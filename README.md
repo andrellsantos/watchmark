@@ -14,12 +14,14 @@ The list of seen videos is a Markdown file **you own**, for example in your note
 
 Watchmark reads that list and marks matching videos on YouTube. A marked video can be **dimmed** with a "Seen" badge, shown with **the badge only**, or **hidden**. You can mark or unmark a video from its card, and the change is written back to the file.
 
-> **Status:** v1 is in progress. The core logic (parsing, matching, line edits), reading and writing the local file, the popup, the toolbar badge and the MD file settings tab (choose or create a file, pasted text, the rule, the line table) and the Appearance tab (how seen videos look, with a live preview) and the Detection tab (the two matching switches, where to mark, and a box to test a link or a title) are built. The content script marks seen videos on YouTube in the three modes and sends the count to the popup and the toolbar badge. The mark button and the toast with Undo are built. None of the page marks, the button or the toast has been checked in Chrome yet (nor has the web source, which reads a raw `.md` address).
+> **Status:** version 0.1.0 is built and unit-tested, and only partly checked in Chrome.
+> - **Built:** the list parser and matching, reading and writing the local file, the web source, pasted text, the popup and toolbar badge, the three settings tabs (MD file, Appearance, Detection), the marks on YouTube in three modes, the mark button with Undo, and pending marks.
+> - **Seen working in Chrome:** the extension loads; picking a file and reading it; the popup's connected and access-expired views; on the YouTube Home page, seen cards are dimmed and grey (the progress bar is not), with the badge top-left, the title dimmed and the button shown as pressed, also on members-only cards; the mark button no longer covers the three-dot menu.
+> - **Not checked in Chrome:** everything else, including writing to the file from the button, Undo, pending marks, the other pages (Subscriptions, channel, Search, Recommended, Playlists, Shorts), the dark theme, the web source, the keyboard and screen-reader use, and the acceptance checks AC-11 to AC-16. The list is in [requirements.md](requirements.md) §16.
 > - The requirements are in [requirements.md](requirements.md).
 > - The implementation plan is in [docs/superpowers/plans/2026-12-22-watchmark-v1.md](docs/superpowers/plans/2026-12-22-watchmark-v1.md).
-> - The commands below describe the project once Task 2 of the plan (scaffold) is done.
 
-## Features (v1, planned)
+## Features
 
 - **Recognizes videos two ways:** by the link's video ID, and by exact title, ignoring case, accents and punctuation. Each way has its own switch.
 - **Three display modes:** Dim (grayscale thumbnail, strength 20–90%), Badge only, and Hide.
@@ -90,7 +92,7 @@ Before saying a change is done, run all three main commands (test, type check, b
 
 State (settings, the last text read and local overrides) lives in `chrome.storage.local`. Every part reacts to `chrome.storage.onChanged`, so a change in the popup or settings applies to open YouTube tabs without a reload. The file handle is kept in IndexedDB, because `chrome.storage` cannot hold it.
 
-### Layout (planned)
+### Layout
 
 ```
 public/manifest.json         Manifest V3
