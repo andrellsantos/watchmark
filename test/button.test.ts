@@ -116,6 +116,23 @@ describe('the button on its own (BT-1 to BT-4)', () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
+  it('BT-3: Space and Enter keydown and keyup stop at the host, so YouTube\'s hotkeys never see them, and are never default-prevented; Tab passes', () => {
+    const [c] = load();
+    ensureButton(c.el, c.info, false, () => {});
+    const reached = vi.fn();
+    for (const type of ['keydown', 'keyup']) { c.el.addEventListener(type, reached); document.addEventListener(type, reached); }
+    for (const key of [' ', 'Enter']) {
+      for (const type of ['keydown', 'keyup']) {
+        const e = new KeyboardEvent(type, { key, bubbles: true, cancelable: true, composed: true });
+        inner(hosts()[0]).dispatchEvent(e);
+        expect(e.defaultPrevented, `${type} ${key}`).toBe(false); // the button must still activate
+      }
+    }
+    expect(reached).not.toHaveBeenCalled();
+    inner(hosts()[0]).dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, composed: true }));
+    expect(reached).toHaveBeenCalled(); // Tab and the other keys are untouched
+  });
+
   it('BT-4: on a normal card the button goes just before the menu container and never inside it', () => {
     const [c] = load();
     ensureButton(c.el, c.info, false, () => {});

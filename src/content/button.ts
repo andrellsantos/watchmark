@@ -63,6 +63,10 @@ function create(): HTMLElement {
     e.stopPropagation();
     if (type === 'click') handlers.get(host)?.(host);
   }, true);
+  // M5: on /watch YouTube's hotkeys (Space pauses) listen on the document. Only stopped, never prevented: the button must still activate.
+  for (const type of ['keydown', 'keyup']) host.addEventListener(type, (e) => {
+    if ((e as KeyboardEvent).key === ' ' || (e as KeyboardEvent).key === 'Enter') e.stopPropagation();
+  });
   return host;
 }
 

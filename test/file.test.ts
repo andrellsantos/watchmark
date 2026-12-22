@@ -3,8 +3,8 @@ import { fileState } from '../src/shared/file-errors';
 import { editFile, readFile } from '../src/offscreen/file';
 
 // Fake file handle. Like a real disk, an outside edit just replaces `content`.
-function fakeHandle(o: { perm?: string; content?: string | Uint8Array<ArrayBuffer>; getFileError?: string; createWritableError?: string } = {}) {
-  const calls = { query: [] as string[], request: 0, getFile: 0, writes: [] as string[], created: 0 };
+function fakeHandle(o: { perm?: string; content?: string | Uint8Array<ArrayBuffer>; getFileError?: string; createWritableError?: string; failOn?: 'write' | 'close' } = {}) {
+  const calls = { query: [] as string[], request: 0, getFile: 0, writes: [] as string[], created: 0, aborted: 0 };
   const h = {
     name: 'seen.md',
     content: (o.content ?? '') as string | Uint8Array<ArrayBuffer>,
@@ -20,7 +20,11 @@ function fakeHandle(o: { perm?: string; content?: string | Uint8Array<ArrayBuffe
       calls.created++;
       if (o.createWritableError) throw Object.assign(new Error('x'), { name: o.createWritableError });
       let pending = '';
-      return { write: async (t: string) => { pending = t; calls.writes.push(t); }, close: async () => { h.content = pending; } };
+      return {
+        write: async (t: string) => { if (o.failOn === 'write') throw new Error('disk full'); pending = t; calls.writes.push(t); },
+        close: async () => { if (o.failOn === 'close') throw new Error('disk full'); h.content = pending; },
+        abort: async () => { calls.aborted++; },
+      };
     },
   };
   return h;
@@ -119,6 +123,12 @@ describe('editFile', () => {
     const c = await editFile(asHandle(h), { kind: 'patches', patches: [{ op: 'delete', at: 5, line: 'zz', eol: '\n' }] });
     expect(c).toEqual({ error: 'conflict' });
     expect(h.calls.writes).toEqual([]);
+  });
+  it.each(['write', 'close'] as const)('a failed %s aborts the stream (no .crswap left), keeps the file and answers a state', async (failOn) => {
+    const h = fakeHandle({ content: '- a\n', failOn });
+    expect(await editFile(asHandle(h), mark)).toEqual({ state: 'error' });
+    expect(h.calls.aborted).toBe(1);
+    expect(h.content).toBe('- a\n');
   });
   it('FA-7: createWritable on a locked file gives { state: locked }', async () => {
     const h = fakeHandle({ content: '- a\n', createWritableError: 'NoModificationAllowedError' });

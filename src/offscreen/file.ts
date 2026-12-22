@@ -39,8 +39,13 @@ export async function editFile(h: FileSystemFileHandle, action: EditAction): Pro
     if ('error' in r) return r;
     if (r.patches.length) {
       const w = await h.createWritable();
-      await w.write(r.text);
-      await w.close();
+      try {
+        await w.write(r.text);
+        await w.close();
+      } catch (e) {
+        await w.abort().catch(() => {}); // else a .crswap file stays next to the user's file
+        throw e;
+      }
     }
     return { text: r.text, name: h.name, patches: r.patches };
   } catch (e) {
