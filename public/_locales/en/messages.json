@@ -74,5 +74,5 @@
   "listCountOne": {"message":"seen video in the list"},
   "fileNone": {"message":"No file chosen yet"},
   "errRead": {"message":"Couldn't read $FILE$.","placeholders":{"file":{"content":"$1"}}},
-  "errPick": {"message":"Couldn't open that file."}
+  "errPicker": {"message":"Couldn't open that file."}
 }

@@ -51,6 +51,19 @@ describe('saveSettings and onState', () => {
     await saveSettings({ dimStrength: 40 });
     expect(store.settings).toEqual({ ...DEFAULTS, mode: 'badge', dimStrength: 40 });
   });
+  it('two saves started together both land, and a failed save does not block the next', async () => {
+    store.settings = { ...DEFAULTS };
+    const set = chrome.storage.local.set;
+    await Promise.all([saveSettings({ mode: 'hide' }), saveSettings({ dimStrength: 40 }), saveSettings({ badgeText: 'Done' })]);
+    expect(store.settings).toEqual({ ...DEFAULTS, mode: 'hide', dimStrength: 40, badgeText: 'Done' });
+    let fail = true;
+    chrome.storage.local.set = (async (o: Record<string, unknown>) => { if (fail) { fail = false; throw new Error('disk'); } return set(o); }) as typeof set;
+    const first = saveSettings({ mode: 'badge' });
+    const second = saveSettings({ rule: 'any' });
+    await expect(first).rejects.toThrow('disk');
+    await second;
+    expect(store.settings).toEqual({ ...DEFAULTS, mode: 'hide', dimStrength: 40, badgeText: 'Done', rule: 'any' });
+  });
   it('onState calls back with the new state on a local change, and stops after unsubscribe', async () => {
     const cb = vi.fn();
     const off = onState(cb);

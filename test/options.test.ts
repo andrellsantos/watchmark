@@ -9,8 +9,9 @@ import { getMessage } from './fake-i18n';
 type Fake = { name: string; requestPermission: ReturnType<typeof vi.fn>; createWritable: ReturnType<typeof vi.fn> };
 const calls: string[] = [];
 let handle: Fake | null;
+let gate: Promise<void> = Promise.resolve(); // holds loadHandle, like a slow IndexedDB
 vi.mock('../src/shared/handle', () => ({
-  loadHandle: async () => handle,
+  loadHandle: async () => { await gate; return handle; },
   storeHandle: async () => { calls.push('store'); },
 }));
 
@@ -52,7 +53,7 @@ describe('fileTabView (SF-4, SF-6, SF-8, FA-8)', () => {
 });
 
 describe('SF-4: the section name is saved the way the heading parser reads it', () => {
-  it.each([['Investing', 'Investing'], ['  Investing  ', 'Investing'], ['Investing #', 'Investing'], ['Investing ##  ', 'Investing'], ['#', ''], ['  ', ''], ['A # B', 'A # B']])('%j -> %j', (raw, saved) => {
+  it.each([['Investing', 'Investing'], ['  Investing  ', 'Investing'], ['Investing #', 'Investing'], ['Investing ##  ', 'Investing'], ['C#', 'C#'], ['Seen #', 'Seen'], ['Seen ##  ', 'Seen'], ['  ', ''], ['A # B', 'A # B']])('%j -> %j', (raw, saved) => {
     expect(cleanSection(raw)).toBe(saved);
   });
 });
@@ -95,10 +96,11 @@ const fakeHandle = (perm: string | Error = 'granted'): Fake => ({
 });
 const abort = () => Object.assign(new Error('The user aborted a request.'), { name: 'AbortError' });
 
-async function boot(p: { settings?: Partial<Settings>; cache?: Cache; search?: string; hash?: string; picker?: boolean; handle?: Fake | null } = {}) {
+async function boot(p: { settings?: Partial<Settings>; cache?: Cache; search?: string; hash?: string; picker?: boolean; handle?: Fake | null; slowHandle?: { release?: () => void } } = {}) {
   vi.resetModules();
   calls.length = 0;
   handle = p.handle ?? null;
+  gate = p.slowHandle ? new Promise<void>((r) => { p.slowHandle!.release = r; }) : Promise.resolve();
   local = { settings: { ...DEFAULTS, ...p.settings }, cache: p.cache ?? cacheOf({ text: LIST }) };
   changed = [];
   sendMessage = vi.fn(async () => { calls.push('reread'); return cacheOf(); });
@@ -123,6 +125,7 @@ async function boot(p: { settings?: Partial<Settings>; cache?: Cache; search?: s
   document.body.innerHTML = doc.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, '');
   await import('../src/options/options');
   await vi.waitFor(() => expect($('big').textContent).not.toBe(''));
+  if (!p.slowHandle) { await idle(); await idle(); } // the handle load settles
 }
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); document.body.innerHTML = ''; });
@@ -371,15 +374,48 @@ describe('Change file (SF-1, FA-1, FA-5, FA-7, spike check 7)', () => {
 
   it('another picker error shows a message from fileState and stores nothing', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    await boot();
+    await boot({ cache: cacheOf({ text: '', name: '', state: 'none' }) }); // no file yet: the message must not name one
     vi.stubGlobal('showOpenFilePicker', vi.fn(async () => { throw Object.assign(new Error('x'), { name: 'NotFoundError' }); }));
     click('changeFile');
-    await vi.waitFor(() => expect($('fileMessage').textContent).toBe('seen.md was moved or deleted.'));
+    await vi.waitFor(() => expect($('fileMessage').textContent).toBe("Couldn't open that file."));
     expect($('fileMessage').hidden).toBe(false);
     expect(calls).toEqual([]);
     vi.stubGlobal('showOpenFilePicker', vi.fn(async () => { throw new Error('boom'); }));
     click('changeFile');
     await vi.waitFor(() => expect($('fileMessage').textContent).toBe("Couldn't open that file."));
+  });
+});
+
+describe('the page draws before IndexedDB answers (ruling 2)', () => {
+  it('renders and follows storage while the handle loads; Allow access waits for the handle', async () => {
+    const slow: { release?: () => void } = {};
+    const h = fakeHandle();
+    await boot({ slowHandle: slow, handle: h, cache: cacheOf({ text: LIST, state: 'expired' }) });
+    expect($('big').textContent).toBe('3');
+    expect($('allow').hidden).toBe(true); // expired, but there is no handle to call yet
+    await setLocal({ settings: { ...saved(), rule: 'any' } }); // a storage change inside the window is drawn
+    expect($('big').textContent).toBe('4');
+    slow.release!();
+    await vi.waitFor(() => expect($('allow').hidden).toBe(false));
+    expect($('big').textContent).toBe('4');
+    click('allow');
+    expect(h.requestPermission).toHaveBeenCalledOnce();
+  });
+
+  it('a file chosen before the handle answers is not replaced by the old handle', async () => {
+    const slow: { release?: () => void } = {};
+    const old = fakeHandle();
+    const chosen = fakeHandle();
+    await boot({ slowHandle: slow, handle: old });
+    vi.stubGlobal('showOpenFilePicker', vi.fn(async () => [chosen]));
+    click('changeFile');
+    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalled());
+    slow.release!();
+    await idle(); await idle();
+    await setLocal({ cache: cacheOf({ state: 'expired' }) });
+    click('allow');
+    expect(chosen.requestPermission).toHaveBeenCalledTimes(2); // once in Change file, once in Allow access
+    expect(old.requestPermission).not.toHaveBeenCalled();
   });
 });
 

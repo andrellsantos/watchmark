@@ -24,11 +24,12 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const radios = (name: string) => [...document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
 
 /** Wires the tab and returns its render function. No chrome.runtime.onMessage here: the worker's { target: 'offscreen' } messages reach every extension page. */
-export async function initFileTab(params: URLSearchParams, first: State): Promise<(s: State) => void> {
+export function initFileTab(params: URLSearchParams, first: State): (s: State) => void {
   let state = first;
   // Loaded at open and kept for the page's life: Allow access must call requestPermission inside its click (FA-5, spike check 5),
-  // and a live handle may keep Chrome's grant alive (spike check 7).
-  let handle: Handle | null = (await loadHandle().catch(() => null)) as Handle | null;
+  // and a live handle may keep Chrome's grant alive (spike check 7). The page draws first; Allow access waits for the handle.
+  let handle: Handle | null = null;
+  let handleLoaded = false;
   let allowParam = params.get('allow') === '1';
   let timer: ReturnType<typeof setTimeout> | undefined;
   const hasPicker = typeof pickers().showOpenFilePicker === 'function';
@@ -54,7 +55,7 @@ export async function initFileTab(params: URLSearchParams, first: State): Promis
     const key = fileStatusKey(cache.state);
     $('fileName').textContent = cache.name || t('fileNone');
     $('fileStatus').textContent = key ? t(key, cache.name) : '';
-    $('allow').hidden = !(v.showAllow || (allowParam && handle !== null));
+    $('allow').hidden = !handleLoaded || !(v.showAllow || (allowParam && handle !== null));
     $('changeFile').hidden = !hasPicker;
     $('createFile').hidden = !hasPicker || params.get('create') !== '1';
     if (document.activeElement !== $('url')) $<HTMLInputElement>('url').value = settings.url; // the field is read-only until the web source is built
@@ -78,11 +79,13 @@ export async function initFileTab(params: URLSearchParams, first: State): Promis
   }
 
   // FA-7: a cancelled picker is silent; anything else says what happened.
-  function fail(e: unknown) {
+  // A picker failure has no file to name, so it gets the name-free errPicker. Allow access names the file it has.
+  function fail(e: unknown, picker = false) {
     if ((e as { name?: string } | null)?.name === 'AbortError') return;
     console.warn('Watchmark: choosing the file failed', e);
     const st = fileState(e);
-    say(st === 'missing' ? 'errMissing' : st === 'locked' ? 'errLocked' : st === 'expired' ? 'expiredTitle' : 'errPick', state.cache.name || t('fileNone'));
+    if (picker || st === 'error') return say('errPicker');
+    say(st === 'missing' ? 'errMissing' : st === 'locked' ? 'errLocked' : 'expiredTitle', state.cache.name);
   }
 
   async function adopt(h: Handle) {
@@ -100,7 +103,7 @@ export async function initFileTab(params: URLSearchParams, first: State): Promis
       const asked = h.requestPermission({ mode: state.settings.writeOnMark ? 'readwrite' : 'read' }); // before any other await, IndexedDB included
       await asked.catch(() => null); // a refusal is not fatal: the file is kept and the reread reports the state
       await adopt(h);
-    } catch (e) { fail(e); }
+    } catch (e) { fail(e, true); }
   }
 
   // PO-6: the save picker already grants readwrite.
@@ -112,13 +115,13 @@ export async function initFileTab(params: URLSearchParams, first: State): Promis
       await w.write(NEW_FILE);
       await w.close();
       await adopt(h);
-    } catch (e) { fail(e); }
+    } catch (e) { fail(e, true); }
   }
 
   // FA-5: requestPermission runs inside the click with nothing awaited before it. A refusal never loops.
   async function allow() {
     say(null);
-    if (!handle) return say('errPick');
+    if (!handle) return say('errPicker');
     try {
       const asked = handle.requestPermission({ mode: state.settings.writeOnMark ? 'readwrite' : 'read' });
       if ((await asked) !== 'granted') return say('expiredTitle');
@@ -141,5 +144,10 @@ export async function initFileTab(params: URLSearchParams, first: State): Promis
   $('allow').addEventListener('click', () => void allow());
 
   render(first);
+  void loadHandle().catch(() => null).then((h) => {
+    handle ??= h as Handle | null; // a file chosen meanwhile wins
+    handleLoaded = true;
+    render(state);
+  });
   return render;
 }

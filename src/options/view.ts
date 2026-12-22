@@ -19,8 +19,8 @@ export function fileTabView(s: Settings, c: Cache, hasPicker: boolean): {
   };
 }
 
-/** SF-4: the section name as the heading parser reads it back. A name ending in " #" would never match a closing-heading `## Name ##`. */
-export const cleanSection = (s: string): string => s.trim().replace(/[\s#]+$/, '');
+/** SF-4: the section name as the heading parser reads it back. Only a closing sequence after a space is dropped (CommonMark): `Seen #` is `Seen`, `C#` stays `C#`. */
+export const cleanSection = (s: string): string => s.trim().replace(/\s+#+\s*$/, '').trim();
 
 /** FA-7: the message key for the file's state, filled with the file name. `none` has no line. */
 export function fileStatusKey(state: FileState): string | null {

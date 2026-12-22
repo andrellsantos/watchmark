@@ -17,7 +17,7 @@ async function init() {
   localize(document);
   route();
   window.addEventListener('hashchange', route);
-  const render = await initFileTab(new URLSearchParams(location.search), await loadState());
+  const render = initFileTab(new URLSearchParams(location.search), await loadState());
   onState(render); // D-04: every change, here or in the popup, arrives through storage
 }
 
