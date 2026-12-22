@@ -1,0 +1,31 @@
+import type { Cache, Settings } from '../core/types';
+import { withDefaults } from '../core/settings';
+
+export interface State { settings: Settings; cache: Cache; overrides: Record<string, boolean> }
+
+export const EMPTY_CACHE: Cache = { text: '', name: '', readAt: 0, state: 'none' };
+
+const KEYS: (keyof State)[] = ['settings', 'cache', 'overrides'];
+
+export async function loadState(): Promise<State> {
+  const r = await chrome.storage.local.get<Partial<State>>(KEYS);
+  return { settings: withDefaults(r.settings), cache: r.cache ?? EMPTY_CACHE, overrides: r.overrides ?? {} };
+}
+
+/** Merges `patch` into the stored settings. A nested `places` patch must be complete. */
+export async function saveSettings(patch: Partial<Settings>): Promise<void> {
+  const { settings } = await loadState();
+  await chrome.storage.local.set({ settings: withDefaults({ ...settings, ...patch }) });
+}
+
+/** PG-5, D-04: calls back with the fresh state whenever settings, cache or overrides change. Returns the unsubscribe. */
+export function onState(cb: (s: State) => void): () => void {
+  const l = (changes: Record<string, unknown>, area: string) => {
+    if (area === 'local' && KEYS.some((k) => k in changes)) void loadState().then(cb);
+  };
+  chrome.storage.onChanged.addListener(l);
+  return () => chrome.storage.onChanged.removeListener(l);
+}
+
+/** The text to parse: the pasted text for source `text`, else the last read of the file or URL. */
+export const listText = (s: Settings, c: Cache): string => (s.source === 'text' ? s.text : c.text);

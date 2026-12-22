@@ -507,7 +507,7 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
 | §4.1 modes, PG-1 to PG-6 | Planned | `marks.test.ts` (AC-10), `build.test.ts` (D-02) | the look on real YouTube, light and dark theme |
 | BT-1 to BT-4, TS-1 to TS-3 | Planned | `button.test.ts`, `toast.test.ts` | clicks on real cards, YouTube's hover preview, the three-dot menu |
 | WR-1 to WR-9 | Planned (core edits implemented; file/queue pending) | `edit.test.ts` (AC-5 and AC-6 covered), `queue.test.ts`, `mark.test.ts` (AC-12 in memory) | AC-12 in two real tabs, AC-13 |
-| FA-1 to FA-8 | Planned | `file.test.ts`, `offscreen.test.ts`, `source.test.ts` (with fake handles) | Task 1 spike, AC-11 |
+| FA-1 to FA-8 | Implemented – unverified (FA-2 to FA-4, FA-6, FA-7 and SF-5 reading; FA-1, FA-5 and FA-8 come with the options page and the popup) | `file.test.ts` (`fileState`, `readFile`, `editFile`: FA-4 never prompts, FA-7 states, WR-5 fresh read before the write, BOM kept), `offscreen.test.ts` (FA-3 one shared offscreen document, the message listener), `source.test.ts` (FA-4 `reread` keeps the old text, SF-5 alarm clears itself, `hello`, `onInstalled`), `storage.test.ts` (`loadState` defaults, `listText`) | the file access spike passed in Chrome on 2026-12-22 (`docs/spike-report.md`); reading through the offscreen document with a stored handle, AC-11 |
 | PO-1 to PO-9 | Planned | `popup.test.ts` | AC-16 against images 5 to 8 |
 | §7, SF-1 to SF-10, SA-1 to SA-6, SD-1 to SD-4 | Planned | `options.test.ts`, `rows.test.ts`, `appearance.test.ts`, `testvideo.test.ts`, `url.test.ts` | AC-16 against images 9 to 16, pickers, the 420 px layout |
 | §8 visual, §8.3 accessibility | Planned (`manifest.test.ts` exists: icons, bundled fonts, nothing remote) | `manifest.test.ts` (icons, bundled fonts, nothing remote), `contrast.test.ts` | keyboard walk-through, focus ring, reduced motion |
@@ -523,10 +523,17 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
   - the write errors `Chrome no longer allows access to {file}. Open Watchmark to allow it.`, `{file} was moved or deleted.`, `{file} is in use by another app. Try again.` and `Couldn't write to {file}.`;
   - `Couldn't undo: that line changed in the file.`;
   - the time forms `read just now`, `read N min ago`, `read N h ago` and `read N d ago`.
-- **To verify in the Task 1 spike, before building on it:**
-  - FA-1 to FA-6 in an extension;
-  - whether `requestPermission` works in the same click right after `showOpenFilePicker`;
-  - whether `chrome.tabs.query({ url })` returns YouTube tabs without the `tabs` permission;
+- **Verified in the Task 1 spike (Chrome, 2026-12-22, `docs/spike-report.md`):**
+  - the handle survives in IndexedDB across a browser restart (FA-2);
+  - `queryPermission` works in the offscreen document and in the service worker, and an offscreen append with `createWritable` works (FA-3);
+  - after a restart without a persistent grant, `queryPermission` returns `prompt` and nothing prompts (FA-4);
+  - **Allow access** in the popup makes `requestPermission` return `granted`, and the popup stays open (FA-5);
+  - `requestPermission` works in the same click right after `showOpenFilePicker`, so one click suffices (Task 13);
+  - `chrome.tabs.query({ url })` returns YouTube tabs with their `url` without the `tabs` permission (SF-5).
+- **Still open from the spike:**
+  - Create (`showSaveFilePicker`) was not run;
+  - the service-worker-stop variant of FA-2 was not run;
+  - which option the permission prompt offers: "Allow on every visit" was either not offered or not chosen, so FA-6 is unconfirmed (expiry is the normal path, and **Allow access** covers it);
   - the live selectors for each card kind, the members-only signal (WH-2), how ads, mixes and playlists differ (DET-6), and the room beside the three-dot menu (BT-4).
 - **Name in the screens:** every image says "WatchMark". The name is "Watchmark" (NM-1).
 - **Branch model:** not decided yet. The sibling project marknow uses `develop` for betas and `main` for releases.

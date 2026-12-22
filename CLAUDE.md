@@ -52,18 +52,18 @@ Planned; update each line as its file is built.
   - `badge.ts`, `button.ts`, `toast.ts`: Shadow DOM UI.
   - `index.ts`: the observers, the batch pass, `teardown` and the orphan check (SP-5).
 - `src/background/`: the service worker.
-  - `index.ts`: message routing and alarms.
-  - `offscreen.ts`: `ensureOffscreen`, behind one shared promise.
-  - `source.ts`: `reread` for the file, URL and text sources.
+  - `index.ts`: `onInstalled` (default settings), the `hello` and `reread` messages, and the `reread` alarm that clears itself when no YouTube tab is open (SF-5). Built.
+  - `offscreen.ts`: `ensureOffscreen`, behind one shared promise (FA-3). Built.
+  - `source.ts`: `reread` for the file source; keeps the old text when a read fails (FA-4). The URL source is Task 16; text does nothing. Built.
   - `queue.ts`: `serial`.
   - `mark.ts`: `handleMark` and `handleUndo`, where a mark is written to.
   - `badge.ts`: the toolbar badge and the per-tab counts in `storage.session`.
-- `src/offscreen/`: `file.ts` (`readFile`, `editFile`; it always calls `queryPermission` first and never prompts, FA-4) and the message listener.
+- `src/offscreen/`: `file.ts` (`readFile`, `editFile`; it always calls `queryPermission` first and never prompts, FA-4; it keeps the BOM) and `offscreen.ts`, the message listener for `{ target: 'offscreen', type: 'read' | 'edit' }`. Built.
 - `src/shared/`:
-  - `storage.ts`: `loadState`, `saveSettings`, `onState`, `listText`.
-  - `i18n.ts`: `t`, `localize`.
-  - `handle.ts`: the IndexedDB `watchmark`.
-  - `file-errors.ts`: `fileState`.
+  - `storage.ts`: `loadState`, `saveSettings`, `onState`, `listText`, `EMPTY_CACHE`. Built.
+  - `i18n.ts`: `t`, `localize`. Built.
+  - `handle.ts`: `loadHandle`, `storeHandle`, `forgetHandle` over the IndexedDB `watchmark` (thin, no unit test). Built.
+  - `file-errors.ts`: `fileState`. Built.
   - `messages.ts`: message types.
   - `theme.css`: the §8.1 tokens, fonts and focus ring.
 - `scripts/make-icons.mjs`: dependency-free PNG writer that draws `public/icons/{16,32,48,128}.png` (lime square, ink check, §8.2). Run it only to change the icon.

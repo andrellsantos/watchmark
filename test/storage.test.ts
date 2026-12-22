@@ -1,0 +1,92 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULTS } from '../src/core/settings';
+import { EMPTY_CACHE, listText, loadState, onState, saveSettings } from '../src/shared/storage';
+import { localize, t } from '../src/shared/i18n';
+
+let store: Record<string, unknown>;
+let changed: ((c: Record<string, unknown>, area: string) => void)[];
+
+beforeEach(() => {
+  store = {};
+  changed = [];
+  vi.stubGlobal('chrome', {
+    storage: {
+      local: {
+        get: async (keys: string[]) => Object.fromEntries(keys.filter((k) => k in store).map((k) => [k, store[k]])),
+        set: async (o: Record<string, unknown>) => { Object.assign(store, o); },
+      },
+      onChanged: {
+        addListener: (l: (typeof changed)[number]) => changed.push(l),
+        removeListener: (l: (typeof changed)[number]) => { changed = changed.filter((x) => x !== l); },
+      },
+    },
+    i18n: { getMessage: (k: string, subs?: string[]) => `${k}${subs?.length ? ':' + subs.join(',') : ''}` },
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('loadState', () => {
+  it('an empty storage gives the defaults, an empty cache and no overrides', async () => {
+    expect(await loadState()).toEqual({ settings: DEFAULTS, cache: EMPTY_CACHE, overrides: {} });
+  });
+  it('applies withDefaults to stored settings', async () => {
+    store.settings = { mode: 'hide', bogus: 1 };
+    const s = await loadState();
+    expect(s.settings).toEqual({ ...DEFAULTS, mode: 'hide' });
+  });
+  it('returns the stored cache and overrides', async () => {
+    const cache = { text: 'a', name: 'n.md', readAt: 5, state: 'ok' };
+    store.cache = cache;
+    store.overrides = { aaaaaaaaaaa: true };
+    const s = await loadState();
+    expect(s.cache).toEqual(cache);
+    expect(s.overrides).toEqual({ aaaaaaaaaaa: true });
+  });
+});
+
+describe('saveSettings and onState', () => {
+  it('saveSettings merges the patch into the stored settings', async () => {
+    store.settings = { ...DEFAULTS, mode: 'badge' };
+    await saveSettings({ dimStrength: 40 });
+    expect(store.settings).toEqual({ ...DEFAULTS, mode: 'badge', dimStrength: 40 });
+  });
+  it('onState calls back with the new state on a local change, and stops after unsubscribe', async () => {
+    const cb = vi.fn();
+    const off = onState(cb);
+    store.settings = { ...DEFAULTS, mode: 'hide' };
+    changed[0]({ settings: {} }, 'local');
+    await vi.waitFor(() => expect(cb).toHaveBeenCalledTimes(1));
+    expect(cb.mock.calls[0][0].settings.mode).toBe('hide');
+    changed[0]({ settings: {} }, 'session'); // another area: ignored
+    changed[0]({ counts: {} }, 'local'); // another key: ignored
+    await Promise.resolve();
+    expect(cb).toHaveBeenCalledTimes(1);
+    off();
+    expect(changed).toHaveLength(0);
+  });
+});
+
+describe('listText', () => {
+  const cache = { ...EMPTY_CACHE, text: 'from file' };
+  it('is the pasted text for source text', () =>
+    expect(listText({ ...DEFAULTS, source: 'text', text: 'pasted' }, cache)).toBe('pasted'));
+  it('is the cache text for file and url', () => {
+    expect(listText({ ...DEFAULTS, source: 'file', text: 'pasted' }, cache)).toBe('from file');
+    expect(listText({ ...DEFAULTS, source: 'url' }, cache)).toBe('from file');
+  });
+});
+
+describe('i18n', () => {
+  it('t passes substitutions as strings', () => {
+    expect(t('a')).toBe('a');
+    expect(t('b', 'x', 3)).toBe('b:x,3');
+  });
+  it('localize fills text, aria-label and placeholder', () => {
+    document.body.innerHTML = '<p data-i18n="k1"></p><button data-i18n-label="k2"></button><input data-i18n-placeholder="k3">';
+    localize(document);
+    expect(document.querySelector('p')!.textContent).toBe('k1');
+    expect(document.querySelector('button')!.getAttribute('aria-label')).toBe('k2');
+    expect(document.querySelector('input')!.getAttribute('placeholder')).toBe('k3');
+  });
+});
