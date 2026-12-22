@@ -2,3 +2,4 @@ node_modules
 dist
 spike
 .superpowers
+fixtures/youtube/raw
