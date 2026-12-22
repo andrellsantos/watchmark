@@ -34,9 +34,9 @@ Before saying work is done, run `npx tsc --noEmit`, `npm test` and `npm run buil
 Planned; update each line as its file is built.
 
 - `src/core/`: pure functions with no Chrome or DOM APIs, used by every context.
-  - `types.ts`: shared types.
+  - `types.ts`: shared types (`Settings`, `ParsedLine`, `LineStatus`, `SeenIndex`, `Patch` and the rest).
   - `ids.ts`: `videoIdFromUrl`, `findVideoLinks` (MD-4).
-  - `parse.ts`: `parseList`, `lineStatus` (MD-1 to MD-8, §2.2, §2.3).
+  - `parse.ts`: `parseList` (one pass over the lines, `ParsedLine` per list line), `lineStatus` (MD-1 to MD-8, §2.2, §2.3). Built; test fixture `fixtures/seen-videos.md`.
   - `match.ts`: `normalizeTitle`, `buildIndex`, `seenCount`, `decide`. `decide` is the one matching function, used by the page and the Detection test (DET-1 to DET-5).
   - `settings.ts`: `DEFAULTS`, `withDefaults`, `setDetection` (§9.3, DET-3).
   - `lines.ts` and `edit.ts`: byte-preserving line patches. `planMark`, `planUnmark`, `applyPatches`, `invert` and `editText`, which is the only entry point for writes (WR-1 to WR-9, D-07).
