@@ -14,7 +14,7 @@ The list of seen videos is a Markdown file **you own**, for example in your note
 
 Watchmark reads that list and marks matching videos on YouTube. A marked video can be **dimmed** with a "Seen" badge, shown with **the badge only**, or **hidden**. You can mark or unmark a video from its card, and the change is written back to the file.
 
-> **Status:** v1 is in progress. The core logic (parsing, matching, line edits), reading and writing the local file, the popup, the toolbar badge and the MD file settings tab (choose or create a file, pasted text, the rule, the line table) and the Detection tab (the two matching switches, where to mark, and a box to test a link or a title) are built. There are no page marks yet, the Appearance tab is empty, the web source is not wired, and the popup's count and the badge stay at 0 until the content script is built.
+> **Status:** v1 is in progress. The core logic (parsing, matching, line edits), reading and writing the local file, the popup, the toolbar badge and the MD file settings tab (choose or create a file, pasted text, the rule, the line table) and the Detection tab (the two matching switches, where to mark, and a box to test a link or a title) are built. There are no page marks yet, the Appearance tab is empty, the web source reads a raw `.md` address (not checked in Chrome yet), and the popup's count and the badge stay at 0 until the content script is built.
 > - The requirements are in [requirements.md](requirements.md).
 > - The implementation plan is in [docs/superpowers/plans/2026-12-22-watchmark-v1.md](docs/superpowers/plans/2026-12-22-watchmark-v1.md).
 > - The commands below describe the project once Task 2 of the plan (scaffold) is done.
@@ -27,7 +27,7 @@ Watchmark reads that list and marks matching videos on YouTube. A marked video c
 - **Test a video:** on the Detection tab, paste a link or type a title to see whether Watchmark would mark it, and why.
 - **Three list sources:**
   - a file on this computer, read and written through Chrome's File System Access API;
-  - an HTTPS address of a raw `.md` file, read only (GitHub `blob` links are converted to raw);
+  - an HTTPS address of a raw `.md` file, read only (GitHub `blob` links are converted to raw). Watchmark asks Chrome for access to that one site when you confirm the address;
   - text pasted into the settings.
 - **What counts as seen:** items checked with `[x]`, any video link in the file, or only the links under one heading.
 - **Mark button on each card.** It adds or checks a line in the file, shows a toast with **Undo**, and keeps every other byte of the file as it was.
@@ -112,7 +112,7 @@ design/                      the original brief and the approved screens (inputs
 - `alarms`: reread the file every 5 minutes while a YouTube tab is open.
 - `offscreen`: a hidden extension page that reads and writes the local file.
 - Host `https://www.youtube.com/*`: mark videos on YouTube, and see the current tab's address so the popup can show the count.
-- Optional host `https://*/*`: asked only for the single site of a web source, when you confirm its address.
+- Optional host `https://*/*`: asked only for the single site of a web source, when you click **Use this address**. Chrome shows its own prompt for that one site, and Watchmark reads the list from there with no cookies. It is not removed when you change the source; you can remove it on Watchmark's page in `chrome://extensions`.
 
 Watchmark never asks for `tabs`, `history`, `downloads` or access to all sites.
 

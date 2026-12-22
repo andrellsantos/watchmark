@@ -84,12 +84,69 @@ describe('reread (FA-4, PO-7)', () => {
     await reread(); // the in-flight promise is cleared: the next call reads again
     expect(sendMessage).toHaveBeenCalledTimes(2);
   });
-  it('url: returns the cache unchanged (Task 16)', async () => {
-    store.settings = { ...DEFAULTS, source: 'url' };
-    store.cache = OLD;
-    const { reread } = await import('../src/background/source');
-    expect(await reread()).toEqual(OLD);
-    expect(sendMessage).not.toHaveBeenCalled();
+  describe('url (SF-2, SP-1)', () => {
+    const URL_ = 'https://example.com/lists/list.md';
+    let fetchMock: ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      store.settings = { ...DEFAULTS, source: 'url', url: URL_ };
+      store.cache = OLD;
+      fetchMock = vi.fn(async () => ({ ok: true, status: 200, text: async () => '- [x] [New](https://youtu.be/bbbbbbbbbbb)' }));
+      vi.stubGlobal('fetch', fetchMock);
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it('ok: fetches without cache or credentials, saves text, name "list.md" and state ok; the offscreen document is not used', async () => {
+      const { reread } = await import('../src/background/source');
+      const c = await reread();
+      expect(fetchMock).toHaveBeenCalledWith(URL_, { cache: 'no-store', credentials: 'omit' });
+      expect(c).toMatchObject({ text: '- [x] [New](https://youtu.be/bbbbbbbbbbb)', name: 'list.md', state: 'ok' });
+      expect(c.error).toBeUndefined();
+      expect(c.readAt).toBeGreaterThan(1000);
+      expect(store.cache).toEqual(c);
+      expect(sendMessage).not.toHaveBeenCalled();
+    });
+    it('a GitHub page address is read from raw.githubusercontent.com', async () => {
+      store.settings = { ...DEFAULTS, source: 'url', url: 'https://github.com/a/b/blob/main/seen.md' };
+      const { reread } = await import('../src/background/source');
+      await reread();
+      expect(fetchMock.mock.calls[0][0]).toBe('https://raw.githubusercontent.com/a/b/main/seen.md');
+    });
+    it('the name is the last path segment, decoded; the host when the path is /', async () => {
+      const { reread } = await import('../src/background/source');
+      store.settings = { ...DEFAULTS, source: 'url', url: 'https://example.com/a/seen%20videos.md?x=1' };
+      expect((await reread()).name).toBe('seen videos.md');
+      store.settings = { ...DEFAULTS, source: 'url', url: 'https://example.com/' };
+      expect((await reread()).name).toBe('example.com');
+      store.settings = { ...DEFAULTS, source: 'url', url: 'https://example.com/%E0%A4%A.md' }; // malformed escape: no throw
+      expect((await reread()).name).toBe('%E0%A4%A.md');
+    });
+    it('404: state error, error "404", the old text and name stay', async () => {
+      fetchMock.mockResolvedValue({ ok: false, status: 404, text: async () => 'Not found' });
+      const { reread } = await import('../src/background/source');
+      const c = await reread();
+      expect(c).toEqual({ ...OLD, state: 'error', error: '404' });
+      expect(store.cache).toEqual(c);
+      expect(console.warn).toHaveBeenCalled();
+    });
+    it('a network error: state error, error is the message, the old text stays', async () => {
+      fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+      const { reread } = await import('../src/background/source');
+      expect(await reread()).toEqual({ ...OLD, state: 'error', error: 'Failed to fetch' });
+    });
+    it('a good read after a failed one clears the error', async () => {
+      store.cache = { ...OLD, state: 'error', error: '404' };
+      const { reread } = await import('../src/background/source');
+      const c = await reread();
+      expect(c.state).toBe('ok');
+      expect(c).not.toHaveProperty('error');
+    });
+    it('an address that is not https is never fetched', async () => {
+      store.settings = { ...DEFAULTS, source: 'url', url: 'http://example.com/list.md' };
+      const { reread } = await import('../src/background/source');
+      expect(await reread()).toMatchObject({ ...OLD, state: 'error' });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
   });
   it('text: does nothing', async () => {
     store.settings = { ...DEFAULTS, source: 'text', text: '- [x] a' };

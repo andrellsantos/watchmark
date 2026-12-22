@@ -2,6 +2,7 @@
 import { buildIndex, seenCount } from '../core/match';
 import { parseList } from '../core/parse';
 import type { Rule, Source } from '../core/types';
+import { toRawUrl } from '../core/url';
 import { fileState } from '../shared/file-errors';
 import { loadHandle, storeHandle } from '../shared/handle';
 import { t } from '../shared/i18n';
@@ -58,7 +59,8 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
     $('allow').hidden = !handleLoaded || !(v.showAllow || (allowParam && handle !== null));
     $('changeFile').hidden = !hasPicker;
     $('createFile').hidden = !hasPicker || params.get('create') !== '1';
-    if (document.activeElement !== $('url')) $<HTMLInputElement>('url').value = settings.url; // the field is read-only until the web source is built
+    if (document.activeElement !== $('url')) $<HTMLInputElement>('url').value = settings.url;
+    $('urlStatus').textContent = settings.source === 'url' && cache.state === 'error' ? t('errRead', settings.url) : '';
 
     for (const r of radios('rule')) r.checked = r.value === settings.rule;
     $('sectionField').hidden = !v.showSection;
@@ -130,6 +132,26 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
     } catch (e) { fail(e); }
   }
 
+  // SF-2: the permission is asked for that one origin, as the first await of the click (a keypress counts too). Denied or invalid changes nothing.
+  async function useUrl() {
+    const say = (key: string | null, site = '') => {
+      $('urlMessage').textContent = key ? t(key, site) : '';
+      $('urlMessage').hidden = !key;
+    };
+    say(null);
+    const raw = toRawUrl($<HTMLInputElement>('url').value);
+    if (!raw) return say('errUrlInvalid');
+    const { origin, host } = new URL(raw);
+    try {
+      if (!(await chrome.permissions.request({ origins: [origin + '/*'] }))) return say('errUrlDenied', host);
+      await saveSettings({ source: 'url', url: raw });
+      await chrome.runtime.sendMessage({ type: 'reread' });
+    } catch (e) {
+      console.warn('Watchmark: asking for the address failed', e);
+      say('errUrlDenied', host);
+    }
+  }
+
   const pending = (patch: Parameters<typeof saveSettings>[0]) => void saveSettings(patch);
   radios('source').forEach((r) => r.addEventListener('change', () => pending({ source: r.value as Source }))); // SF-10
   radios('rule').forEach((r) => r.addEventListener('change', () => pending({ rule: r.value as Rule })));
@@ -142,6 +164,8 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
   $('changeFile').addEventListener('click', () => void changeFile());
   $('createFile').addEventListener('click', () => void createFile());
   $('allow').addEventListener('click', () => void allow());
+  $('useUrl').addEventListener('click', () => void useUrl());
+  $('url').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') void useUrl(); });
 
   render(first);
   void loadHandle().catch(() => null).then((h) => {

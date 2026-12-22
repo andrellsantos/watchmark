@@ -43,7 +43,7 @@ Planned; update each line as its file is built.
   - `edit.ts`: `planMark`, `planUnmark` and `editText`, which is the only entry point for writes; undo is `editText(text, { kind: 'patches', patches: invert(prev) })` (WR-1 to WR-4, D-07).
   - `place.ts`: `placeFor` (§3.2, WH-1).
   - `testvideo.ts`: `testVideo` (the §7.3 table as a `TestKind`, through `decide` with the other option off, SD-3), `testDetails`, `samples` (SD-4) and `TEST_TEXT` (message keys).
-  - `url.ts`: `toRawUrl` (SF-2).
+  - `url.ts`: `toRawUrl` (SF-2): https only, GitHub `blob` links to raw. Built.
 - `src/content/`: the content script.
   - `selectors.ts` holds **every** YouTube selector (YT-4), with values from `docs/spike-report.md`.
   - `cards.ts`: `findCards` (outermost card only, YT-5) and `readCard`.
@@ -54,7 +54,7 @@ Planned; update each line as its file is built.
 - `src/background/`: the service worker.
   - `index.ts`: `onInstalled` (default settings), the `hello`, `count`, `reread`, `mark` and `undo` messages and the `reread` alarm (it clears itself when no YouTube tab is open, SF-5). Marks, undos and every reread (hello, message, alarm) run through one `serial()` queue, so a reread cannot put old text over a mark (WR-6, D-08). Built.
   - `offscreen.ts`: `ensureOffscreen`, behind one shared promise (FA-3). Built.
-  - `source.ts`: `reread` for the file source; keeps the old text when a read fails (FA-4). The URL source is Task 16; text does nothing. Built.
+  - `source.ts`: `reread` for the file source (offscreen) and the URL source (`fetch` with `no-store` and `credentials: omit`, the only network request, SP-1); keeps the old text when a read fails (FA-4, SF-2); text does nothing. Built.
   - `queue.ts`: `serial`, jobs one at a time in call order; a failed job does not block the next (WR-6). Built.
   - `mark.ts`: `handleMark` and `handleUndo` with `MarkDeps`. They route to the file (through the offscreen `edit` message), the pasted text or local overrides, write the new text to `cache` after a file mark, and return a `MarkResult` with a message key (WR-1 to WR-9, TS-3, D-15). Built.
   - `badge.ts`: `onCount` (the tab's badge and `counts[tabId]` in `storage.session`, behind a `serial()` queue), `onTabRemoved` and `refreshBadges` (no badge while marking is off, PO-9, D-06). Built.

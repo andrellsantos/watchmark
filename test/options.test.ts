@@ -78,6 +78,7 @@ const LIST = [
 let local: Record<string, unknown>;
 let changed: ((c: Record<string, { newValue?: unknown }>, area: string) => void)[];
 let sendMessage: ReturnType<typeof vi.fn>;
+let permRequest: ReturnType<typeof vi.fn>;
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const idle = () => new Promise((r) => setImmediate(r)); // not faked by the tests that use fake timers
@@ -104,10 +105,12 @@ async function boot(p: { settings?: Partial<Settings>; cache?: Cache; search?: s
   local = { settings: { ...DEFAULTS, ...p.settings }, cache: p.cache ?? cacheOf({ text: LIST }) };
   changed = [];
   sendMessage = vi.fn(async () => { calls.push('reread'); return cacheOf(); });
+  permRequest = vi.fn(async () => { calls.push('origin'); return true; });
   vi.stubGlobal('chrome', {
     i18n: { getMessage },
     // No runtime.onMessage on purpose: the page must not register one (offscreen messages reach every extension page).
     runtime: { sendMessage },
+    permissions: { request: permRequest },
     storage: {
       local: {
         get: async (k: string | string[]) => Object.fromEntries([k].flat().filter((x) => x in local).map((x) => [x, local[x]])),
@@ -503,6 +506,86 @@ describe('Allow access on this page (FA-5, spike check 5)', () => {
     click('allow');
     await vi.waitFor(() => expect($('fileMessage').textContent).toBe('Chrome needs you to allow the file again'));
     expect(sendMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe('Web source: confirming the address (SF-2, SP-1)', () => {
+  const web = { settings: { source: 'url' as const, url: '' } };
+  const typeUrl = (v: string) => {
+    const f = $('url') as HTMLInputElement;
+    f.value = v;
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  it('the address field is enabled and there is a confirm button', async () => {
+    await boot(web);
+    expect(($('url') as HTMLInputElement).disabled).toBe(false);
+    expect($('useUrl').textContent).toBe('Use this address');
+  });
+
+  it('asks for that one origin synchronously in the click; granted saves the converted address, then rereads', async () => {
+    await boot(web);
+    typeUrl('https://github.com/a/b/blob/main/seen.md');
+    click('useUrl');
+    expect(permRequest).toHaveBeenCalledOnce(); // synchronously: the click's user activation is alive
+    expect(permRequest).toHaveBeenCalledWith({ origins: ['https://raw.githubusercontent.com/*'] });
+    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledWith({ type: 'reread' }));
+    expect(saved().source).toBe('url');
+    expect(saved().url).toBe('https://raw.githubusercontent.com/a/b/main/seen.md');
+    expect(calls).toEqual(['origin', 'save', 'reread']);
+  });
+
+  it('Enter in the field confirms too', async () => {
+    await boot(web);
+    typeUrl('https://example.com/seen-videos.md');
+    $('url').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(permRequest).toHaveBeenCalledWith({ origins: ['https://example.com/*'] });
+    await vi.waitFor(() => expect(saved().url).toBe('https://example.com/seen-videos.md'));
+  });
+
+  it('denied: shows a message, saves nothing, sends no reread', async () => {
+    await boot({ settings: { source: 'url', url: 'https://old.example/a.md' } });
+    permRequest.mockResolvedValue(false);
+    typeUrl('https://example.com/seen-videos.md');
+    click('useUrl');
+    await vi.waitFor(() => expect($('urlMessage').textContent).toBe("Chrome didn't allow Watchmark to read example.com."));
+    expect($('urlMessage').hidden).toBe(false);
+    expect(saved().url).toBe('https://old.example/a.md');
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('a request that throws also changes nothing', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await boot(web);
+    permRequest.mockRejectedValue(new Error('no activation'));
+    typeUrl('https://example.com/a.md');
+    click('useUrl');
+    await vi.waitFor(() => expect($('urlMessage').hidden).toBe(false));
+    expect(saved().url).toBe('');
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it.each(['http://example.com/a.md', 'nope', ''])('%j: shows a message and requests nothing', async (v) => {
+    await boot(web);
+    typeUrl(v);
+    click('useUrl');
+    expect(permRequest).not.toHaveBeenCalled();
+    expect($('urlMessage').textContent).toBe('Enter an https address, like https://example.com/seen-videos.md.');
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(saved().url).toBe('');
+  });
+
+  it('a read that failed is said under the field and names the address; nothing is said when the read is fine', async () => {
+    await boot({ settings: { source: 'url', url: 'https://example.com/a.md' }, cache: cacheOf({ state: 'error', error: '404' }) });
+    expect($('urlStatus').textContent).toBe("Couldn't read https://example.com/a.md.");
+    await boot({ settings: { source: 'url', url: 'https://example.com/a.md' }, cache: cacheOf() });
+    expect($('urlStatus').textContent).toBe('');
+  });
+
+  it('the address and the answer are text, never HTML (SP-2)', async () => {
+    await boot({ settings: { source: 'url', url: 'https://example.com/<img src=x>.md' }, cache: cacheOf({ state: 'error' }) });
+    expect($('urlStatus').querySelector('img')).toBeNull();
+    expect($('urlStatus').textContent).toContain('<img src=x>');
   });
 });
 

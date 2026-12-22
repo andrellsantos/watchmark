@@ -45,8 +45,11 @@
 
         <div id="panelUrl" data-panel="url">
           <label for="url" class="lbl" data-i18n="urlLabel"></label>
-          <input id="url" class="field mono" type="url" disabled data-i18n-placeholder="urlPlaceholder">
+          <input id="url" class="field mono" type="url" autocomplete="off" spellcheck="false" data-i18n-placeholder="urlPlaceholder">
           <p class="help" data-i18n="urlHelp"></p>
+          <div class="actions"><button id="useUrl" class="btn primary on-lime" type="button" data-i18n="useUrl"></button></div>
+          <p id="urlStatus" class="help"></p>
+          <p id="urlMessage" class="message" role="status" hidden></p>
         </div>
 
         <h2 id="ruleTitle" data-i18n="ruleTitle"></h2>
