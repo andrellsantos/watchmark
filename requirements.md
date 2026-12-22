@@ -537,6 +537,7 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
   - the service-worker-stop variant of FA-2 was not run;
   - which option the permission prompt offers: "Allow on every visit" was either not offered or not chosen, so FA-6 is unconfirmed (expiry is the normal path, and **Allow access** covers it);
   - the live selectors for each card kind, the members-only signal (WH-2), how ads, mixes and playlists differ (DET-6), and the room beside the three-dot menu (BT-4).
-- **Does a grant from the popup survive for the offscreen document after the popup closes?** The offscreen document now holds its last handle (`held` in `src/offscreen/offscreen.ts`). Not yet checked in Chrome.
+- ~~**Does a grant from the popup survive for the offscreen document after the popup closes?**~~ **Verified 2026-12-22 by the user (spike follow-up, `docs/spike-report.md` check 5):** with the offscreen document holding its handle, an append gave `prompt`, **Allow access** in the popup followed, then 6 reads and 9 appends all gave `granted` with the popup closed. This was shown while an extension page was open. The prompt's option texts were not recorded.
+- **How long does the grant last with no extension page open?** Check with the real popup in Task 12.
 - **Name in the screens:** every image says "WatchMark". The name is "Watchmark" (NM-1).
 - **Branch model:** not decided yet. The sibling project marknow uses `develop` for betas and `main` for releases.

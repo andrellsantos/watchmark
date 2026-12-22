@@ -3,7 +3,7 @@ import { loadHandle } from '../shared/handle';
 import { fileState } from '../shared/file-errors';
 import { editFile, readFile } from './file';
 
-// A live handle keeps Chrome's session grant alive after the popup that granted it closes (spike check 5 follow-up, unverified).
+// A live handle keeps Chrome's session grant alive after the popup that granted it closes (spike check 5 follow-up, verified while an extension page is open).
 let held: FileSystemFileHandle | null = null;
 
 // The worker sends `{ target: 'offscreen', type, action? }`. Other messages (the page's hello, the popup's reread) also reach this document: ignore them.

@@ -58,7 +58,7 @@ Planned; update each line as its file is built.
   - `queue.ts`: `serial`, jobs one at a time in call order; a failed job does not block the next (WR-6). Built.
   - `mark.ts`: `handleMark` and `handleUndo` with `MarkDeps`. They route to the file (through the offscreen `edit` message), the pasted text or local overrides, write the new text to `cache` after a file mark, and return a `MarkResult` with a message key (WR-1 to WR-9, TS-3, D-15). Built.
   - `badge.ts`: the toolbar badge and the per-tab counts in `storage.session`.
-- `src/offscreen/`: `file.ts` (`readFile`, `editFile`; it always calls `queryPermission` first and never prompts, FA-4; it keeps the BOM) and `offscreen.ts`, the message listener for `{ target: 'offscreen', type: 'read' | 'edit' }`; it keeps its last handle in `held` (may keep the session grant alive, unverified). Built.
+- `src/offscreen/`: `file.ts` (`readFile`, `editFile`; it always calls `queryPermission` first and never prompts, FA-4; it keeps the BOM) and `offscreen.ts`, the message listener for `{ target: 'offscreen', type: 'read' | 'edit' }`; it keeps its last handle in `held` (keeps the session grant alive; verified in the spike while an extension page is open). Built.
 - `src/shared/`:
   - `storage.ts`: `loadState`, `saveSettings`, `onState`, `listText`, `EMPTY_CACHE`. Built.
   - `i18n.ts`: `t`, `localize`. Built.
