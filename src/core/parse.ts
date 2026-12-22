@@ -3,8 +3,8 @@ import { findVideoLinks } from './ids';
 import type { LineStatus, ParsedLine, Rule } from './types';
 
 // [\s\S] instead of `.`: a lone CR must stay inside the line (MD-1).
-const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+([\s\S]*?))?(?:[ \t]+#+)?[ \t]*$/;
-const FENCE = /^ {0,3}(```|~~~)/;
+export const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+([\s\S]*?))?(?:[ \t]+#+)?[ \t]*$/;
+export const FENCE = /^ {0,3}(```|~~~)/;
 const ITEM = /^(\s*)([-*+])\s+(?:\[( |x|X)\]\s+)?([\s\S]*)$/;
 const EDGE = /^[\s\-–—:|]+|[\s\-–—:|]+$/g;
 

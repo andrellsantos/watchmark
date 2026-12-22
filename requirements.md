@@ -506,7 +506,7 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
 | DET-6, YT-1 to YT-6, §3.2, WH-1, WH-2 | Planned | `cards.test.ts`, `place.test.ts`, `marks.test.ts` with `fixtures/youtube/` (AC-8, AC-9) | YT-7 live check (Task 1), AC-14, AC-15 |
 | §4.1 modes, PG-1 to PG-6 | Planned | `marks.test.ts` (AC-10), `build.test.ts` (D-02) | the look on real YouTube, light and dark theme |
 | BT-1 to BT-4, TS-1 to TS-3 | Planned | `button.test.ts`, `toast.test.ts` | clicks on real cards, YouTube's hover preview, the three-dot menu |
-| WR-1 to WR-9 | Planned | `edit.test.ts` (AC-5, AC-6), `queue.test.ts`, `mark.test.ts` (AC-12 in memory) | AC-12 in two real tabs, AC-13 |
+| WR-1 to WR-9 | Planned (core edits implemented; file/queue pending) | `edit.test.ts` (AC-5 and AC-6 covered), `queue.test.ts`, `mark.test.ts` (AC-12 in memory) | AC-12 in two real tabs, AC-13 |
 | FA-1 to FA-8 | Planned | `file.test.ts`, `offscreen.test.ts`, `source.test.ts` (with fake handles) | Task 1 spike, AC-11 |
 | PO-1 to PO-9 | Planned | `popup.test.ts` | AC-16 against images 5 to 8 |
 | §7, SF-1 to SF-10, SA-1 to SA-6, SD-1 to SD-4 | Planned | `options.test.ts`, `rows.test.ts`, `appearance.test.ts`, `testvideo.test.ts`, `url.test.ts` | AC-16 against images 9 to 16, pickers, the 420 px layout |

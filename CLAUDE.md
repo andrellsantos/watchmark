@@ -39,7 +39,8 @@ Planned; update each line as its file is built.
   - `parse.ts`: `parseList` (one pass over the lines, `ParsedLine` per list line), `lineStatus` (MD-1 to MD-8, §2.2, §2.3). Built; test fixture `fixtures/seen-videos.md`.
   - `match.ts`: `normalizeTitle`, `buildIndex`, `seenCount`, `decide`. `decide` is the one matching function, used by the page and the Detection test (DET-1 to DET-5).
   - `settings.ts`: `DEFAULTS`, `withDefaults`, `setDetection` (§9.3, DET-3).
-  - `lines.ts` and `edit.ts`: byte-preserving line patches. `planMark`, `planUnmark`, `applyPatches`, `invert` and `editText`, which is the only entry point for writes (WR-1 to WR-9, D-07).
+  - `lines.ts`: `splitText`, `joinText`, `dominantEol` (each line keeps its own EOL), `formatLine`, `applyPatches` (null on conflict) and `invert` (WR-5, WR-7, D-07).
+  - `edit.ts`: `planMark`, `planUnmark` and `editText`, which is the only entry point for writes; undo is `editText(text, { kind: 'patches', patches: invert(prev) })` (WR-1 to WR-4, D-07).
   - `place.ts`: `placeFor` (§3.2, WH-1).
   - `testvideo.ts`: SD-3.
   - `url.ts`: `toRawUrl` (SF-2).
