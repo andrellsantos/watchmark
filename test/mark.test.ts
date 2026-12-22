@@ -124,14 +124,14 @@ describe('WR-8, WR-9: where a mark is written', () => {
 });
 
 describe('TS-3, D-15: a file that cannot be written', () => {
-  it.each([['expired', 'errExpired'], ['missing', 'errMissing'], ['locked', 'errLocked'], ['error', 'errGeneric'], ['none', 'errGeneric']] as const)(
-    'cache state %s → ok false with %s, file untouched, no override', async (state, key) => {
-      make({ state });
-      expect(await handleMark({ video: vid(A), seen: true }, deps)).toEqual({ ok: false, message: key, subs: ['seen.md'] });
-      expect(w.editCalls).toBe(0);
-      expect(w.file).toBe('# Seen\n');
-      expect(w.overrides).toEqual({});
-    });
+  it('a mark after a stored locked state, with the file writable again, succeeds and sets the state back to ok', async () => {
+    make({ state: 'locked' });
+    const r = await handleMark({ video: vid(A), seen: true }, deps);
+    expect(r).toMatchObject({ ok: true, message: 'toastAdded' });
+    expect(w.editCalls).toBe(1);
+    expect(w.file).toContain(link(A));
+    expect(w.cache).toMatchObject({ text: w.file, state: 'ok' });
+  });
 
   it.each([['expired', 'errExpired'], ['missing', 'errMissing'], ['locked', 'errLocked'], ['error', 'errGeneric']] as const)(
     'the write itself answers %s → %s, and the state and the old text go to the cache', async (state, key) => {
@@ -139,6 +139,8 @@ describe('TS-3, D-15: a file that cannot be written', () => {
       w.fileFail = state;
       expect(await handleMark({ video: vid(A), seen: true }, deps)).toEqual({ ok: false, message: key, subs: ['seen.md'] });
       expect(w.cache).toEqual({ text: '# Seen\n', name: 'seen.md', readAt: 1, state });
+      expect(w.file).toBe('# Seen\n');
+      expect(w.overrides).toEqual({});
     });
 
   it('the offscreen message throwing → errGeneric, not an unhandled rejection', async () => {
@@ -146,6 +148,52 @@ describe('TS-3, D-15: a file that cannot be written', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     deps.editFile = async () => { throw new Error('no offscreen'); };
     expect(await handleMark({ video: vid(A), seen: true }, deps)).toEqual({ ok: false, message: 'errGeneric', subs: ['seen.md'] });
+  });
+});
+
+describe('ruling 2: the cache follows every successful file edit', () => {
+  it('a mark that changes nothing still writes the fresh text and state ok', async () => {
+    const text = `- [x] [T ${A}](${link(A)})\n`;
+    make({ file: text });
+    w.cache = { text: 'stale', name: 'seen.md', readAt: 1, state: 'error' };
+    const r = await handleMark({ video: vid(A), seen: true }, deps);
+    expect(r).toMatchObject({ ok: true, message: 'toastAdded' });
+    expect(w.cache).toMatchObject({ text, name: 'seen.md', state: 'ok' });
+    expect(w.cache.readAt).toBeGreaterThan(1);
+  });
+});
+
+describe('D-17: a stale override and a file or text write', () => {
+  it.each(['file', 'text'] as const)('%s: the mark writes and removes the override; undo reverts the write and restores it', async (source) => {
+    make({ settings: { source, text: '# Pasted\n' }, overrides: { [A]: false, [B]: true } });
+    const m = await handleMark({ video: vid(A), seen: true }, deps);
+    expect(m).toMatchObject({ ok: true, undo: { where: source, override: { id: A, before: false } } });
+    expect(w.overrides).toEqual({ [B]: true });
+    expect((source === 'file' ? w.file : w.settings.text).includes(link(A))).toBe(true);
+    const u = await handleUndo(undoOf(m), deps);
+    expect(u).toMatchObject({ ok: true, undo: { override: { id: A, before: null } } }); // the redo removes it again
+    expect(w.overrides).toEqual({ [A]: false, [B]: true });
+    expect((source === 'file' ? w.file : w.settings.text).includes(link(A))).toBe(false);
+    await handleUndo(undoOf(u), deps); // redo
+    expect(w.overrides).toEqual({ [B]: true });
+    expect((source === 'file' ? w.file : w.settings.text).includes(link(A))).toBe(true);
+  });
+
+  it('a mark with no override leaves overrides untouched and puts none on the token', async () => {
+    make({ overrides: { [B]: true } });
+    const saved = vi.fn();
+    deps.saveOverrides = async (o) => { saved(o); };
+    const m = await handleMark({ video: vid(A), seen: true }, deps);
+    expect(saved).not.toHaveBeenCalled();
+    expect(undoOf(m)).not.toHaveProperty('override');
+    expect(w.overrides).toEqual({ [B]: true });
+  });
+
+  it('a failed write keeps the override', async () => {
+    make({ overrides: { [A]: false } });
+    w.fileFail = 'locked';
+    await handleMark({ video: vid(A), seen: true }, deps);
+    expect(w.overrides).toEqual({ [A]: false });
   });
 });
 

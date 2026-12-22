@@ -2,7 +2,7 @@
 import type { Patch } from '../core/types';
 
 export type UndoToken =
-  | { where: 'file' | 'text'; patches: Patch[] }                  // the patches that were applied; undo inverts them (WR-7)
+  | { where: 'file' | 'text'; patches: Patch[]; override?: { id: string; before: boolean | null } }  // patches: those applied, undo inverts them (WR-7). override: the stale override the mark removed (D-17); undo sets it back to `before`, null deletes it
   | { where: 'local'; id: string; before: boolean | null };       // the override before the mark; null: there was none
 
 export type Msg =

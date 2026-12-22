@@ -42,8 +42,8 @@ async function apply(
     return fail(FILE_ERRORS[r.state] ?? 'errGeneric', [st.cache.name]);
   }
   if ('error' in r) return other(r.error);
-  // Every tab updates through storage.onChanged.
-  if (r.patches.length) await deps.saveCache({ text: r.text, name: r.name, readAt: Date.now(), state: 'ok' });
+  // Every tab updates through storage.onChanged. Also when nothing changed: the text just read is the freshest, and the state is ok.
+  await deps.saveCache({ text: r.text, name: r.name, readAt: Date.now(), state: 'ok' });
   return done(r.name, r.patches);
 }
 
@@ -56,11 +56,18 @@ export async function handleMark(req: { video: { id: string; title: string }; se
     return { ok: true, message: req.seen ? 'toastLocalMarked' : 'toastLocalUnmarked', subs: [], undo: { where: 'local', id, before: id in overrides ? overrides[id] : null } };
   }
   const where = settings.source === 'text' ? 'text' : 'file'; // WR-9
-  if (where === 'file' && cache.state !== 'ok') return fail(FILE_ERRORS[cache.state] ?? 'errGeneric', [cache.name]); // TS-3, D-15
+  // TS-3, D-15: no check of the stored cache.state here. editFile answers with the live state, so a stale `locked` cannot block marks.
   const action: EditAction = { kind: req.seen ? 'mark' : 'unmark', video: req.video, ctx: { rule: settings.rule, section: settings.section } };
-  return apply(where, action, st, deps, 'errGeneric', (name, patches) =>
+  const r = await apply(where, action, st, deps, 'errGeneric', (name, patches) =>
     ({ ok: true, message: req.seen ? 'toastAdded' : 'toastRemoved', subs: [name], undo: { where, patches } }));
+  if (!r.ok || !(id in overrides)) return r;
+  // D-17: the file or text now decides this video, so a stale override must not hide it. Undo puts the override back.
+  const { [id]: removed, ...rest } = overrides;
+  await deps.saveOverrides(rest);
+  return { ...r, undo: { ...r.undo as FileToken, override: { id, before: removed } } };
 }
+
+type FileToken = Extract<UndoToken, { patches: Patch[] }>;
 
 /** WR-7: reverses only the lines this mark changed. The result's `undo` is the token that redoes it. */
 export async function handleUndo(token: UndoToken, deps: MarkDeps): Promise<MarkResult> {
@@ -71,5 +78,10 @@ export async function handleUndo(token: UndoToken, deps: MarkDeps): Promise<Mark
     return { ok: true, message: '', subs: [], undo: { where: 'local', id: token.id, before: now } };
   }
   const action: EditAction = { kind: 'patches', patches: invert(token.patches) };
-  return apply(token.where, action, st, deps, 'errUndo', (_name, patches) => ({ ok: true, message: '', subs: [], undo: { where: token.where, patches } }));
+  const r = await apply(token.where, action, st, deps, 'errUndo', (_name, patches) => ({ ok: true, message: '', subs: [], undo: { where: token.where, patches } }));
+  if (!r.ok || !token.override) return r;
+  const { id, before } = token.override;
+  const { [id]: now = null, ...rest } = st.overrides;
+  await deps.saveOverrides(before === null ? rest : { ...rest, [id]: before });
+  return { ...r, undo: { ...r.undo as FileToken, override: { id, before: now } } };
 }
