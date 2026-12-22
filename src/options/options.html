@@ -83,7 +83,70 @@
       </div>
     </section>
 
-    <section id="tab-appearance" data-tab="appearance" hidden></section>
+    <section id="tab-appearance" data-tab="appearance" class="cols" hidden>
+      <div class="col">
+        <h1 data-i18n="appTitle"></h1>
+
+        <fieldset>
+          <legend class="lbl" data-i18n="appEffect"></legend>
+          <div class="segmented">
+            <label><input type="radio" name="mode" value="dim"><span data-i18n="modeDim"></span></label>
+            <label><input type="radio" name="mode" value="badge"><span data-i18n="modeBadge"></span></label>
+            <label><input type="radio" name="mode" value="hide"><span data-i18n="modeHide"></span></label>
+          </div>
+        </fieldset>
+
+        <div id="strengthField" class="strength">
+          <div class="strength-head"><label for="strength" class="lbl" data-i18n="appStrength"></label><output id="strengthValue" for="strength" class="lbl"></output></div>
+          <input id="strength" type="range" min="20" max="90" step="1">
+        </div>
+
+        <div id="badgeFields" class="col">
+          <div>
+            <label for="badgeText" class="lbl" data-i18n="appText"></label>
+            <input id="badgeText" class="field" type="text" maxlength="18" autocomplete="off" spellcheck="false">
+          </div>
+
+          <fieldset>
+            <legend class="lbl" data-i18n="appColor"></legend>
+            <div class="colors">
+              <label><input type="radio" name="color" value="#C8F04A"><span class="swatch"></span><span data-i18n="colorLime"></span></label>
+              <label><input type="radio" name="color" value="#FF9A3D"><span class="swatch"></span><span data-i18n="colorOrange"></span></label>
+              <label><input type="radio" name="color" value="#FF6FB5"><span class="swatch"></span><span data-i18n="colorPink"></span></label>
+              <label><input type="radio" name="color" value="#FFFFFF"><span class="swatch"></span><span data-i18n="colorWhite"></span></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend class="lbl" data-i18n="appCorner"></legend>
+            <div class="corners">
+              <label><input type="radio" name="corner" value="tl"><span data-i18n="cornerTl"></span></label>
+              <label><input type="radio" name="corner" value="tr"><span data-i18n="cornerTr"></span></label>
+              <label><input type="radio" name="corner" value="bl"><span data-i18n="cornerBl"></span></label>
+              <label><input type="radio" name="corner" value="br"><span data-i18n="cornerBr"></span></label>
+            </div>
+            <p class="help" data-i18n="appCornerHelp"></p>
+          </fieldset>
+        </div>
+      </div>
+
+      <div class="col">
+        <div id="preview" class="preview">
+          <h2 data-i18n="appOnList"></h2>
+          <div id="sampleSeen" class="thumb seen">
+            <div id="seenArt" class="art a" aria-hidden="true"></div>
+            <watchmark-badge id="seenBadge"></watchmark-badge>
+            <span class="dur" aria-hidden="true">48:23</span>
+            <p id="hideNote" class="hide-note" data-i18n="appHidden"></p>
+          </div>
+          <h2 data-i18n="appNotOnList"></h2>
+          <div class="thumb">
+            <div class="art b" aria-hidden="true"></div>
+            <span class="dur" aria-hidden="true">22:23</span>
+          </div>
+        </div>
+      </div>
+    </section>
     <section id="tab-detection" data-tab="detection" class="cols" hidden>
       <div class="col">
         <h1 data-i18n="detTitle"></h1>

@@ -38,7 +38,7 @@ Planned; update each line as its file is built.
   - `ids.ts`: `videoIdFromUrl`, `findVideoLinks` (MD-4).
   - `parse.ts`: `parseList` (one pass over the lines, `ParsedLine` per list line), `lineStatus` (MD-1 to MD-8, §2.2, §2.3). Built; test fixture `fixtures/seen-videos.md`.
   - `match.ts`: `normalizeTitle`, `buildIndex`, `seenCount`, `decide`. `decide` is the one matching function, used by the page and the Detection test (DET-1 to DET-5).
-  - `settings.ts`: `DEFAULTS`, `withDefaults`, `setDetection` (§9.3, DET-3).
+  - `settings.ts`: `DEFAULTS`, `withDefaults`, `setDetection` (§9.3, DET-3) and `dimOpacity` (SA-2, the one strength-to-opacity formula, used by the page and the Appearance preview).
   - `lines.ts`: `splitText`, `joinText`, `dominantEol` (each line keeps its own EOL), `formatLine`, `applyPatches` (null on conflict) and `invert` (WR-5, WR-7, D-07).
   - `edit.ts`: `planMark`, `planUnmark` and `editText`, which is the only entry point for writes; undo is `editText(text, { kind: 'patches', patches: invert(prev) })` (WR-1 to WR-4, D-07).
   - `place.ts`: `placeFor` (§3.2, WH-1, D-12, D-13). Built.
@@ -74,9 +74,10 @@ Planned; update each line as its file is built.
 - `vite.config.ts` (service worker and HTML pages, also holds the vitest config) and `vite.content.config.ts` (content script IIFE).
 - `test/manifest.test.ts`: permissions, icon files, bundled fonts, nothing remote in `src/**/*.html` and `*.css`, non-empty messages.
 - `src/popup/`: `view.ts` (`popupView`, `countText`, `readAgo`, `readWhen`, `videoCount`, `fileNote`, `pendingNote`, hidden while writing is off; pure, PO-1 to PO-8 and PO-10) and the page: `popup.html` (every state is a `data-views` element), `popup.css` and `popup.ts` (loads the handle at open so **Allow access** calls `requestPermission` first in its click, FA-5; no `runtime.onMessage`, it follows storage `onChanged`). Built.
-- `src/options/`: the settings page. Built so far: the shell, the MD file tab (Task 13) and the Detection tab (Task 15). The Appearance tab is an empty section that Task 14 fills.
+- `src/options/`: the settings page, built: the shell, the MD file tab (Task 13), the Appearance tab (Task 14) and the Detection tab (Task 15).
   - `options.html`, `options.css`, `options.ts`: the three tabs routed by hash (`#file`, `#appearance`, `#detection`), two columns from 860 px (§7.4). `options.ts` registers no `runtime.onMessage` listener.
-  - `view.ts`: `tabFromHash`, `fileTabView`, `cleanSection` (SF-4) and `fileStatusKey`. Pure.
+  - `appearance-tab.ts`: `initAppearanceTab`. The mode, color and corner radios (each group a `fieldset` with a `legend`), the strength range (saved on `change`), the badge text (debounced 300 ms) and the preview: two sample thumbnails drawn with CSS, the seen one with the page's `renderBadge` and `dimOpacity` (SA-1 to SA-6). The preview follows the controls before they save. `appearanceView` in `view.ts` says what shows for each mode.
+  - `view.ts`: `tabFromHash`, `fileTabView`, `cleanSection` (SF-4), `fileStatusKey` and `appearanceView`. Pure.
   - `file-tab.ts`: `initFileTab`. Change file (one click: picker, then `requestPermission` before any other await), Create a new file (`?create=1`), Allow access (`?allow=1`), the settings controls, the debounced text box, the count and the table.
   - `rows.ts`: `visibleRange` and `mountRows`, the virtual list (SF-9).
   - `detection-tab.ts`: `initDetectionTab`. The two matching switches (through `setDetection`, DET-3), the eight `places` checkboxes, and Test a video (SD-1 to SD-4). `options.ts` passes every tab's render function to `onState`.

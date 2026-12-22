@@ -45,3 +45,6 @@ export function setDetection(
   const other = which === 'matchLink' ? 'matchTitle' : 'matchLink';
   return { ...cur, [which]: on, [other]: on ? cur[other] : true } as { matchLink: boolean; matchTitle: boolean };
 }
+
+/** SA-2: the opacity of a dimmed thumbnail for a strength of 20 to 90. The page and the Appearance preview both use it. */
+export const dimOpacity = (strength: number): number => Number((1 - strength / 100).toFixed(2));

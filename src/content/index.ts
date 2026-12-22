@@ -1,6 +1,7 @@
 // The content script (a classic script, D-02): marks seen videos on YouTube and keeps the marks right as YouTube changes the page.
 import { buildIndex } from '../core/match';
 import { parseList } from '../core/parse';
+import { dimOpacity } from '../core/settings';
 import type { Settings } from '../core/types';
 import { t } from '../shared/i18n';
 import type { MarkResult, Msg } from '../shared/messages';
@@ -169,7 +170,7 @@ export async function start(): Promise<void> {
 
   function setPage(s: Settings): void {
     root.setAttribute('data-wm-mode', s.mode);
-    root.style.setProperty('--wm-dim', String(Number((1 - s.dimStrength / 100).toFixed(2))));
+    root.style.setProperty('--wm-dim', String(dimOpacity(s.dimStrength)));
     if (!document.getElementById('watchmark-style')) {
       const style = document.createElement('style');
       style.id = 'watchmark-style';

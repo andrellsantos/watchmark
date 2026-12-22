@@ -249,7 +249,7 @@ describe('MD file tab: what the page shows', () => {
 
   it('FA-8: without the picker API there is no "On this computer"', async () => {
     await boot({ picker: false, settings: { source: 'text' } });
-    const labels = [...document.querySelectorAll<HTMLElement>('.segmented label')];
+    const labels = [...document.querySelectorAll<HTMLElement>('#tab-file .segmented label')];
     expect(labels.filter((l) => !l.hidden).map((l) => l.textContent)).toEqual(['On the web', 'Paste text']);
   });
 });

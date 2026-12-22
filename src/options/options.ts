@@ -1,5 +1,6 @@
 import { localize } from '../shared/i18n';
 import { loadState, onState } from '../shared/storage';
+import { initAppearanceTab } from './appearance-tab';
 import { initDetectionTab } from './detection-tab';
 import { initFileTab } from './file-tab';
 import { tabFromHash } from './view';
@@ -19,7 +20,7 @@ async function init() {
   route();
   window.addEventListener('hashchange', route);
   const first = await loadState();
-  const renders = [initFileTab(new URLSearchParams(location.search), first), initDetectionTab(first)];
+  const renders = [initFileTab(new URLSearchParams(location.search), first), initAppearanceTab(first), initDetectionTab(first)];
   onState((s) => renders.forEach((r) => r(s))); // D-04: every change, here or in the popup, arrives through storage
 }
 

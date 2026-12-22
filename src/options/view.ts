@@ -33,3 +33,6 @@ export function fileStatusKey(state: FileState): string | null {
     default: return 'errRead';
   }
 }
+
+/** §7.2, SA-2: Dim shows the strength and the badge options, Badge only just the badge options, Hide neither (screen 12). */
+export const appearanceView = (s: Settings): { showStrength: boolean; showBadge: boolean } => ({ showStrength: s.mode === 'dim', showBadge: s.mode !== 'hide' });
