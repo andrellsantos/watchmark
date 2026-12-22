@@ -1,17 +1,18 @@
-// The mark button on a card (BT-1 to BT-4): a <watchmark-button> whose real <button> lives in an open shadow root (SP-3).
+// The mark button on a card (BT-1 to BT-5): a <watchmark-button> whose real <button> lives in an open shadow root (SP-3).
 // It knows nothing about videos: the caller passes the state and a click handler, and re-reads the card when it is clicked (YT-2).
 import { t } from '../shared/i18n';
 import type { CardInfo } from './cards';
 import { MENU } from './selectors';
 
 const TAG = 'watchmark-button';
+const SIZE = 44; // BT-1, px
 const EVENTS = ['click', 'mousedown', 'pointerdown', 'touchstart'];
 
 // Light-theme colors (§8.1). The dark theme sets the --wm-* variables from the page stylesheet ([Proposed] §11).
 const CSS = `
 :host { --lime-soft: #DDF58F; display: inline-flex; flex: none; align-self: flex-start; margin: 0 4px; }
 :host([data-compact]) { position: absolute; bottom: 8px; left: 8px; z-index: 2; margin: 0; }
-.btn { box-sizing: border-box; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; cursor: pointer;
+.btn { box-sizing: border-box; width: ${SIZE}px; height: ${SIZE}px; padding: 0; display: grid; place-items: center; cursor: pointer;
   border: 1px solid var(--wm-border, #D8DACF); border-radius: 12px; background: var(--wm-bg, transparent); color: var(--wm-check, #85896F); }
 .btn[aria-pressed="true"] { background: var(--lime-soft); border-color: var(--lime-soft); color: #15180E; }
 .btn:focus-visible { outline: 3px solid var(--wm-ring, #15180E); outline-offset: 2px; }
@@ -22,11 +23,16 @@ svg { display: block; width: 20px; height: 20px; }
 `;
 
 const handlers = new WeakMap<Element, (host: Element) => void>(); // the latest onToggle of each host
-const measured = new WeakSet<Element>(); // hosts whose gap beside the menu is settled
+const measured = new WeakSet<Element>(); // hosts whose place by the menu is settled
 
-/** BT-4: YouTube may lay the menu's container out of the flow (absolute at the right). Its space is then ours to leave: its width plus 4 px. Otherwise 0. */
-export function menuGap(position: string, width: number): number {
-  return (position === 'absolute' || position === 'fixed') && width > 0 ? Math.ceil(width) + 4 : 0;
+type Box = { top: number; bottom: number; left: number; right: number; width: number };
+
+/** BT-5: YouTube may lay the menu's container out of the flow (absolute at the top right). The host then goes 4 px below it, centered under it:
+ *  margin-top and margin-inline-end for a host that ends the row. Null when the container is in the flow or not laid out yet (width 0).
+ *  shortcut: physical left/right, so right-to-left pages center wrong; upgrade when a right-to-left language is supported. */
+export function belowMenu(position: string, menu: Box, row: { top: number; right: number }, hostWidth: number): { top: number; end: number } | null {
+  if ((position !== 'absolute' && position !== 'fixed') || !(menu.width > 0)) return null;
+  return { top: Math.round(menu.bottom - row.top + 4), end: Math.max(0, Math.round(row.right - (menu.left + menu.right) / 2 - hostWidth / 2)) };
 }
 
 function checkIcon(): SVGSVGElement {
@@ -64,19 +70,28 @@ function place(host: HTMLElement, card: Element, info: CardInfo): boolean {
     if (!info.thumb) return false;
     if (host.parentElement !== info.thumb) info.thumb.append(host);
     host.style.removeProperty('margin-inline-end');
+    host.style.removeProperty('margin-top');
     return true;
   }
   const menu = card.querySelector(MENU);
-  if (menu) { // BT-1, BT-4: just before the menu's container, so the menu is never covered
+  if (menu) { // BT-1, BT-4, BT-5: next to the menu's container, so the menu is never covered
     let box: Element = menu;
     while (box.parentElement && box.parentElement !== card && !(info.titleEl && box.parentElement.contains(info.titleEl))) box = box.parentElement;
-    if (host.nextElementSibling !== box || host.parentElement !== box.parentElement) { box.before(host); measured.delete(host); }
+    const beside = host.parentElement === box.parentElement && (host.nextElementSibling === box || host.previousElementSibling === box);
+    if (!beside) { box.before(host); measured.delete(host); }
     if (!measured.has(host)) { // read once per placing: layout reads inside a pass would force a layout for every card
       const position = getComputedStyle(box).position;
-      const width = box.getBoundingClientRect().width;
-      const gap = menuGap(position, width);
-      if (gap) host.style.setProperty('margin-inline-end', `${gap}px`); else host.style.removeProperty('margin-inline-end');
-      if (gap || position === 'static' || position === 'relative') measured.add(host); // width 0: not laid out yet, ask again
+      const at = belowMenu(position, box.getBoundingClientRect(), host.parentElement!.getBoundingClientRect(), SIZE);
+      if (at) { // after the container, which is out of the flow: the title still wraps before the host
+        if (host.previousElementSibling !== box) box.after(host);
+        host.style.setProperty('margin-top', `${at.top}px`);
+        host.style.setProperty('margin-inline-end', `${at.end}px`);
+      } else {
+        if (host.nextElementSibling !== box) box.before(host);
+        host.style.removeProperty('margin-top');
+        host.style.removeProperty('margin-inline-end');
+      }
+      if (at || position === 'static' || position === 'relative') measured.add(host); // width 0: not laid out yet, ask again
     }
     return true;
   }
@@ -84,6 +99,7 @@ function place(host: HTMLElement, card: Element, info: CardInfo): boolean {
   if (!block) return false;
   if (host.previousElementSibling !== block) block.after(host);
   host.style.removeProperty('margin-inline-end');
+  host.style.removeProperty('margin-top');
   return true;
 }
 

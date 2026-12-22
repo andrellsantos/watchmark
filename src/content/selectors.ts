@@ -34,4 +34,5 @@ export const DARK_THEME = '[dark]';
 export const THUMB_IMG = 'yt-thumbnail-view-model img, a#thumbnail yt-image img'; // dim this (PG-4: the progress bar is outside it)
 export const THUMB_BOX = 'yt-thumbnail-view-model, a#thumbnail'; // the button goes over this on compact cards (BT-4)
 // Three-dot menu: lockup, Shorts, legacy. Never `button[aria-label]` (translated; the hover overlay adds buttons).
-export const MENU = 'yt-lockup-metadata-view-model > div:last-child button-view-model button, ytm-shorts-lockup-view-model > div:last-child > div:last-child button, #menu ytd-menu-renderer';
+// The lockup's menu container is `div:last-of-type`, not `:last-child`: our button sits after it (BT-5, D-25) and would hide it from `:last-child`.
+export const MENU = 'yt-lockup-metadata-view-model > div:last-of-type button-view-model button, ytm-shorts-lockup-view-model > div:last-child > div:last-child button, #menu ytd-menu-renderer';

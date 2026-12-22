@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ensureButton, menuGap, removeButton } from '../src/content/button';
+import { belowMenu, ensureButton, removeButton } from '../src/content/button';
 import { findCards, readCard } from '../src/content/cards';
 import { start, stop, teardown } from '../src/content/index';
 import { MENU } from '../src/content/selectors';
@@ -362,34 +362,73 @@ describe('the button on the page (BT-1, YT-2, TS-3, D-15)', () => {
   });
 });
 
-describe('the gap beside an absolutely placed menu (BT-4, fixed blind)', () => {
-  it('menuGap: the menu width plus 4 px when the container is absolute or fixed, else 0', () => {
-    expect(menuGap('absolute', 40)).toBe(44);
-    expect(menuGap('fixed', 40.2)).toBe(45);
-    expect(menuGap('static', 40)).toBe(0);
-    expect(menuGap('relative', 40)).toBe(0);
-    expect(menuGap('absolute', 0)).toBe(0); // not laid out yet
+describe('the button below an absolutely placed menu (BT-5, fixed blind)', () => {
+  const menuBox = { top: 10, bottom: 50, left: 300, right: 340, width: 40 };
+  const row = { top: 8, right: 352 };
+
+  it('belowMenu: top is the menu bottom minus the row top, plus 4; end centers the host under the menu', () => {
+    expect(belowMenu('absolute', menuBox, row, 44)).toEqual({ top: 46, end: 10 }); // menu center 320, host center 330 - 22 = 352 - 22 - 320
+    expect(belowMenu('fixed', menuBox, row, 44)).toEqual({ top: 46, end: 10 });
   });
 
-  const stub = (position: string, width: number) => {
+  it('belowMenu: null for an in-flow container or a width of 0 (not laid out yet)', () => {
+    expect(belowMenu('static', menuBox, row, 44)).toBeNull();
+    expect(belowMenu('relative', menuBox, row, 44)).toBeNull();
+    expect(belowMenu('absolute', { ...menuBox, width: 0 }, row, 44)).toBeNull();
+  });
+
+  it('belowMenu: end is never below 0', () => {
+    expect(belowMenu('absolute', { ...menuBox, left: 330, right: 370, width: 40 }, row, 44)!.end).toBe(0);
+  });
+
+  const stub = (position: string, rect = menuBox) => {
     const box = document.querySelector(MENU)!.closest('.ytLockupMetadataViewModelMenuButton')!;
     const real = window.getComputedStyle.bind(window);
     vi.spyOn(window, 'getComputedStyle').mockImplementation(((el: Element, p?: string) => (el === box ? { position } : real(el, p))) as typeof window.getComputedStyle);
-    vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({ width } as DOMRect);
+    const boxRect = vi.spyOn(box, 'getBoundingClientRect').mockReturnValue(rect as DOMRect);
+    vi.spyOn(box.parentElement!, 'getBoundingClientRect').mockReturnValue(row as DOMRect);
+    return { box, boxRect };
   };
 
-  it('an absolute menu container: the host leaves its width plus 4 px at the inline end', () => {
+  it('an absolute menu container: the host comes right after it, 4 px below it and centered under it', () => {
     const [c] = load();
-    stub('absolute', 40);
+    const { box } = stub('absolute');
     ensureButton(c.el, c.info, false, () => {});
-    expect(hosts()[0].style.getPropertyValue('margin-inline-end')).toBe('44px');
+    expect(hosts()[0].previousElementSibling).toBe(box);
+    expect(hosts()[0].style.getPropertyValue('margin-top')).toBe('46px');
+    expect(hosts()[0].style.getPropertyValue('margin-inline-end')).toBe('10px');
   });
 
-  it('an in-flow menu container: no margin is set', () => {
+  it('an in-flow menu container: the host stays before it, with no margins', () => {
     const [c] = load();
-    stub('static', 40);
+    const { box } = stub('static');
     ensureButton(c.el, c.info, false, () => {});
+    expect(hosts()[0].nextElementSibling).toBe(box);
+    expect(hosts()[0].style.getPropertyValue('margin-top')).toBe('');
     expect(hosts()[0].style.getPropertyValue('margin-inline-end')).toBe('');
+  });
+
+  it('a second pass leaves the host where it is and measures nothing again', () => {
+    const [c] = load();
+    const { box, boxRect } = stub('absolute');
+    ensureButton(c.el, c.info, false, () => {});
+    const host = hosts()[0];
+    const before = boxRect.mock.calls.length;
+    ensureButton(c.el, c.info, true, () => {});
+    expect(hosts()[0]).toBe(host);
+    expect(host.previousElementSibling).toBe(box);
+    expect(boxRect.mock.calls.length).toBe(before);
+  });
+
+  it('a width of 0 asks again on the next pass', () => {
+    const [c] = load();
+    const { box, boxRect } = stub('absolute', { ...menuBox, width: 0 });
+    ensureButton(c.el, c.info, false, () => {});
+    expect(hosts()[0].style.getPropertyValue('margin-top')).toBe('');
+    boxRect.mockReturnValue(menuBox as DOMRect);
+    ensureButton(c.el, c.info, false, () => {});
+    expect(hosts()[0].previousElementSibling).toBe(box);
+    expect(hosts()[0].style.getPropertyValue('margin-top')).toBe('46px');
   });
 });
 
