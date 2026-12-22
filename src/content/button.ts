@@ -29,10 +29,12 @@ type Box = { top: number; bottom: number; left: number; right: number; width: nu
 
 /** BT-5: YouTube may lay the menu's container out of the flow (absolute at the top right). The host then goes 4 px below it, centered under it:
  *  margin-top and margin-inline-end for a host that ends the row. Null when the container is in the flow or not laid out yet (width 0).
- *  shortcut: physical left/right, so right-to-left pages center wrong; upgrade when a right-to-left language is supported. */
-export function belowMenu(position: string, menu: Box, row: { top: number; right: number }, hostWidth: number): { top: number; end: number } | null {
+ *  `rtl` mirrors the side: the row's inline end is then its left edge. */
+export function belowMenu(position: string, menu: Box, row: { top: number; left: number; right: number; rtl: boolean }, hostWidth: number): { top: number; end: number } | null {
   if ((position !== 'absolute' && position !== 'fixed') || !(menu.width > 0)) return null;
-  return { top: Math.round(menu.bottom - row.top + 4), end: Math.max(0, Math.round(row.right - (menu.left + menu.right) / 2 - hostWidth / 2)) };
+  const center = (menu.left + menu.right) / 2;
+  const end = (row.rtl ? center - row.left : row.right - center) - hostWidth / 2;
+  return { top: Math.round(menu.bottom - row.top + 4), end: Math.max(0, Math.round(end)) };
 }
 
 function checkIcon(): SVGSVGElement {
@@ -81,7 +83,9 @@ function place(host: HTMLElement, card: Element, info: CardInfo): boolean {
     if (!beside) { box.before(host); measured.delete(host); }
     if (!measured.has(host)) { // read once per placing: layout reads inside a pass would force a layout for every card
       const position = getComputedStyle(box).position;
-      const at = belowMenu(position, box.getBoundingClientRect(), host.parentElement!.getBoundingClientRect(), SIZE);
+      const row = host.parentElement!;
+      const r = row.getBoundingClientRect();
+      const at = belowMenu(position, box.getBoundingClientRect(), { top: r.top, left: r.left, right: r.right, rtl: getComputedStyle(row).direction === 'rtl' }, SIZE);
       if (at) { // after the container, which is out of the flow: the title still wraps before the host
         if (host.previousElementSibling !== box) box.after(host);
         host.style.setProperty('margin-top', `${at.top}px`);

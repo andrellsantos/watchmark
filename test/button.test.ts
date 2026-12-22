@@ -364,11 +364,18 @@ describe('the button on the page (BT-1, YT-2, TS-3, D-15)', () => {
 
 describe('the button below an absolutely placed menu (BT-5, fixed blind)', () => {
   const menuBox = { top: 10, bottom: 50, left: 300, right: 340, width: 40 };
-  const row = { top: 8, right: 352 };
+  const row = { top: 8, left: 0, right: 352, rtl: false };
+  const rtlRow = { top: 8, left: 0, right: 352, rtl: true };
+  const mirrored = { ...menuBox, left: 352 - 340, right: 352 - 300 }; // the same geometry flipped
 
   it('belowMenu: top is the menu bottom minus the row top, plus 4; end centers the host under the menu', () => {
     expect(belowMenu('absolute', menuBox, row, 44)).toEqual({ top: 46, end: 10 }); // menu center 320, host center 330 - 22 = 352 - 22 - 320
     expect(belowMenu('fixed', menuBox, row, 44)).toEqual({ top: 46, end: 10 });
+  });
+
+  it('belowMenu: right to left, the same geometry mirrored gives the same end', () => {
+    expect(belowMenu('absolute', mirrored, rtlRow, 44)).toEqual({ top: 46, end: 10 });
+    expect(belowMenu('absolute', { ...menuBox, left: 0, right: 40 }, rtlRow, 44)!.end).toBe(0);
   });
 
   it('belowMenu: null for an in-flow container or a width of 0 (not laid out yet)', () => {
@@ -381,12 +388,12 @@ describe('the button below an absolutely placed menu (BT-5, fixed blind)', () =>
     expect(belowMenu('absolute', { ...menuBox, left: 330, right: 370, width: 40 }, row, 44)!.end).toBe(0);
   });
 
-  const stub = (position: string, rect = menuBox) => {
+  const stub = (position: string, rect = menuBox, direction = 'ltr') => {
     const box = document.querySelector(MENU)!.closest('.ytLockupMetadataViewModelMenuButton')!;
     const real = window.getComputedStyle.bind(window);
-    vi.spyOn(window, 'getComputedStyle').mockImplementation(((el: Element, p?: string) => (el === box ? { position } : real(el, p))) as typeof window.getComputedStyle);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(((el: Element, p?: string) => (el === box ? { position } : el === box.parentElement ? { direction } : real(el, p))) as typeof window.getComputedStyle);
     const boxRect = vi.spyOn(box, 'getBoundingClientRect').mockReturnValue(rect as DOMRect);
-    vi.spyOn(box.parentElement!, 'getBoundingClientRect').mockReturnValue(row as DOMRect);
+    vi.spyOn(box.parentElement!, 'getBoundingClientRect').mockReturnValue(row as unknown as DOMRect);
     return { box, boxRect };
   };
 
@@ -396,6 +403,13 @@ describe('the button below an absolutely placed menu (BT-5, fixed blind)', () =>
     ensureButton(c.el, c.info, false, () => {});
     expect(hosts()[0].previousElementSibling).toBe(box);
     expect(hosts()[0].style.getPropertyValue('margin-top')).toBe('46px');
+    expect(hosts()[0].style.getPropertyValue('margin-inline-end')).toBe('10px');
+  });
+
+  it('a right-to-left row: the margin counts from the left edge, so it stays small', () => {
+    const [c] = load();
+    stub('absolute', mirrored as typeof menuBox, 'rtl');
+    ensureButton(c.el, c.info, false, () => {});
     expect(hosts()[0].style.getPropertyValue('margin-inline-end')).toBe('10px');
   });
 
