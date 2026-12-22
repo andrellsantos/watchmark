@@ -28,7 +28,9 @@ function checkIcon(): SVGSVGElement {
 export function renderBadge(host: HTMLElement, s: Settings, small: boolean): void {
   const [v, h] = EDGES[s.badgeCorner];
   // PG-3: the badge never takes a click or the hover preview. 12px from the corner (§8.2).
-  host.style.cssText = `position: absolute; z-index: 2; pointer-events: none; ${v}: 12px; ${h}: 12px;`;
+  // The two unused sides are auto, so a YouTube `inset: 0` rule on thumbnail children cannot stretch the badge.
+  const sides = { top: 'auto', right: 'auto', bottom: 'auto', left: 'auto', [v]: '12px', [h]: '12px' };
+  host.style.cssText = `position: absolute; z-index: 2; pointer-events: none; top: ${sides.top}; right: ${sides.right}; bottom: ${sides.bottom}; left: ${sides.left};`;
 
   const badge = document.createElement('span');
   badge.className = 'badge';

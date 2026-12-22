@@ -41,6 +41,7 @@ Planning, spike docs, the project scaffold and the first behavior: the worker re
 - `README.md`, with the technical overview and how to build, test and load the extension, and `CLAUDE.md`, with the project instructions for Claude Code.
 
 ### Fixed
+- Task 8 review: the two YouTube selectors that sat outside `selectors.ts` (`INACTIVE_PAGE` `[hidden]`, `DARK_THEME` `[dark]`, both unverified, YT-4); a stray badge or mark that arrives in a card with a moved subtree is removed before a cached card is accepted, so a "Seen" badge cannot stay on an unseen video (YT-2); an orphaned content script (SP-5) now removes its `yt-navigate-finish` listener and makes no chrome call, `onState` swallows a read that fails after an extension reload, and the badge host sets its unused sides to `auto`.
 - Task 13 review: the section name keeps a trailing `#` that has no space before it (`C#`) and drops only a closing sequence (`Seen #`, D-19, SF-4). A failed pick or create shows the name-free `Couldn't open that file.` instead of naming a file that may not exist (FA-7). The settings page draws and follows storage before IndexedDB answers, and **Allow access** waits for the handle (FA-5). `saveSettings` runs one save at a time, so two saves in the same context no longer lose a key.
 
 ### Changed

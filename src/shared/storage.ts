@@ -28,7 +28,7 @@ export function saveSettings(patch: Partial<Settings>): Promise<void> {
 /** PG-5, D-04: calls back with the fresh state whenever settings, cache or overrides change. Returns the unsubscribe. */
 export function onState(cb: (s: State) => void): () => void {
   const l = (changes: Record<string, unknown>, area: string) => {
-    if (area === 'local' && KEYS.some((k) => k in changes)) void loadState().then(cb);
+    if (area === 'local' && KEYS.some((k) => k in changes)) void loadState().then(cb).catch(() => {}); // an extension reload between the event and the read is not an error (SP-5)
   };
   chrome.storage.onChanged.addListener(l);
   return () => chrome.storage.onChanged.removeListener(l);

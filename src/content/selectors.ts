@@ -26,6 +26,11 @@ export const AD = 'ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, ytd-dis
 // Members-only (WH-2). Both depend on YouTube's generated class names (CLASS).
 export const MEMBERS = 'yt-badge-view-model badge-shape.ytBadgeShapeCommerce, ytd-badge-supported-renderer#badges badge-shape.ytBadgeShapeMembership';
 
+// UNVERIFIED: a card inside a [hidden] subtree belongs to an earlier page that YouTube keeps in the DOM (spike report §3.2). Left out of the count.
+export const INACTIVE_PAGE = '[hidden]';
+// UNVERIFIED (the captures are light only): the dark theme is an attribute on <html>.
+export const DARK_THEME = '[dark]';
+
 export const THUMB_IMG = 'yt-thumbnail-view-model img, a#thumbnail yt-image img'; // dim this (PG-4: the progress bar is outside it)
 export const THUMB_BOX = 'yt-thumbnail-view-model, a#thumbnail'; // the button goes over this on compact cards (BT-4)
 // Three-dot menu: lockup, Shorts, legacy. Never `button[aria-label]` (translated; the hover overlay adds buttons).

@@ -158,8 +158,10 @@ describe('renderBadge (SA-3 to SA-5, §8.2)', () => {
     renderBadge(h, { ...DEFAULTS, badgeText: 'B' }, false);
     expect(h.shadowRoot!.querySelectorAll('.label').length).toBe(1);
     expect(h.shadowRoot!.querySelector('.label')!.textContent).toBe('B');
-    expect(h.style.bottom).toBe(''); // the corner of the first call is gone
+    expect(h.style.bottom).toBe('auto'); // the corner of the first call is gone
+    expect(h.style.right).toBe('auto');
     expect(h.style.top).toBe('12px');
+    expect(h.style.left).toBe('12px');
   });
 });
 
@@ -217,6 +219,27 @@ describe('the marker (YT-2)', () => {
     expect(badge).not.toBeNull();
     m.evaluate(card, ctx);
     expect(card.querySelector('watchmark-badge')).toBe(badge);
+  });
+
+  it('a stray badge or mark that came in with a moved subtree is removed from an unseen card', () => {
+    const m = createMarker(document);
+    const ctx = ctxFor(LIST_A);
+    const card = one(A, 'A');
+    expect(m.evaluate(card, ctxFor('', { version: 1 }))).toEqual({ id: A, seen: false });
+    const stray = document.createElement('watchmark-badge');
+    card.querySelector('yt-thumbnail-view-model')!.append(stray);
+    expect(m.evaluate(card, ctxFor('', { version: 1 }))).toEqual({ id: A, seen: false }); // same key: the cache must not hide it
+    expect(card.querySelector('watchmark-badge')).toBeNull();
+    const inner = document.createElement('div');
+    inner.setAttribute('data-wm', 'seen');
+    card.append(inner);
+    m.evaluate(card, ctxFor('', { version: 1 }));
+    expect(card.querySelector('[data-wm]')).toBeNull();
+    // and a seen card with two badges gets one
+    m.evaluate(card, ctx);
+    card.querySelector('yt-thumbnail-view-model')!.append(document.createElement('watchmark-badge'));
+    m.evaluate(card, ctx);
+    expect(card.querySelectorAll('watchmark-badge').length).toBe(1);
   });
 
   it('a mark that YouTube wiped (the thumbnail was re-rendered) is put back', () => {
@@ -517,8 +540,7 @@ describe('the page (YT-1 to YT-3, YT-6, AC-9, AC-10, PG-5, PG-6, SP-5)', () => {
     expect(html.getAttributeNames()).toEqual(initialAttrs);
     expect(err).not.toHaveBeenCalled();
     expect(fake.runtime.sendMessage.mock.calls.length).toBe(sends); // no further chrome calls
-    // a storage event and a navigation after that are ignored too
-    emitState();
+    // a navigation after that is ignored too (a storage event cannot arrive: a dead runtime fires none)
     document.dispatchEvent(new Event('yt-navigate-finish'));
     await wait();
     expect(fake.storage.local.get.mock.calls.length).toBe(gets);
@@ -531,12 +553,14 @@ describe('the page (YT-1 to YT-3, YT-6, AC-9, AC-10, PG-5, PG-6, SP-5)', () => {
     const gets = fake.storage.local.get.mock.calls.length;
     const sends = fake.runtime.sendMessage.mock.calls.length;
     fake.runtime.id = undefined;
+    const off = vi.spyOn(document, 'removeEventListener');
     document.dispatchEvent(new Event('yt-navigate-finish'));
     await wait();
     expect(noMarks()).toBe(true);
     expect(fake.storage.local.get.mock.calls.length).toBe(gets);
     expect(fake.runtime.sendMessage.mock.calls.length).toBe(sends);
-    expect(listeners.length).toBe(0); // it let go of storage.onChanged
+    expect(off).toHaveBeenCalledWith('yt-navigate-finish', expect.any(Function)); // the same local cleanup as stop()
+    expect(listeners.length).toBe(1); // storage.onChanged is left alone: no chrome call, and a dead runtime fires no events
   });
 
   it('a new script over leftovers of an old one (extension reloaded) clears them first', async () => {

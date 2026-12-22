@@ -1,6 +1,6 @@
 // The one stylesheet injected into the YouTube page (D-09). Every rule starts with the mode on <html> and uses attribute selectors
 // only, so it holds nothing for a page that is not marked. The badge itself is styled inside its shadow root (SP-3).
-import { THUMB_BOX, THUMB_IMG, TITLE } from './selectors';
+import { DARK_THEME, THUMB_BOX, THUMB_IMG, TITLE } from './selectors';
 
 // D-14: the page loads the bundled fonts through web_accessible_resources.
 const font = (family: string, weight: string, file: string) =>
@@ -8,7 +8,7 @@ const font = (family: string, weight: string, file: string) =>
 
 const SEEN = '[data-wm="seen"]';
 const DIM = 'html[data-wm-mode="dim"]';
-const DARK = 'html[data-wm-mode="dim"][dark]'; // [Proposed] §11. UNVERIFIED: the captures are light only.
+const DARK = `html[data-wm-mode="dim"]${DARK_THEME}`; // [Proposed] §11
 
 export function pageCss(): string {
   return [

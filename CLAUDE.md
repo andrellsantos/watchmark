@@ -51,7 +51,7 @@ Planned; update each line as its file is built.
   - `styles.ts`: `pageCss`, the one page stylesheet (attribute selectors gated by `data-wm-mode`, the bundled fonts). Built.
   - `badge.ts`: `renderBadge`, the Seen badge in a shadow root (also the Appearance preview). Built.
   - `button.ts`, `toast.ts`: Shadow DOM UI.
-  - `index.ts`: `start` (the observers, one pass per frame, a full pass on `yt-navigate-finish`, `hello` and `count`), `teardown` (page restored, still listening) and `stop` (the orphan check, SP-5). Built; it starts itself when it loads in the extension.
+  - `index.ts`: `start` (the observers, one pass per frame, a full pass on `yt-navigate-finish`, `hello` and `count`), `teardown` (page restored, still listening) and `stop`. The orphan check (SP-5) is local only: with `chrome.runtime.id` gone it disconnects the observers, removes the `yt-navigate-finish` listener and restores the page, with no chrome call (it does not remove the storage listener: a dead runtime fires no events). Built; it starts itself when it loads in the extension.
 - `src/background/`: the service worker.
   - `index.ts`: `onInstalled` (default settings), the `hello`, `count`, `reread`, `mark` and `undo` messages and the `reread` alarm (it clears itself when no YouTube tab is open, SF-5). Marks, undos and every reread (hello, message, alarm) run through one `serial()` queue, so a reread cannot put old text over a mark (WR-6, D-08). Built.
   - `offscreen.ts`: `ensureOffscreen`, behind one shared promise (FA-3). Built.

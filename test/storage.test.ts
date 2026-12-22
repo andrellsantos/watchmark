@@ -64,6 +64,18 @@ describe('saveSettings and onState', () => {
     await second;
     expect(store.settings).toEqual({ ...DEFAULTS, mode: 'hide', dimStrength: 40, badgeText: 'Done', rule: 'any' });
   });
+  it('onState: a failed read (the extension reloaded) is swallowed, not an unhandled rejection (SP-5)', async () => {
+    const cb = vi.fn();
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    onState(cb);
+    (chrome.storage.local as any).get = async () => { throw new Error('Extension context invalidated.'); };
+    changed[0]({ settings: {} }, 'local');
+    await new Promise((r) => setTimeout(r, 20));
+    process.off('unhandledRejection', unhandled);
+    expect(cb).not.toHaveBeenCalled();
+    expect(unhandled).not.toHaveBeenCalled();
+  });
   it('onState calls back with the new state on a local change, and stops after unsubscribe', async () => {
     const cb = vi.fn();
     const off = onState(cb);

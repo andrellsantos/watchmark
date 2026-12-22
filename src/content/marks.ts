@@ -22,15 +22,19 @@ export function createMarker(doc: Document): Marker {
 
   const clear = (card: Element) => {
     card.removeAttribute('data-wm');
+    card.querySelectorAll('[data-wm]').forEach((e) => e.removeAttribute('data-wm')); // a moved subtree may carry marks (YT-2)
     card.querySelectorAll(BADGE).forEach((b) => b.remove());
     cache.delete(card);
   };
 
   // The mark on the page is what it was decided to be: YouTube may have re-rendered the thumbnail and dropped our badge.
-  const intact = (card: Element, info: CardInfo, seen: boolean, settings: Settings) =>
-    !seen
-      ? !card.hasAttribute('data-wm')
-      : card.getAttribute('data-wm') === 'seen' && (settings.mode === 'hide' || [...(info.thumb?.children ?? [])].some((c) => c.localName === BADGE) || !info.thumb);
+  // A stray badge or mark anywhere inside the card (a moved subtree) is not intact: a "Seen" badge on an unseen video is the worst case.
+  const intact = (card: Element, info: CardInfo, seen: boolean, settings: Settings) => {
+    const badges = card.querySelectorAll(BADGE).length;
+    if (!seen) return !card.hasAttribute('data-wm') && !card.querySelector('[data-wm]') && badges === 0;
+    const wantBadge = settings.mode !== 'hide' && !!info.thumb;
+    return card.getAttribute('data-wm') === 'seen' && badges === (wantBadge ? 1 : 0) && (!wantBadge || [...info.thumb!.children].some((c) => c.localName === BADGE));
+  };
 
   const run = (card: Element, ctx: PageCtx): CardResult | null => {
     const info = readCard(card);

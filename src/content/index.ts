@@ -6,7 +6,7 @@ import type { Msg } from '../shared/messages';
 import { listText, loadState, onState, type State } from '../shared/storage';
 import { cardOf, findCards } from './cards';
 import { createMarker, type CardResult, type PageCtx } from './marks';
-import { TITLE } from './selectors';
+import { INACTIVE_PAGE, TITLE } from './selectors';
 import { pageCss } from './styles';
 
 interface Session { teardown(): void; stop(): void }
@@ -58,8 +58,8 @@ export async function start(): Promise<void> {
   function live(): boolean {
     if (dead) return false;
     if (!chrome.runtime?.id) {
-      dead = true;
-      try { unsubscribe(); } catch { /* nothing to undo */ }
+      dead = true; // the same local cleanup as stop(), with no chrome call: a dead runtime fires no events, so the storage listener is not removed
+      document.removeEventListener('yt-navigate-finish', onNavigate);
       restore();
       return false;
     }
@@ -111,7 +111,7 @@ export async function start(): Promise<void> {
     const all = new Set<string>();
     for (const [card, r] of results) {
       if (!card.isConnected) { results.delete(card); continue; }
-      if (!r || card.closest('[hidden]')) continue;
+      if (!r || card.closest(INACTIVE_PAGE)) continue;
       all.add(r.id);
       if (r.seen) seen.add(r.id);
     }
