@@ -54,8 +54,11 @@ export async function handleMark(req: { video: { id: string; title: string }; se
   const { id } = req.video;
   if (settings.source === 'url' || !settings.writeOnMark) { // WR-8
     await deps.saveOverrides({ ...overrides, [id]: req.seen });
-    await dropPending(st, id, deps);
-    return { ok: true, message: req.seen ? 'toastLocalMarked' : 'toastLocalUnmarked', subs: [], undo: { where: 'local', id, before: id in overrides ? overrides[id] : null } };
+    const dropped = await dropPending(st, id, deps);
+    return {
+      ok: true, message: req.seen ? 'toastLocalMarked' : 'toastLocalUnmarked', subs: [],
+      undo: { where: 'local', id, before: id in overrides ? overrides[id] : null, ...(dropped && { pending: { id, before: dropped } }) },
+    };
   }
   const where = settings.source === 'text' ? 'text' : 'file'; // WR-9
   // TS-3, D-15: no check of the stored cache.state here. editFile answers with the live state, so a stale `locked` cannot block marks.
@@ -63,17 +66,31 @@ export async function handleMark(req: { video: { id: string; title: string }; se
   const r = await apply(where, action, st, deps, 'errGeneric', (name, patches) =>
     ({ ok: true, message: req.seen ? 'toastAdded' : 'toastRemoved', subs: [name], undo: { where, patches } }),
     where === 'file' ? () => keep(req, st, deps) : undefined);
-  if (r.ok && r.undo.where !== 'pending') await dropPending(st, id, deps);
-  if (!r.ok || !(id in overrides) || r.undo.where === 'pending') return r;
-  // D-17: the file or text now decides this video, so a stale override must not hide it. Undo puts the override back.
-  const { [id]: removed, ...rest } = overrides;
-  await deps.saveOverrides(rest);
-  return { ...r, undo: { ...r.undo as FileToken, override: { id, before: removed } } };
+  if (!r.ok || r.undo.where === 'pending') return r;
+  let undo = r.undo as FileToken;
+  const dropped = await dropPending(st, id, deps);
+  if (dropped) undo = { ...undo, pending: { id, before: dropped } };
+  if (id in overrides) {
+    // D-17: the file or text now decides this video, so a stale override must not hide it. Undo puts the override back.
+    const { [id]: removed, ...rest } = overrides;
+    await deps.saveOverrides(rest);
+    undo = { ...undo, override: { id, before: removed } };
+  }
+  return { ...r, undo };
 }
 
-/** WR-10: a mark that decides this id (file, text or local) makes an older pending value for it stale, so a flush must not write it. */
-async function dropPending(st: State, id: string, deps: MarkDeps): Promise<void> {
-  if (st.pending.some((p) => p.id === id)) await deps.savePending(withEntry(st.pending, id, null));
+/** WR-10: a mark that decides this id (file, text or local) makes an older pending value for it stale, so a flush must not write it. Returns the entry it removed, for Undo. */
+async function dropPending(st: State, id: string, deps: MarkDeps): Promise<PendingMark | undefined> {
+  const entry = st.pending.find((p) => p.id === id);
+  if (entry) await deps.savePending(withEntry(st.pending, id, null));
+  return entry;
+}
+
+/** Undo: puts the pending entry for `p.id` back to `p.before`. Returns what was there, for the redo token. */
+async function restorePending(st: State, p: { id: string; before: PendingMark | null }, deps: MarkDeps): Promise<{ id: string; before: PendingMark | null }> {
+  const now = st.pending.find((x) => x.id === p.id) ?? null;
+  if (now || p.before) await deps.savePending(withEntry(st.pending, p.id, p.before));
+  return { id: p.id, before: now };
 }
 
 /** WR-10, D-24: the file cannot take the mark now. It shows at once as an override and waits in `pending` for access. */
@@ -96,7 +113,8 @@ export async function handleUndo(token: UndoToken, deps: MarkDeps): Promise<Mark
   if (token.where === 'local') {
     const { [token.id]: now = null, ...rest } = st.overrides;
     await deps.saveOverrides(token.before === null ? rest : { ...rest, [token.id]: token.before });
-    return { ok: true, message: '', subs: [], undo: { where: 'local', id: token.id, before: now } };
+    const pending = token.pending && await restorePending(st, token.pending, deps);
+    return { ok: true, message: '', subs: [], undo: { where: 'local', id: token.id, before: now, ...(pending && { pending }) } };
   }
   if (token.where === 'pending') { // WR-10: back to the override and the pending entry from before. The redo token holds what is there now.
     const { [token.id]: now = null, ...rest } = st.overrides;
@@ -106,9 +124,14 @@ export async function handleUndo(token: UndoToken, deps: MarkDeps): Promise<Mark
   }
   const action: EditAction = { kind: 'patches', patches: invert(token.patches) };
   const r = await apply(token.where, action, st, deps, 'errUndo', (_name, patches) => ({ ok: true, message: '', subs: [], undo: { where: token.where, patches } }));
-  if (!r.ok || !token.override) return r;
-  const { id, before } = token.override;
-  const { [id]: now = null, ...rest } = st.overrides;
-  await deps.saveOverrides(before === null ? rest : { ...rest, [id]: before });
-  return { ...r, undo: { ...r.undo as FileToken, override: { id, before: now } } };
+  if (!r.ok) return r;
+  let undo = r.undo as FileToken;
+  if (token.override) {
+    const { id, before } = token.override;
+    const { [id]: now = null, ...rest } = st.overrides;
+    await deps.saveOverrides(before === null ? rest : { ...rest, [id]: before });
+    undo = { ...undo, override: { id, before: now } };
+  }
+  if (token.pending) undo = { ...undo, pending: await restorePending(st, token.pending, deps) };
+  return { ...r, undo };
 }

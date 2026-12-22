@@ -115,6 +115,23 @@ describe('WR-10: flushPending', () => {
     expect(w.cache.state).toBe('error');
   });
 
+  it('writing off: the entries stay, no edit is made and the cache is untouched; the first flush after writing is on writes them', async () => {
+    make({ settings: { writeOnMark: false }, pending: [entry(A)], overrides: { [A]: true } });
+    let edits = 0;
+    const real = deps.editFile;
+    deps.editFile = async (a) => { edits++; return real(a); };
+    await flushPending(deps);
+    expect(edits).toBe(0);
+    expect(w.pending).toEqual([entry(A)]);
+    expect(w.overrides).toEqual({ [A]: true });
+    expect(w.cache).toEqual({ text: '# Seen\n', name: 'seen.md', readAt: 1, state: 'expired' });
+    expect(w.saves).toEqual({});
+    w.settings = { ...w.settings, writeOnMark: true };
+    await flushPending(deps);
+    expect(w.file).toContain(link(A));
+    expect(w.pending).toEqual([]);
+  });
+
   it('does nothing for another source or with nothing pending', async () => {
     make({ settings: { source: 'url' }, pending: [entry(A)] });
     await flushPending(deps);

@@ -45,7 +45,7 @@ function render() {
   code.textContent = name;
   $('expiredBody').replaceChildren(before, code, after);
 
-  const waiting = pendingNote(settings.source, pending.length, name); // PO-10
+  const waiting = pendingNote(settings, pending.length, name); // PO-10
   for (const id of ['filePending', 'expiredPending']) { $(id).hidden = waiting === null; $(id).textContent = waiting ?? ''; }
 }
 

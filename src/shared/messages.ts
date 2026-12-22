@@ -2,8 +2,8 @@
 import type { Patch, PendingMark } from '../core/types';
 
 export type UndoToken =
-  | { where: 'file' | 'text'; patches: Patch[]; override?: { id: string; before: boolean | null } }  // patches: those applied, undo inverts them (WR-7). override: the stale override the mark removed (D-17); undo sets it back to `before`, null deletes it
-  | { where: 'local'; id: string; before: boolean | null }        // the override before the mark; null: there was none
+  | { where: 'file' | 'text'; patches: Patch[]; override?: { id: string; before: boolean | null }; pending?: { id: string; before: PendingMark | null } }  // pending: the entry the mark dropped (WR-10); undo puts it back; patches: those applied, undo inverts them (WR-7). override: the stale override the mark removed (D-17); undo sets it back to `before`, null deletes it
+  | { where: 'local'; id: string; before: boolean | null; pending?: { id: string; before: PendingMark | null } }        // the override before the mark; null: there was none
   | { where: 'pending'; id: string; before: boolean | null; pendingBefore: PendingMark | null }; // WR-10: a mark kept for later. The override and the pending entry before it; null: there was none
 
 /** `chrome.storage.session` key `counts`: what each tab's content script last reported (D-06). */

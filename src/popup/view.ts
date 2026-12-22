@@ -50,7 +50,9 @@ export function fileNote(state: FileState): 'errMissing' | 'errLocked' | null {
   return state === 'missing' ? 'errMissing' : state === 'locked' ? 'errLocked' : null;
 }
 
-/** PO-10: "3 marks waiting to be written to seen.md", only for a file source with something pending. */
-export function pendingNote(source: Settings['source'], n: number, name: string): string | null {
-  return source !== 'file' || n < 1 ? null : n === 1 ? t('popupPendingOne', name) : t('popupPendingMany', n, name);
+/** PO-10: "3 marks waiting to be written to seen.md". Only for a file source with writing on and something pending. No name yet: "your list". */
+export function pendingNote(s: Pick<Settings, 'source' | 'writeOnMark'>, n: number, name: string): string | null {
+  if (s.source !== 'file' || !s.writeOnMark || n < 1) return null;
+  if (n === 1) return name ? t('popupPendingOne', name) : t('popupPendingOneNoName');
+  return name ? t('popupPendingMany', n, name) : t('popupPendingManyNoName', n);
 }

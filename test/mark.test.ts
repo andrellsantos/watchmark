@@ -232,6 +232,41 @@ describe('TS-3, D-15, D-24: a file that cannot be written', () => {
     expect(w.pending).toEqual([]);
   });
 
+  it('Undo of a local mark that dropped a pending entry puts the entry back; the redo drops it again', async () => {
+    const e = { id: A, seen: true, title: 'A' };
+    make({ settings: { writeOnMark: false }, pending: [e, { id: B, seen: true, title: 'B' }], overrides: { [A]: true } });
+    const m = await handleMark({ video: vid(A), seen: false }, deps);
+    expect(m).toMatchObject({ undo: { where: 'local', id: A, before: true, pending: { id: A, before: e } } });
+    expect(w.pending.map((p) => p.id)).toEqual([B]);
+    const u = await handleUndo(undoOf(m), deps);
+    expect(w.overrides).toEqual({ [A]: true });
+    expect(w.pending).toEqual(expect.arrayContaining([e]));
+    expect(w.pending).toHaveLength(2);
+    await handleUndo(undoOf(u), deps); // redo
+    expect(w.overrides).toEqual({ [A]: false });
+    expect(w.pending.map((p) => p.id)).toEqual([B]);
+  });
+
+  it('Undo of a file mark that dropped a pending entry puts the entry back; the redo drops it again', async () => {
+    const e = { id: A, seen: false, title: 'old' };
+    make({ pending: [e], overrides: { [A]: false } });
+    const m = await handleMark({ video: vid(A), seen: true }, deps);
+    expect(m).toMatchObject({ ok: true, undo: { where: 'file', pending: { id: A, before: e }, override: { id: A, before: false } } });
+    expect(w.pending).toEqual([]);
+    const u = await handleUndo(undoOf(m), deps);
+    expect(w.pending).toEqual([e]);
+    expect(w.overrides).toEqual({ [A]: false });
+    expect(w.file).not.toContain(link(A));
+    await handleUndo(undoOf(u), deps); // redo
+    expect(w.pending).toEqual([]);
+    expect(w.file).toContain(link(A));
+  });
+
+  it('a mark that drops nothing puts no pending field on the token', async () => {
+    make({ settings: { writeOnMark: false } });
+    expect(undoOf(await handleMark({ video: vid(A), seen: true }, deps))).not.toHaveProperty('pending');
+  });
+
   it('writing off, a web source and pasted text never make pending marks', async () => {
     for (const settings of [{ writeOnMark: false }, { source: 'url' as const }, { source: 'text' as const, text: '# P\n' }]) {
       make({ settings });

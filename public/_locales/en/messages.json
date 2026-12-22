@@ -35,6 +35,8 @@
   "popupFileMeta": { "message": "$COUNT$, $AGO$", "placeholders": { "count": { "content": "$1" }, "ago": {"content": "$2"} } },
   "popupPendingOne": { "message": "1 mark waiting to be written to $FILE$", "placeholders": { "file": { "content": "$1" } } },
   "popupPendingMany": { "message": "$N$ marks waiting to be written to $FILE$", "placeholders": { "n": { "content": "$1" }, "file": { "content": "$2" } } },
+  "popupPendingOneNoName": { "message": "1 mark waiting to be written to your list" },
+  "popupPendingManyNoName": { "message": "$N$ marks waiting to be written to your list", "placeholders": { "n": { "content": "$1" } } },
   "firstUseTitle": { "message": "Which file holds your seen videos?" },
   "firstUseBody": { "message": "Choose an .md file with the link and title of each video. The extension marks every listed video on YouTube pages." },
   "chooseFile": { "message": "Choose MD file" },

@@ -63,14 +63,22 @@ describe('readAgo and the file row (PO-4)', () => {
 });
 
 describe('pendingNote (PO-10)', () => {
+  const file = { source: 'file', writeOnMark: true } as const;
   it('singular for 1, plural for more, nothing for 0', () => {
-    expect(pendingNote('file', 1, 'seen.md')).toBe('1 mark waiting to be written to seen.md');
-    expect(pendingNote('file', 3, 'seen.md')).toBe('3 marks waiting to be written to seen.md');
-    expect(pendingNote('file', 0, 'seen.md')).toBeNull();
+    expect(pendingNote(file, 1, 'seen.md')).toBe('1 mark waiting to be written to seen.md');
+    expect(pendingNote(file, 3, 'seen.md')).toBe('3 marks waiting to be written to seen.md');
+    expect(pendingNote(file, 0, 'seen.md')).toBeNull();
+  });
+  it('with no file name yet it says "your list"', () => {
+    expect(pendingNote(file, 1, '')).toBe('1 mark waiting to be written to your list');
+    expect(pendingNote(file, 4, '')).toBe('4 marks waiting to be written to your list');
   });
   it('only for a file source', () => {
-    expect(pendingNote('url', 2, 'a.md')).toBeNull();
-    expect(pendingNote('text', 2, '')).toBeNull();
+    expect(pendingNote({ source: 'url', writeOnMark: true }, 2, 'a.md')).toBeNull();
+    expect(pendingNote({ source: 'text', writeOnMark: true }, 2, '')).toBeNull();
+  });
+  it('not while writing is off: nothing is waiting to be written then', () => {
+    expect(pendingNote({ source: 'file', writeOnMark: false }, 2, 'seen.md')).toBeNull();
   });
 });
 

@@ -27,7 +27,7 @@ export async function tryEdit(deps: MarkDeps, action: EditAction): Promise<FileE
  */
 export async function flushPending(deps: MarkDeps): Promise<void> {
   const { settings, cache, overrides, pending } = await deps.load();
-  if (settings.source !== 'file' || !pending.length) return;
+  if (settings.source !== 'file' || !settings.writeOnMark || !pending.length) return; // writing off: they wait (WR-8, WR-10)
   let left = pending;
   let rest = overrides;
   let last: { text: string; name: string } | null = null;

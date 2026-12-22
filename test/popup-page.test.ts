@@ -184,6 +184,13 @@ describe('PO-10: the pending line', () => {
     expect($('expiredPending').parentElement!.hidden).toBe(false);
   });
 
+  it('says "your list" when the file has no name yet, and hides while writing is off', async () => {
+    await boot({ pending: one, cache: cache({ name: '', readAt: 0, state: 'none' }) });
+    expect($('filePending').textContent).toBe('1 mark waiting to be written to your list');
+    await boot({ pending: two, settings: { writeOnMark: false } });
+    expect($('filePending').hidden).toBe(true);
+  });
+
   it('is not shown with no pending key, or for pasted text', async () => {
     await boot();
     expect($('filePending').hidden).toBe(true);
