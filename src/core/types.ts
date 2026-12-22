@@ -55,8 +55,8 @@ export interface Ctx { rule: Rule; section: string }
 
 export type Patch =
   | { op: 'replace'; at: number; from: string; to: string }
-  | { op: 'delete'; at: number; line: string }
-  | { op: 'insert'; at: number; line: string };
+  | { op: 'delete'; at: number; line: string; eol?: string }   // eol: the line's own EOL, so undo restores it
+  | { op: 'insert'; at: number; line: string; eol?: string };
 export type EditAction =
   | { kind: 'mark' | 'unmark'; video: Video; ctx: Ctx }
   | { kind: 'patches'; patches: Patch[] };
