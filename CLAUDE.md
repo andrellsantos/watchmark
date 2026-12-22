@@ -46,11 +46,12 @@ Planned; update each line as its file is built.
   - `url.ts`: `toRawUrl` (SF-2): https only, GitHub `blob` links to raw. Built.
 - `src/content/`: the content script.
   - `selectors.ts` holds **every** YouTube selector (YT-4), with values from `docs/spike-report.md` §6. Built. `AD` is unverified and `MEMBERS` depends on class names (`requirements.md` §16).
-  - `cards.ts`: `findCards` (outermost card only, YT-5) and `readCard` (null for ads, collections and cards with no video link, DET-6, D-20). Built.
-  - `marks.ts`: data attributes and the badge on cards (D-09).
-  - `styles.ts`: the one page stylesheet.
-  - `badge.ts`, `button.ts`, `toast.ts`: Shadow DOM UI.
-  - `index.ts`: the observers, the batch pass, `teardown` and the orphan check (SP-5).
+  - `cards.ts`: `findCards` (outermost card only, YT-5), `cardOf` (the outermost card of a node) and `readCard` (null for ads, collections and cards with no video link, DET-6, D-20). Built.
+  - `marks.ts`: `createMarker` (`evaluate` clears a card's old mark before it decides again; the cache key is version, place, ID and title, YT-2) and `clearAll`; the `data-wm` attribute and the badge on cards (D-09). Built.
+  - `styles.ts`: `pageCss`, the one page stylesheet (attribute selectors gated by `data-wm-mode`, the bundled fonts). Built.
+  - `badge.ts`: `renderBadge`, the Seen badge in a shadow root (also the Appearance preview). Built.
+  - `button.ts`, `toast.ts`: Shadow DOM UI.
+  - `index.ts`: `start` (the observers, one pass per frame, a full pass on `yt-navigate-finish`, `hello` and `count`), `teardown` (page restored, still listening) and `stop` (the orphan check, SP-5). Built; it starts itself when it loads in the extension.
 - `src/background/`: the service worker.
   - `index.ts`: `onInstalled` (default settings), the `hello`, `count`, `reread`, `mark` and `undo` messages and the `reread` alarm (it clears itself when no YouTube tab is open, SF-5). Marks, undos and every reread (hello, message, alarm) run through one `serial()` queue, so a reread cannot put old text over a mark (WR-6, D-08). Built.
   - `offscreen.ts`: `ensureOffscreen`, behind one shared promise (FA-3). Built.

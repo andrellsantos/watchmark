@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync, readdirSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { findCards, readCard } from '../src/content/cards';
+import { cardOf, findCards, readCard } from '../src/content/cards';
 import { AD, CARDS } from '../src/content/selectors';
 
 const DIR = 'fixtures/youtube';
@@ -130,6 +130,20 @@ describe('synthetic markup (not captured from YouTube)', () => {
   it('title: the attribute first, then the trimmed text', () => {
     document.body.innerHTML = '<ytd-video-renderer><a href="/watch?v=abcdefghijk"></a><a id="video-title">\n  Plain text  \n</a></ytd-video-renderer>';
     expect(readCard(findCards(document.body)[0])!.title).toBe('Plain text');
+  });
+
+  it('an empty title attribute falls back to the text (an empty title never matches)', () => {
+    document.body.innerHTML = '<ytd-video-renderer><a href="/watch?v=abcdefghijk"></a><a id="video-title" title="">Fallback</a></ytd-video-renderer>';
+    expect(readCard(findCards(document.body)[0])!.title).toBe('Fallback');
+  });
+
+  it('cardOf: the outermost card of a node, the node itself included, null outside a card (YT-5)', () => {
+    document.body.innerHTML = `<ytd-rich-item-renderer id="outer"><div>${lockup}</div></ytd-rich-item-renderer><p id="p"></p>`;
+    const outer = document.getElementById('outer')!;
+    expect(cardOf(document.querySelector('h3')!)).toBe(outer); // the nearest card is the inner lockup; the outermost wins
+    expect(cardOf(document.querySelector('yt-lockup-view-model')!)).toBe(outer);
+    expect(cardOf(outer)).toBe(outer);
+    expect(cardOf(document.getElementById('p')!)).toBeNull();
   });
 
   it('CARDS leaves out the v1 Shorts tag, which always sits inside v2 (YT-5)', () => {

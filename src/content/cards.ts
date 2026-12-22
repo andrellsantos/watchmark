@@ -14,6 +14,13 @@ export function findCards(root: ParentNode): Element[] {
   return [...root.querySelectorAll(ALL)].filter((el) => !el.parentElement?.closest(ALL));
 }
 
+/** The outermost card that holds `node`, or `node` itself when it is one (YT-5). `closest` would stop at an inner lockup. */
+export function cardOf(node: Element): Element | null {
+  let card: Element | null = null;
+  for (let e: Element | null = node; e; e = e.parentElement) if (e.matches(ALL)) card = e;
+  return card;
+}
+
 // null: an ad, a collection (mix, playlist, Liked), or a card with no video link (DET-6).
 export function readCard(card: Element): CardInfo | null {
   if (card.matches(AD) || card.querySelector(AD) || card.querySelector(COLLECTION)) return null;
@@ -25,7 +32,7 @@ export function readCard(card: Element): CardInfo | null {
   const shorts = card.matches(SHORTS) || !!card.querySelector(SHORTS);
   return {
     id,
-    title: (titleEl?.getAttribute('title') ?? titleEl?.textContent ?? '').trim(),
+    title: (titleEl?.getAttribute('title') || titleEl?.textContent || '').trim(), // `||`: an empty title="" falls back to the text
     shorts,
     members: !!card.querySelector(MEMBERS),
     panel: card.matches(PANEL_ITEM),

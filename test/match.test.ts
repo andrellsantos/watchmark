@@ -34,6 +34,7 @@ describe('matching (DET-1 to DET-5, AC-2 to AC-4, SP-4)', () => {
   it('DET-2: an empty normalized title never matches', () => {
     const i = idx('- [x] [???](https://youtu.be/sample_0002)');
     expect(decide(i, { id: null, title: '!!!' }, both)).toEqual({ seen: false, by: null });
+    expect(decide(i, { id: null, title: '' }, both)).toEqual({ seen: false, by: null });
   });
   it('DET-3: with matchLink off, the title decides even for an ID in the file', () => {
     const i = idx('- [ ] [Same](https://youtu.be/sample_0001)\n- [x] [Same](https://youtu.be/sample_0002)');
