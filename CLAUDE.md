@@ -16,7 +16,7 @@ Watchmark is a Chrome (Manifest V3) extension that marks YouTube videos the user
 - No UI framework and no runtime npm dependencies (D-01). Dev dependencies: `typescript`, `vite`, `vitest`, `@types/chrome`, `@types/node`, `happy-dom` (D-10).
 - Chrome APIs: `storage` (local and session), `alarms`, `offscreen`, `action`, `i18n`, `permissions`. Also the File System Access API, with the file handle kept in IndexedDB (FA-2).
 - Tests: vitest. Core tests run in Node. Page tests opt in with `// @vitest-environment happy-dom` and use the saved samples in `fixtures/youtube/`.
-- Chrome 122 or newer. Node 18 or newer.
+- Chrome 122 or newer. Node 22 or newer.
 
 ## Commands
 

@@ -36,7 +36,7 @@ Watchmark reads that list and marks matching videos on YouTube. A marked video c
 ## Requirements
 
 - Google Chrome **122 or newer**. Other browsers are out of scope. Brave hides the File System Access API by default, so use pasted text or a web source there.
-- [Node.js](https://nodejs.org) 18 or newer, only to build.
+- [Node.js](https://nodejs.org) 22 or newer, only to build.
 
 ## Build and install
 
