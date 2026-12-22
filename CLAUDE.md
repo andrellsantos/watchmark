@@ -1,0 +1,112 @@
+# Watchmark: instructions for Claude
+
+Watchmark is a Chrome (Manifest V3) extension that marks YouTube videos the user has already seen. The list is a Markdown file the user owns. Videos are matched by link ID or exact title and shown dimmed, with a badge, or hidden.
+
+**Read `requirements.md` first.** It is the source of truth for behavior and for *why* decisions were made.
+- `design/initial-requirements.md` and `design/screens/` are the original inputs. Never edit them.
+- The current plan is `docs/superpowers/plans/2026-12-22-watchmark-v1.md`.
+- The sibling project `D:/Workspace/Projetos/marknow` uses the same stack and conventions. Look there for working examples: the PNG icon writer, fake file handles in tests, the manifest and fonts tests.
+
+## Stack
+
+- TypeScript and Vite, with two builds:
+  - `vite.config.ts` builds the service worker `src/background/index.ts` → `dist/background.js`, and the popup, options and offscreen HTML pages;
+  - `vite.content.config.ts` builds the content script `src/content/index.ts` → `dist/content.js`, as one IIFE (D-02).
+- `public/` (manifest, `_locales`, icons, fonts) is copied to `dist/`.
+- No UI framework and no runtime npm dependencies (D-01). Dev dependencies: `typescript`, `vite`, `vitest`, `@types/chrome`, `@types/node`, `happy-dom` (D-10).
+- Chrome APIs: `storage` (local and session), `alarms`, `offscreen`, `action`, `i18n`, `permissions`. Also the File System Access API, with the file handle kept in IndexedDB (FA-2).
+- Tests: vitest. Core tests run in Node. Page tests opt in with `// @vitest-environment happy-dom` and use the saved samples in `fixtures/youtube/`.
+- Chrome 122 or newer. Node 18 or newer.
+
+## Commands
+
+```bash
+npm install
+npm run build        # → dist/ (load unpacked in chrome://extensions)
+npm test             # vitest
+npx tsc --noEmit     # type check
+```
+
+Before saying work is done, run `npx tsc --noEmit`, `npm test` and `npm run build`, and report their real output. Chrome-only behavior, such as pickers, permission prompts, real YouTube pages and the look, cannot be unit-tested. Say plainly what was not checked in a real browser.
+
+## Code map
+
+Planned; update each line as its file is built.
+
+- `src/core/`: pure functions with no Chrome or DOM APIs, used by every context.
+  - `types.ts`: shared types.
+  - `ids.ts`: `videoIdFromUrl`, `findVideoLinks` (MD-4).
+  - `parse.ts`: `parseList`, `lineStatus` (MD-1 to MD-8, §2.2, §2.3).
+  - `match.ts`: `normalizeTitle`, `buildIndex`, `seenCount`, `decide`. `decide` is the one matching function, used by the page and the Detection test (DET-1 to DET-5).
+  - `settings.ts`: `DEFAULTS`, `withDefaults`, `setDetection` (§9.3, DET-3).
+  - `lines.ts` and `edit.ts`: byte-preserving line patches. `planMark`, `planUnmark`, `applyPatches`, `invert` and `editText`, which is the only entry point for writes (WR-1 to WR-9, D-07).
+  - `place.ts`: `placeFor` (§3.2, WH-1).
+  - `testvideo.ts`: SD-3.
+  - `url.ts`: `toRawUrl` (SF-2).
+- `src/content/`: the content script.
+  - `selectors.ts` holds **every** YouTube selector (YT-4), with values from `docs/spike-report.md`.
+  - `cards.ts`: `findCards` (outermost card only, YT-5) and `readCard`.
+  - `marks.ts`: data attributes and the badge on cards (D-09).
+  - `styles.ts`: the one page stylesheet.
+  - `badge.ts`, `button.ts`, `toast.ts`: Shadow DOM UI.
+  - `index.ts`: the observers, the batch pass, `teardown` and the orphan check (SP-5).
+- `src/background/`: the service worker.
+  - `index.ts`: message routing and alarms.
+  - `offscreen.ts`: `ensureOffscreen`, behind one shared promise.
+  - `source.ts`: `reread` for the file, URL and text sources.
+  - `queue.ts`: `serial`.
+  - `mark.ts`: `handleMark` and `handleUndo`, where a mark is written to.
+  - `badge.ts`: the toolbar badge and the per-tab counts in `storage.session`.
+- `src/offscreen/`: `file.ts` (`readFile`, `editFile`; it always calls `queryPermission` first and never prompts, FA-4) and the message listener.
+- `src/shared/`:
+  - `storage.ts`: `loadState`, `saveSettings`, `onState`, `listText`.
+  - `i18n.ts`: `t`, `localize`.
+  - `handle.ts`: the IndexedDB `watchmark`.
+  - `file-errors.ts`: `fileState`.
+  - `messages.ts`: message types.
+  - `theme.css`: the §8.1 tokens, fonts and focus ring.
+- `src/popup/`: `view.ts` (`popupView`, `countText`, `readAgo`) and the page.
+- `src/options/`: tabs (`#file`, `#appearance`, `#detection`) and `rows.ts` (`visibleRange`, the virtual list, SF-9).
+
+## How to add new requirements without breaking existing ones
+
+1. **Read `requirements.md` before changing anything.** Every existing ID (`MD-`, `DET-`, `YT-`, `WR-`, `AC-`, `NM-`, `D-` and so on) is a contract.
+2. **Never edit or delete an existing requirement or decision unless the user explicitly asks to change it.** To change behavior:
+   1. Strike the old text and add `Superseded by <ID> (<date>)`.
+   2. Add the new item.
+   3. Add a row to §0 Requirement history, with the date, the change, the IDs and the source.
+   4. Record why.
+
+   Never renumber an ID or reuse one.
+3. A new requirement gets the next free ID in its group, or a new prefix, with acceptance criteria. A new non-obvious choice gets a new row in §14 Decisions, with the *why*.
+4. If a new requirement conflicts with an existing one, stop and ask the user which one wins.
+5. **Every new or changed requirement ships with automated tests** for everything that can be tested without a real browser:
+   - Put decisions in small pure functions in `src/core/` or in the view helpers, and test them.
+   - Keep Chrome-specific code thin.
+   - Test I/O with fake file handles and a fake `chrome`.
+   - Record coverage in `requirements.md` §15 and unverified items in §16.
+   - Never claim a requirement is verified when only tests ran, not Chrome.
+6. Do not add dependencies, options or abstractions the requirement does not need. Respect §1 "Out of v1" unless the user lifts an item.
+
+## Keeping the docs current (every change)
+
+- `requirements.md`: in the same change, update §0 (history, when a requirement changed), §14 (decisions), §15 (status and coverage) and §16 (open items; remove an item once it is verified or confirmed).
+- `changelog.md`: add an entry under `[Unreleased]` for every change (Added / Changed / Fixed / Removed), citing requirement IDs. When releasing, move the entries under a new version heading with the date, and bump `version` in `public/manifest.json` and `package.json`.
+- `README.md`: update it when install steps, features, permissions or limitations change.
+- Update this file's code map when a file is added or changes its role.
+- Do all of this in the same commit as the code, not later.
+
+## Conventions and gotchas
+
+- **Name:** **Watchmark**, with only the W in upper case, in the UI, Chrome and the docs (NM-1). The brief and the screens say "WatchMark". Use lowercase `watchmark` for identifiers, package name, IndexedDB and custom element tags (`watchmark-badge`).
+- **Language:** the UI and the docs are in English. All UI text goes in `public/_locales/en/messages.json` (SP-6). Pure functions return message keys. Copy from the requirements is used verbatim.
+- **The content script must stay a classic script:** no `import` or `export` in `dist/content.js` (D-02). A test checks this.
+- **YouTube selectors live only in `src/content/selectors.ts`** (YT-4). When YouTube changes, fail quietly: no mark is better than a wrong one. A stale mark on a reused card is a serious bug (YT-2).
+- **Untrusted text:** titles from the file and from YouTube are inserted with `textContent` only, never `innerHTML` (SP-2). Never remove YouTube's elements; hide with `display: none` (PG-2).
+- **Never prompt for file permission in the background.** Call `queryPermission` before every read or write, and `requestPermission` only from a click (FA-4, FA-5). Pickers need a user gesture and run on the options page (FA-1).
+- **Writes:** always through `editText` and the service worker's serial queue. Read the file again right before writing, and change only the affected lines (WR-5, WR-6).
+- **Nothing loads from the network** except the web source (SP-1). Fonts are bundled in `public/fonts/` with their OFL licenses.
+- **Windows shell:**
+  - Run npm and npx from `D:/Workspace/Projetos/watchmark` with an uppercase `D:`. In marknow, a lowercase `d:` broke vitest.
+  - Large heredocs with quotes have failed before. Create files with the Write tool.
+- **Git:** the branch model is not decided yet (see `requirements.md` §16). v1 is built on the branch `feat/v1`, committing locally task by task as the plan says. Never push, merge or touch `main` without asking.

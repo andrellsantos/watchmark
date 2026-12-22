@@ -1,0 +1,531 @@
+# Watchmark: requirements
+
+This file is the source of truth for **what Watchmark must do and why**.
+- It started as a copy of the approved brief `design/initial-requirements.md`, written with Claude Design on 2026-12-22.
+- The brief stays unchanged as the original input. This file is the one that changes.
+- The approved design is in `design/screens/`.
+
+**How to read it**
+
+- "Must" is required for v1. "Should" is expected unless there is a good reason not to.
+- Items tagged **[Proposed]** were not explicitly decided by the product owner. They fill gaps in the design. Build them as written. Each one is listed in §16 until the owner confirms it.
+- If an image and the text disagree, the text wins. Section 11 lists the known differences.
+- Video titles and thumbnails in the images are sample content in Portuguese. Video IDs such as `sample_0006` are fake. Everything else in the UI is in English.
+
+**How to change it**
+
+- IDs are stable: `MD-4`, `DET-2`, `AC-5`, `NM-1`, `D-03` and so on. Never renumber or reuse an ID.
+- To change a behavior:
+  1. Strike the old text and add `Superseded by <ID> (<date>)`.
+  2. Add the new item with a new ID.
+  3. Add a row to §0.
+- Decisions made while planning or building get a `D-xx` row in §14.
+- See `CLAUDE.md` for the full process.
+
+**Status**
+
+- The status of each group of requirements is kept in §15.
+- The values are `Planned`, `Implemented – unverified` (code and tests, not yet tried in Chrome), `Implemented` and `Superseded`.
+- On 2026-12-22, every requirement is `Planned`.
+
+## 0. Requirement history
+
+Newest last. Each row names the IDs it touches and where the change came from.
+
+| Date | Change | IDs | Source |
+|---|---|---|---|
+| 2026-12-22 | Initial requirements, copied from the brief. The acceptance checks are numbered AC-1 to AC-16. | all | `design/initial-requirements.md` |
+| 2026-12-22 | The name changes from "WatchMark" to **Watchmark**, with only the W in upper case. This applies in Chrome, in the UI text (WR-8 toasts) and in the docs. | NM-1, WR-8, PG-4, §11 | User, planning session |
+| 2026-12-22 | Planning decisions D-01 to D-16 are recorded. | §14 | `docs/superpowers/plans/2026-12-22-watchmark-v1.md` |
+
+## 1. Scope
+
+- **NM-1** The extension is named **Watchmark**, with only the W in upper case, in Chrome, in every UI text and in the docs. Added 2026-12-22 by the user. The brief and the screens say "WatchMark".
+
+**In v1**
+
+- Mark seen videos on YouTube thumbnails, using a configurable `.md` file.
+- Recognize a video in two ways only: **link ID** and **video title**.
+- Three display modes: Dim, Badge only, Hide.
+- Mark or unmark a video from its card and write the change to the file.
+- Popup and a settings page with three tabs: MD file, Appearance, Detection.
+
+**Out of v1**
+
+- Recognizing videos by thumbnail image, image URL or image similarity.
+- Marking videos automatically because they were played, or reading YouTube watch history.
+- YouTube Data API, accounts, sync servers, analytics or any telemetry.
+- Mobile YouTube (`m.youtube.com`), YouTube Music, embedded players, other browsers.
+
+## 2. The MD file
+
+Each video is one line with its title and link. This is the main format:
+
+```markdown
+# Seen videos
+
+## Investing
+- [x] [Pare de escolher errado](https://www.youtube.com/watch?v=sample_0008)
+- [ ] [Uma ação pode cair 50% e continuar cara](https://www.youtube.com/watch?v=sample_0003)
+
+## Other
+- [x] [Resumo em um minuto](https://www.youtube.com/shorts/sample_0021)
+```
+
+### 2.1 Parsing
+
+- **MD-1** Read the file as UTF-8, one line at a time. Accept LF and CRLF, and an optional BOM.
+- **MD-2** Track the current section from ATX headings (`#` to `######`). A section runs until the next heading of any level. Ignore fenced code blocks. **[Proposed]**
+- **MD-3** Accept list markers `-`, `*` and `+`, any indentation, and `[x]` or `[X]` as checked.
+- **MD-4** Extract an 11-character ID (`[A-Za-z0-9_-]{11}`, not followed by another ID character) from these forms, with any extra parameters:
+  - `youtube.com/watch?v=ID`, with `v` anywhere in the query string
+  - `youtu.be/ID`
+  - `youtube.com/shorts/ID`, `/live/ID`, `/embed/ID`
+  - Hosts `youtube.com`, `www.youtube.com` and `m.youtube.com`, with `http` or `https`
+- **MD-5** The title is the Markdown link text. Without link text, use the rest of the line after removing the list marker, checkbox, URL and separators at the edges (`-`, `–`, `—`, `:`, `|`). Titles can contain escaped or balanced brackets.
+- **MD-6** A line without a valid video link never counts as seen. Show it as "No link" in the settings.
+- **MD-7** If the same ID appears more than once, count it once. It is seen if any of its lines counts as seen.
+- **MD-8** Parsing must never throw on malformed input. Skip what cannot be read.
+
+### 2.2 What counts as seen
+
+One rule is active at a time:
+
+| Setting value | Label | A line counts when |
+|---|---|---|
+| `checked` (default) | Only items checked with [x] | It is a checked list item |
+| `any` | Any video link in the file | It has a valid video link |
+| `section` | Only links in one section | It is under the heading named in "Section name" (case-insensitive, trimmed) |
+
+With `section`, checkboxes are ignored: a `[ ]` item in the section counts as seen. Image 10 shows this.
+
+### 2.3 Line status
+
+| Status | Meaning |
+|---|---|
+| Seen | Has a valid link and matches the active rule |
+| Not counted | Has a valid link but does not match the rule |
+| No link | Has text but no valid video link |
+
+Blank lines and headings are not listed.
+
+## 3. Recognizing videos
+
+- **DET-1 Link ID.** Read the ID from the card's own link (`href`) and compare it with the IDs in the file. This is exact and case-sensitive.
+- **DET-2 Video title.** Compare the card's title with the titles in the file. Normalize both sides: Unicode NFD, remove combining marks, lowercase, replace every run of characters that are not letters or numbers (`[^\p{L}\p{N}]+`) with one space, then trim. Titles must then be equal. No fuzzy or partial matching. An empty normalized title never matches.
+- **DET-3** Both options are on by default. Each has its own switch. At least one must stay on: turning off the last active one turns the other on.
+- **DET-4** With both on, check the link first. If the card's ID exists anywhere in the file, the link decides the result, even when that line is not counted as seen. Use the title only when the ID is not in the file. **[Proposed]** This keeps a pending `[ ]` video from being marked because another video has the same title.
+- **DET-5** Look up IDs and titles in a `Set` or `Map`. Do not scan the file for every card.
+- **DET-6** Playlists, mixes, channels, ads and cards without a video link are never marked.
+
+### 3.1 YouTube page behavior
+
+YouTube is a single-page app that reuses elements. A card can start showing a different video without being re-created.
+
+- **YT-1** Use one `MutationObserver` that covers `childList`, `subtree` and `attributes` with `attributeFilter: ['href']`. Batch work into one `requestAnimationFrame` or a short debounce. No polling loops.
+- **YT-2** When a card's ID or title changes, clear the old mark and evaluate it again. A stale mark on the wrong video is a serious bug. Title text can change after `href`, so observe title changes too, for example with `characterData` limited to card titles.
+- **YT-3** Run a full pass on `yt-navigate-finish`, but do not rely on it alone. It can fire before the thumbnails are updated.
+- **YT-4** Keep all YouTube selectors in one file. Support both generations of cards:
+  - Older: `ytd-rich-item-renderer`, `ytd-video-renderer`, `ytd-grid-video-renderer`, `ytd-compact-video-renderer`, `ytd-playlist-video-renderer`
+  - Newer: `yt-lockup-view-model`, and `ytm-shorts-lockup-view-model` for Shorts
+- **YT-5** A newer card can sit inside an older container. Resolve each video to one outer card so it is never marked or counted twice.
+- **YT-6** Ignore changes made by the extension itself, to avoid observer loops.
+- **YT-7** YouTube changes its markup often. **Check the selectors on the live site before building on them**, and fail quietly when nothing matches.
+
+### 3.2 Where to mark
+
+Every option is on by default except Shorts.
+
+| Option | Where |
+|---|---|
+| Home | `/` |
+| Subscriptions | `/feed/subscriptions` |
+| Channel page | `/@handle`, `/channel/…`, `/c/…`, `/user/…` and their tabs |
+| Members only | Cards with a members-only badge, on any page |
+| Search results | `/results` |
+| Recommended | Side and end-of-list suggestions on `/watch` |
+| Playlists | `/playlist` and the playlist panel on `/watch` |
+| Shorts | Shorts cards on any page |
+
+- **WH-1** Members only and Shorts take priority over the page: a members-only card on a channel page follows the "Members only" option. **[Proposed]**
+- **WH-2** Detect the members-only badge by structure or class, not by its text, because the text depends on the YouTube language. If no reliable signal exists, treat the card as a regular one and report it.
+
+## 4. Marking on the page
+
+![YouTube page with the popup open](design/screens/01-youtube-page-popup-open.png)
+
+*Image 1. Default state: Dim mode with the popup open.*
+
+### 4.1 Display modes
+
+| Mode | Thumbnail | Badge | Title |
+|---|---|---|---|
+| Dim (default) | Grayscale, with opacity `1 - strength` (default strength 62%, so 0.38) | Yes | Secondary text color |
+| Badge only | Unchanged | Yes | Unchanged |
+| Hide | The whole card is removed from the layout | No | No |
+
+![Badge only mode](design/screens/03-youtube-page-badge-only.png)
+
+*Image 3. Badge only.*
+
+![Hide mode](design/screens/04-youtube-page-hidden-mode.png)
+
+*Image 4. Hide. The next cards take the free places.*
+
+- **PG-1** Dim the image only. The badge keeps full opacity.
+- **PG-2** Hide with `display: none` on the outer card. Never delete YouTube's elements. Hidden videos still count in the popup.
+- **PG-3** The badge must not block clicks on the thumbnail or YouTube's hover preview (`pointer-events: none`).
+- **PG-4** YouTube's own red progress bar is unrelated to Watchmark. Leave it alone.
+- **PG-5** Changes in settings or in the popup apply to open YouTube tabs without a reload.
+- **PG-6** Turning the extension off removes every mark, button and hidden state.
+
+### 4.2 Mark button
+
+- **BT-1** Each recognized card gets a 44 × 44 px button with a check icon, to the right of the title.
+- **BT-2** It is a real `<button>` with `aria-pressed`. Its label is "Mark as seen" or "Remove from seen list".
+- **BT-3** Clicking it must not open the video or trigger YouTube's card click.
+- **BT-4** It must not cover YouTube's three-dot menu. Where there is no room, as in the sidebar or Shorts, use a 32 px button over the thumbnail on hover and keyboard focus. **[Proposed]**
+
+### 4.3 Toast
+
+![Toast after marking a video](design/screens/02-youtube-page-dimmed-with-toast.png)
+
+*Image 2. The fourth video was just marked.*
+
+- **TS-1** After a change, show "Added to {file}" or "Removed from {file}" with an **Undo** button, at the bottom left. Use `role="status"`.
+- **TS-2** Close it after 6 seconds, paused on hover and focus. A new action replaces it. **[Proposed]**
+- **TS-3** Update the card right away. If the write fails, restore the card and say why in the toast.
+
+## 5. Writing to the file
+
+- **WR-1** With "Write to the file when I mark a video" on, marking a new video adds one line: `- [x] [Title](https://www.youtube.com/watch?v=ID)`. Escape `\`, `[` and `]` in the title and remove line breaks.
+- **WR-2** Add the line at the end of the file. With the `section` rule, add it at the end of that section, creating the section if needed.
+- **WR-3** If the ID is already in the file as `[ ]`, change that item to `[x]` instead of adding a line. **[Proposed]**
+- **WR-4** Unmarking **[Proposed]**:
+  - With the `checked` rule, change `[x]` to `[ ]` on every line with that ID.
+  - With `any` or `section`, delete the line only when it is a list item containing nothing but that video. Otherwise leave the file alone and say "This line has other text. Edit it in the file."
+  - A video recognized only by title has a different or missing ID. Apply the change to the line whose title matched.
+- **WR-5** Read the file again right before every write, and change only the affected lines. Keep the other bytes as they were: line endings, BOM, indentation, spacing and final newline.
+- **WR-6** Queue writes so that quick clicks and several tabs cannot overwrite each other.
+- **WR-7** Undo reverses only its own change. It must not restore an old copy of the whole file.
+- **WR-8** With writing off, or with a web source, keep marks and unmarks in extension storage as local overrides on top of the file. The toast then says "Marked in Watchmark only" or "Unmarked in Watchmark only". **[Proposed]**
+- **WR-9** With pasted text, write to the stored text.
+
+## 6. Popup
+
+360 px wide. It has four states.
+
+| Connected | Turned off | First use | Access expired |
+|---|---|---|---|
+| ![Connected](design/screens/05-popup-connected.png) | ![Off](design/screens/06-popup-off.png) | ![First use](design/screens/07-popup-first-use.png) | ![Expired](design/screens/08-popup-access-expired.png) |
+
+- **PO-1 Connected.** Shows how many recognized videos on the current page are seen and the total: "4 of 9 videos on this page already seen". Updates while the popup is open.
+- **PO-2 Switch.** Turns marking on or off everywhere, not only on the current page.
+- **PO-3 Mode.** Dim, Badge only or Hide. Same setting as in Appearance.
+- **PO-4 File row.** File name, number of seen videos and time of the last read. The button reads the file again.
+- **PO-5 Turned off.** Gray header and "Marking is turned off". Do not show a count.
+- **PO-6 First use.** Shown when no source is set. "Choose MD file" opens the MD file tab. "Create a new file" opens the same tab, ready to create `seen-videos.md`.
+- **PO-7 Access expired.** Shown when Chrome no longer allows reading the file. Marks keep working from the last read. "Allow access" asks Chrome again. "Use another file" opens the MD file tab.
+- **PO-8 Not on YouTube.** The connected layout, with "Open YouTube to see your marks" in place of the count. **[Proposed]**
+- **PO-9 Toolbar badge.** The icon shows the number of seen videos in that tab. No badge when it is 0 or when marking is off.
+
+## 7. Settings page
+
+A full-page options tab with three sections. It needs a working URL for each, for example `options.html#file`, `#appearance` and `#detection`. Changes save immediately, with no Save button.
+
+### 7.1 MD file
+
+![MD file settings](design/screens/09-settings-file-local.png)
+
+*Image 9. Local file with the default rule.*
+
+![Web source and section rule](design/screens/10-settings-file-web-and-section-rule.png)
+
+*Image 10. Web source, with the section rule selected.*
+
+- **SF-1 On this computer.** Shows the file name and state. "Change file" opens the system file picker, for `.md`, `.markdown` and `.txt`.
+- **SF-2 On the web.** An HTTPS address of a raw `.md` file, read only. Ask for host permission for that one origin when the user confirms the address. Convert `github.com/…/blob/…` links to `raw.githubusercontent.com`. **[Proposed]**
+- **SF-3 Paste text.** The user edits the list directly. It is stored in the extension.
+- **SF-4 What counts as seen.** The three rules in section 2.2. "Section name" appears only with the third one.
+- **SF-5 Reread the file automatically.** Default on. Reads when a YouTube tab opens and every 5 minutes while at least one YouTube tab is open.
+- **SF-6 Write to the file when I mark a video.** Default on. Disabled for a web source.
+- **SF-7 Count.** Number of unique seen videos, updated as the content or rule changes.
+- **SF-8 File content.** Editable for pasted text. Read-only for a local file or web source. **[Proposed]** It prevents accidental edits to the user's file.
+- **SF-9 How the extension read each line.** Status, title and ID for each line. Must stay smooth with 5,000 lines, for example by rendering only the visible rows.
+- **SF-10** Switching sources keeps the settings of the others.
+
+### 7.2 Appearance
+
+![Appearance settings](design/screens/11-settings-appearance.png)
+
+*Image 11. Appearance with Dim selected.*
+
+![Appearance with Hide](design/screens/12-settings-appearance-hide.png)
+
+*Image 12. With Hide, the options that do not apply are not shown.*
+
+- **SA-1 Thumbnail effect.** Dim, Badge only, Hide.
+- **SA-2 Dim strength.** 20% to 90%, step 1, default 62%. Only with Dim.
+- **SA-3 Badge text.** Up to 18 characters, default "Seen". If empty, show only the check icon and keep "Seen" as its accessible name. **[Proposed]**
+- **SA-4 Badge color.** Lime `#C8F04A` (default), Orange `#FF9A3D`, Pink `#FF6FB5`, White `#FFFFFF`. The badge text is always `#15180E`.
+- **SA-5 Badge corner.** Top left (default), top right, bottom left, bottom right.
+- **SA-6 Preview.** Updates live. **Do not ship the thumbnails from the images.** They belong to a YouTube channel. Draw two neutral sample thumbnails instead.
+
+### 7.3 Detection
+
+![Detection, matched by link](design/screens/13-settings-detection-link-match.png)
+
+*Image 13. Test result recognized by link ID.*
+
+![Detection, matched by title](design/screens/14-settings-detection-title-match.png)
+
+*Image 14. Recognized by title, ignoring case.*
+
+![Detection, not on the list](design/screens/15-settings-detection-not-on-list.png)
+
+*Image 15. A video that is not on the list.*
+
+- **SD-1** Switches for Link ID and Video title, following DET-3.
+- **SD-2** The "Where to mark" checkboxes from section 3.2.
+- **SD-3 Test a video.** Accepts a link or a title, and uses the same matching code as the YouTube page. It updates as the user types.
+- **SD-4** The three sample buttons fill the field. Take the first two from the user's own list when it has entries. **[Proposed]**
+
+| Input | Title shown | Message |
+|---|---|---|
+| Seen, by link | Already seen | Recognized by the link ID. |
+| Seen, by title | Already seen | Recognized by the title. |
+| Valid ID, not seen | Not on the list | This ID is not marked as seen in {file}. |
+| Title, not seen | Not on the list | No seen video has this title in {file}. |
+| YouTube link without an ID, or other URL | Link without an ID | Check that the address is a YouTube video. |
+| Matching option is off | Option turned off | Turn on "Link ID" to test a link. / Turn on "Video title" to test a title. |
+| Empty | Nothing to test | Paste a link or type a video title. |
+
+### 7.4 Narrow windows
+
+![Settings in a narrow window](design/screens/16-settings-file-narrow.png)
+
+*Image 16. At 420 px wide, the columns stack and the navigation wraps.*
+
+## 8. Visual design
+
+### 8.1 Colors ("Night lime")
+
+| Token | Value | Use |
+|---|---|---|
+| `lime` | `#C8F04A` | Headers, primary buttons, selected items, badge |
+| `lime-soft` | `#DDF58F` | Highlighted code, active mark button |
+| `ink` | `#15180E` | Page and popup background, text on lime |
+| `surface` | `#2A2F1E` | Inputs, cards, segmented controls |
+| `line` | `#3A4029` | Dividers |
+| `border` | `#6E7657` | Input and secondary button borders |
+| `text` | `#F4F7EA` | Main text on dark |
+| `text-muted` | `#B2B8A2` | Secondary text on dark |
+| `switch-off` | `#5A6048` | Switch track when off |
+| `header-off` | `#C9CDBD` | Popup header when turned off |
+
+On the light YouTube page: dimmed title `#5C6150`, button border `#D8DACF`, inactive check `#85896F`.
+
+### 8.2 Type and sizes
+
+- **Fonts:** Schibsted Grotesk (400 to 800) for the UI and JetBrains Mono (400, 500) for file names, IDs and file content. Bundle the font files with their licenses. Do not load them from the network.
+- **Settings:** page title 40 px / 800, section title 20 px / 800, option label 16 px / 600, help text 14 px.
+- **Popup:** count 76 px / 800, state title 34 px / 800, body 15 px.
+- **Badge:** 16 px / 800, padding `7px 13px 7px 10px`, radius 9 px, 12 px from the corner. Scale it down on small thumbnails, such as the sidebar.
+- **Radii:** popup buttons 14 px, inputs 12 px, cards 16 px, large panels 24 px.
+- **Switch:** 52 × 30 px track, 22 px knob, 44 px touch area.
+- **Icon:** a lime rounded rectangle with an ink check, at 16, 32, 48 and 128 px.
+
+### 8.3 Accessibility
+
+- Everything works by keyboard, with a visible focus ring: 3 px, `#F4F7EA` on dark and `#15180E` on lime.
+- Text contrast is at least 4.5:1. Never use color as the only signal.
+- Use real buttons, inputs and labels. Switches use `role="switch"` and `aria-checked`.
+- Respect `prefers-reduced-motion`.
+
+## 9. Architecture
+
+Manifest V3, TypeScript, no UI framework required. Minimum Chrome version: 122.
+
+| Part | Responsibility |
+|---|---|
+| Content script | Finds cards, applies marks, shows buttons and toast |
+| Service worker | Messages, alarms, write queue, toolbar badge, state in storage |
+| Offscreen document | Reads and writes the local file |
+| Popup | Section 6 |
+| Options page | Section 7, file picker, permission requests |
+| Shared core | Parser, matching, line editing. Pure functions with no Chrome or DOM APIs |
+
+### 9.1 Local file access
+
+- **FA-1** Use the File System Access API. Pick with `showOpenFilePicker()` and create with `showSaveFilePicker()`, from the options page and after a click. A file picker opened from a popup can close the popup.
+- **FA-2** Store the `FileSystemFileHandle` in IndexedDB. It cannot be stored in `chrome.storage`.
+- **FA-3** The service worker cannot show pickers or permission prompts, and one published account also found the permission methods unusable there. Do file work in an offscreen document. Create it only once at a time, with a shared promise. No offscreen reason exists for file access, and `BLOBS` is the closest.
+- **FA-4** Call `queryPermission()` before every read or write. If it is not `granted`, set the "access expired" state and keep the last parsed list. Never prompt in the background.
+- **FA-5** Call `requestPermission({ mode })` only from a click. Use `readwrite` when writing is on and `read` when it is off. Try it in the popup. If the popup closes or the prompt does not appear, open the MD file tab with an "Allow access" button.
+- **FA-6** Since Chrome 122, the prompt can offer "Allow on every visit". Without that choice, access ends when the browser session does, or earlier. Treat expiry as normal, not as an error.
+- **FA-7** Handle a moved or deleted file (`NotFoundError`), a cancelled picker (`AbortError`) and a file locked by another app, each with a clear message.
+- **FA-8** If the API is missing, as in Brave by default, offer Paste text and On the web instead.
+
+**Test FA-1 to FA-6 in a small prototype before building the rest.** This is the riskiest part of the project, and Chrome's documentation does not cover extensions in detail. If file access does not work this way, stop and report it before choosing another approach.
+
+### 9.2 Permissions
+
+- `storage`, `alarms`, `offscreen`
+- Host: `https://www.youtube.com/*`
+- Optional host: `https://*/*`, requested for a single origin and only for a web source
+
+Do not request `tabs`, `history`, `downloads`, `<all_urls>` or anything else without a stated reason.
+
+### 9.3 Settings
+
+Keep settings, the parsed list and local overrides in `chrome.storage.local`. Add a schema version for future migrations.
+
+```ts
+interface Settings {
+  schemaVersion: 1;
+  enabled: boolean;                               // true
+  source: 'file' | 'url' | 'text';                // 'file'
+  url: string;                                    // ''
+  text: string;                                   // ''
+  rule: 'checked' | 'any' | 'section';            // 'checked'
+  section: string;                                // ''
+  autoReload: boolean;                            // true
+  writeOnMark: boolean;                           // true
+  mode: 'dim' | 'badge' | 'hide';                 // 'dim'
+  dimStrength: number;                            // 62
+  badgeText: string;                              // 'Seen'
+  badgeColor: string;                             // '#C8F04A'
+  badgeCorner: 'tl' | 'tr' | 'bl' | 'br';         // 'tl'
+  matchLink: boolean;                             // true
+  matchTitle: boolean;                            // true
+  places: {
+    home: boolean; subscriptions: boolean; channel: boolean; members: boolean;
+    search: boolean; recommended: boolean; playlists: boolean; // all true
+    shorts: boolean;                              // false
+  };
+}
+```
+
+### 9.4 Safety and performance
+
+- **SP-1** The list and the user's activity never leave the computer. The only network request the extension makes is the web source, when set.
+- **SP-2** Treat file content and YouTube titles as untrusted text. Insert them with `textContent`, never as HTML. No remote code.
+- **SP-3** Isolate injected UI from YouTube's styles, for example with Shadow DOM.
+- **SP-4** With 5,000 lines in the file, evaluating 100 new cards should take under 16 ms on a typical laptop.
+- **SP-5** When the extension is reloaded or updated, old content scripts must stop quietly, without console errors.
+- **SP-6** Put UI text in `_locales/en/messages.json`, so that Portuguese can be added later.
+
+## 10. Acceptance checks
+
+**Automated: core**
+
+- **AC-1** Every link form in MD-4 gives the right ID. IDs with 10 or 12 characters are rejected.
+- **AC-2** The file in images 9 and 10 gives 6 seen videos with `checked`, 7 with `any`, and 5 with `section` set to "Investing".
+- **AC-3** "PARE de escolher errado!" matches "Pare de escolher errado". "Pare de escolher" does not.
+- **AC-4** A card whose ID is in the file as `[ ]` is not marked, even if its title matches a seen video.
+- **AC-5** Marking, unmarking and undoing keep every other byte, in LF and CRLF files, with and without a BOM or final newline.
+- **AC-6** Titles with `[`, `]`, `\`, emoji and non-Latin letters survive being written and read again.
+- **AC-7** Turning off the last active detection option turns the other on.
+
+**Automated: page, with saved HTML samples**
+
+- **AC-8** Older and newer cards are found, and nested cards count once.
+- **AC-9** When a card's `href` and title change to another video, the old mark disappears and the new video is evaluated.
+- **AC-10** Turning marking off restores the page.
+
+**Manual, in Chrome**
+
+- **AC-11** Choose a file, restart Chrome, and check both permission choices. When access expires, marks remain and the popup shows image 8.
+- **AC-12** Mark ten videos quickly in two tabs. All ten are in the file, once each.
+- **AC-13** Edit the file in a text editor. The change appears after a reread, and later writes keep it.
+- **AC-14** Move between Home, a channel, a video and Search without reloading. No stale marks.
+- **AC-15** Check each place in section 3.2, including members-only cards.
+- **AC-16** Compare the popup and settings with the images.
+
+## 11. Known differences from the images
+
+- **All images** show the name "WatchMark". Use "Watchmark" (NM-1).
+- **Image 6** shows a large "0". Do not show a number when marking is off (PO-5).
+- **Images 9 and 10** show the file content as editable in every source. It is editable only for pasted text (SF-8).
+- **Image 10** shows the write switch on for a web source. It must be disabled there (SF-6). It also shows an empty address with content, because it is a mockup.
+- **Images 1 to 4** simplify the YouTube page. Match the marks, button, badge and toast, not YouTube's own layout. The real cards also have YouTube's three-dot menu.
+- **YouTube dark theme was not designed.** **[Proposed]** Use the same dimming, `#F4F7EA` for the inactive check, `#6E7657` for the button border and a transparent button background.
+
+## 12. Suggested order
+
+1. Prototype file access (section 9.1) and check the live YouTube selectors (section 3.1). Report the results.
+2. Core with tests: parser, matching, line editing.
+3. Content script with pasted text as the source: marks, modes, places.
+4. Local file reading, permission states and automatic reread.
+5. Mark button, writing, toast and undo.
+6. Popup, then settings.
+7. Web source, accessibility pass and all acceptance checks.
+
+Deliver the source, a build that loads through "Load unpacked", tests, and a README with setup steps. In the final summary, list the **[Proposed]** items, anything that differs from this spec, and any check that was not run.
+
+## 13. References
+
+- [Persistent permissions for the File System Access API](https://developer.chrome.com/blog/persistent-permissions-for-the-file-system-access-api) (Chrome)
+- [File System Access API](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access) (Chrome)
+- [File System Access API in a Chrome extension](https://dev.to/ashimanski/file-system-access-api-in-a-chrome-extension-8-things-that-broke-326m) (a developer's account; the source for the worker and offscreen notes in FA-3)
+- [Reused YouTube thumbnail elements](https://stackoverflow.com/questions/74302553) (Stack Overflow; background for YT-2 and YT-3)
+- [YouTube's different video elements](https://www.notaspider.dev/blog/youtube-like-preview) (a developer's account; background for YT-4)
+
+## 14. Decisions (and why)
+
+Decisions made while planning (`docs/superpowers/plans/2026-12-22-watchmark-v1.md`). Those marked *owner* change behavior the brief did not settle, and are listed in §16 until confirmed.
+
+| ID | Decision | Why |
+|----|----------|-----|
+| D-01 | Stack: TypeScript, Vite and vitest. No UI framework and no runtime npm dependencies. | §9 asks for no framework. This is the same toolchain as the sibling project `marknow`, so the tooling, conventions and tests carry over. |
+| D-02 | The content script is built as its own IIFE bundle (`vite build -c vite.content.config.ts` → `dist/content.js`). A test checks that it has no `import` or `export`. | Manifest content scripts cannot be ES modules. The core is shared with the options page, so one Rollup build would split it into a shared chunk and add an `import` to the content script. |
+| D-03 | Keep the brief's IDs (`MD-`, `DET-`, `YT-`, …) instead of renumbering. Number the acceptance checks AC-1 to AC-16. New items get new prefixes, such as `NM-1`. | The brief, the screens' notes and the plan already cite these IDs. Renumbering would break that traceability. |
+| D-04 | `settings`, `cache` (last read text, name, time and file state) and `overrides` live in `chrome.storage.local`. Every context (content scripts, popup, options) reacts to `chrome.storage.onChanged`. | This gives PG-5 (live updates in every tab) without messaging tabs, so the `tabs` permission is never needed (§9.2). The popup reads the active tab's `url` through the YouTube host permission, and `tabs.create` needs no permission. |
+| D-05 | The cache keeps the raw text, not parsed lines. Each context runs the same pure `parseList` and `buildIndex`. With pasted text, the list is `settings.text` itself, not a copy. | There is one source of truth and no derived data to keep in sync. Parsing and indexing 5,000 lines takes a few milliseconds and runs only when the list or a setting changes. |
+| D-06 | Counts per tab: each content script sends `count` to the service worker. The worker sets that tab's badge through `sender.tab.id` and stores `{ seen, total }` in `chrome.storage.session`. The popup reads that and listens to its changes. | PO-1 (live count) and PO-9 (badge per tab), without the `tabs` permission or a channel from the popup to the page. |
+| D-07 | File edits are line patches (`replace`, `delete`, `insert`, each with an index and the exact line text). Undo applies the inverted patches to the current file. A target line is found by its exact text nearest to its index. If it is gone, undo stops with a message instead of guessing. | WR-5 and WR-7. The file is read again before every write and may have changed since, so line numbers alone are unsafe. Inverting a patch reverses only its own change and never restores an old copy of the file. |
+| D-08 | Every mark and undo, from every tab, goes through one serial queue in the service worker. The offscreen document reads the file again right before each write. | WR-6: quick clicks and several tabs cannot overwrite each other. |
+| D-09 | Marks are data attributes on YouTube's own elements (`data-wm`, `<html data-wm-mode>`, `--wm-dim`), styled by one injected stylesheet. Injected UI (badge, button, toast) lives in shadow roots of `watchmark-*` host elements. | The dim must change YouTube's own thumbnail image, which a shadow root cannot style. The attributes are outside the observer's `attributeFilter: ['href']`, so they cause no observer loop (YT-6). Shadow DOM isolates the injected UI (SP-3). |
+| D-10 | Page tests run in `happy-dom`, a dev dependency only, against saved YouTube HTML samples in `fixtures/youtube/`. | AC-8 to AC-10 need a real DOM, `MutationObserver` and shadow roots. A hand-made fake DOM, as in marknow, would not exercise the observer. |
+| D-11 | All UI text is in `public/_locales/en/messages.json`. Pure functions return message keys, and tests check that each key exists with its exact English text. | SP-6 (Portuguese later). Copy is kept in one place and checked automatically. |
+| D-12 | *owner*: pages that are not in the §3.2 table, such as `/feed/history` and `/feed/library`, are never marked. | §3.2 lists where to mark. Marking watch history as "seen" adds no information. |
+| D-13 | *owner*: a card that is both members-only and a Short follows the "Members only" option. | WH-1 puts both before the page but does not order them. |
+| D-14 | The YouTube page loads the bundled fonts too, through `web_accessible_resources` (fonts only, `use_dynamic_url: true`) and `@font-face` in the injected stylesheet. | Images 1 to 4 show the badge in Schibsted Grotesk. A shadow root cannot declare fonts, and nothing may load from the network (§8.2). |
+| D-15 | *owner*: when the source is a local file with writing on but access is not `ok` (expired, missing, locked), marking fails. The card is restored and the toast says why (TS-3). It does not fall back to local overrides. | This keeps the file the source of truth and makes the problem visible. Overrides are used only when the user chose not to write, or for a web source (WR-8). |
+| D-16 | A throwaway prototype comes first (`spike/`, ignored by git). Its results go in `docs/spike-report.md` and the HTML samples in `fixtures/youtube/`. If file access does not work as §9.1 says, work stops and the owner decides. | Spec §9.1 and §12 step 1: file access in extensions is the riskiest part and is poorly documented, and YouTube's markup must be checked live (YT-7). |
+
+## 15. Test coverage and status
+
+Automated tests run with `npm test`, without a browser. Manual checks run in real Chrome. Keep this table current (see `CLAUDE.md`). Never mark a group `Implemented` while its manual column has not been run.
+
+| Requirements | Status | Automated (planned file) | Manual only |
+|---|---|---|---|
+| NM-1 name | Planned | `manifest.test.ts`: `extName` is "Watchmark" | the name in Chrome's toolbar and in `chrome://extensions` |
+| MD-1 to MD-8, §2.2, §2.3 | Planned | `ids.test.ts`, `parse.test.ts` (AC-1, AC-2) | — |
+| DET-1 to DET-5, settings §9.3 | Planned | `match.test.ts` (AC-3, AC-4, SP-4 for the core), `settings.test.ts` (AC-7) | — |
+| DET-6, YT-1 to YT-6, §3.2, WH-1, WH-2 | Planned | `cards.test.ts`, `place.test.ts`, `marks.test.ts` with `fixtures/youtube/` (AC-8, AC-9) | YT-7 live check (Task 1), AC-14, AC-15 |
+| §4.1 modes, PG-1 to PG-6 | Planned | `marks.test.ts` (AC-10), `build.test.ts` (D-02) | the look on real YouTube, light and dark theme |
+| BT-1 to BT-4, TS-1 to TS-3 | Planned | `button.test.ts`, `toast.test.ts` | clicks on real cards, YouTube's hover preview, the three-dot menu |
+| WR-1 to WR-9 | Planned | `edit.test.ts` (AC-5, AC-6), `queue.test.ts`, `mark.test.ts` (AC-12 in memory) | AC-12 in two real tabs, AC-13 |
+| FA-1 to FA-8 | Planned | `file.test.ts`, `offscreen.test.ts`, `source.test.ts` (with fake handles) | Task 1 spike, AC-11 |
+| PO-1 to PO-9 | Planned | `popup.test.ts` | AC-16 against images 5 to 8 |
+| §7, SF-1 to SF-10, SA-1 to SA-6, SD-1 to SD-4 | Planned | `options.test.ts`, `rows.test.ts`, `appearance.test.ts`, `testvideo.test.ts`, `url.test.ts` | AC-16 against images 9 to 16, pickers, the 420 px layout |
+| §8 visual, §8.3 accessibility | Planned | `manifest.test.ts` (icons, bundled fonts, nothing remote), `contrast.test.ts` | keyboard walk-through, focus ring, reduced motion |
+| SP-1 to SP-6 | Planned | `manifest.test.ts` (permissions), `match.test.ts` (SP-4 core), `marks.test.ts` (SP-3, SP-5) | SP-4 on a real page, SP-5 after reloading the extension |
+
+## 16. Open and unverified items
+
+- **[Proposed] items waiting for the owner:** MD-2, DET-4, WH-1, BT-4, TS-2, WR-3, WR-4, WR-8, PO-8, SF-2, SF-8, SA-3, SD-4, and the YouTube dark theme in §11.
+- **Plan decisions waiting for the owner:** D-12, D-13 and D-15.
+- **New UI copy waiting for the owner.** It is not in the brief and was written in the plan:
+  - `your pasted list` ({file} when the source is pasted text);
+  - the write errors `Chrome no longer allows access to {file}. Open Watchmark to allow it.`, `{file} was moved or deleted.`, `{file} is in use by another app. Try again.` and `Couldn't write to {file}.`;
+  - `Couldn't undo: that line changed in the file.`;
+  - the time forms `read just now`, `read N min ago`, `read N h ago` and `read N d ago`.
+- **To verify in the Task 1 spike, before building on it:**
+  - FA-1 to FA-6 in an extension;
+  - whether `requestPermission` works in the same click right after `showOpenFilePicker`;
+  - whether `chrome.tabs.query({ url })` returns YouTube tabs without the `tabs` permission;
+  - the live selectors for each card kind, the members-only signal (WH-2), how ads, mixes and playlists differ (DET-6), and the room beside the three-dot menu (BT-4).
+- **Name in the screens:** every image says "WatchMark". The name is "Watchmark" (NM-1).
+- **Branch model:** not decided yet. The sibling project marknow uses `develop` for betas and `main` for releases.

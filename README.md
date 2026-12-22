@@ -1,0 +1,123 @@
+# Watchmark
+
+A Chrome extension that marks the YouTube videos you have already seen.
+
+The list of seen videos is a Markdown file **you own**, for example in your notes or Obsidian vault:
+
+```markdown
+# Seen videos
+
+## Investing
+- [x] [Pare de escolher errado](https://www.youtube.com/watch?v=sample_0008)
+- [ ] [Uma ação pode cair 50% e continuar cara](https://www.youtube.com/watch?v=sample_0003)
+```
+
+Watchmark reads that list and marks matching videos on YouTube. A marked video can be **dimmed** with a "Seen" badge, shown with **the badge only**, or **hidden**. You can mark or unmark a video from its card, and the change is written back to the file.
+
+> **Status:** planning. No code has been written yet.
+> - The requirements are in [requirements.md](requirements.md).
+> - The implementation plan is in [docs/superpowers/plans/2026-12-22-watchmark-v1.md](docs/superpowers/plans/2026-12-22-watchmark-v1.md).
+> - The commands below describe the project once Task 2 of the plan (scaffold) is done.
+
+## Features (v1, planned)
+
+- **Recognizes videos two ways:** by the link's video ID, and by exact title, ignoring case, accents and punctuation. Each way has its own switch.
+- **Three display modes:** Dim (grayscale thumbnail, strength 20–90%), Badge only, and Hide.
+- **Choose where to mark:** Home, Subscriptions, channel pages, members-only cards, Search, Recommended, Playlists and Shorts.
+- **Three list sources:**
+  - a file on this computer, read and written through Chrome's File System Access API;
+  - an HTTPS address of a raw `.md` file, read only (GitHub `blob` links are converted to raw);
+  - text pasted into the settings.
+- **What counts as seen:** items checked with `[x]`, any video link in the file, or only the links under one heading.
+- **Mark button on each card.** It adds or checks a line in the file, shows a toast with **Undo**, and keeps every other byte of the file as it was.
+- **Popup:** a count of seen videos on the current page, an on/off switch, the mode, and the file's status with a reread button. The toolbar icon shows the count for the current tab.
+- **Private:** the list and your activity never leave your computer. The only network request is the web source, when you set one.
+
+## Requirements
+
+- Google Chrome **122 or newer**. Other browsers are out of scope. Brave hides the File System Access API by default, so use pasted text or a web source there.
+- [Node.js](https://nodejs.org) 18 or newer, only to build.
+
+## Build and install
+
+1. Build the extension:
+   ```bash
+   npm install
+   npm run build
+   ```
+   This creates the `dist/` folder. `npm run build` runs two Vite builds:
+   - the popup, options page, offscreen document and service worker;
+   - the content script, as a single classic script (`dist/content.js`).
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the project's **`dist`** folder.
+4. Optional: pin Watchmark from the puzzle-piece menu.
+
+After changing the code, run `npm run build` again. Then click the reload icon (⟳) on the Watchmark card in `chrome://extensions`, and reload any open YouTube tab.
+
+## First use
+
+1. Click the Watchmark icon and choose **Choose MD file**, or **Create a new file** to start with `seen-videos.md`.
+2. In the **MD file** settings tab, pick your file. Chrome asks to allow access: choose **Allow on every visit** so it does not ask again after a restart.
+3. Open YouTube. Videos in your list are marked. Use the check button next to a title to mark or unmark one.
+
+If Chrome stops allowing access, for example after a restart without "Allow on every visit", marks keep working from the last read. The popup then shows **Allow access**.
+
+## Development
+
+```bash
+npm test          # vitest: core (parser, matching, line edits) and page tests on saved YouTube HTML (happy-dom)
+npx tsc --noEmit  # type check
+npm run build     # bundle into dist/
+node scripts/make-icons.mjs   # redraw public/icons/*.png (only to change the icon)
+```
+
+Before saying a change is done, run all three main commands (test, type check, build). Chrome-only behavior, such as pickers, permission prompts and real YouTube pages, is checked by hand. See the "Manual only" column in [requirements.md](requirements.md) §15.
+
+### Architecture
+
+| Part | Where | Responsibility |
+|---|---|---|
+| Shared core | `src/core/` | Parser, matching and line edits. Pure functions with no Chrome or DOM APIs. Unit-tested. |
+| Content script | `src/content/` → `dist/content.js` | Finds YouTube cards, applies marks, and shows the button, badge and toast (in Shadow DOM). |
+| Service worker | `src/background/` | Messages, the reread alarm, the write queue, the toolbar badge and state in storage. |
+| Offscreen document | `src/offscreen/` | Reads and writes the local file. The service worker cannot use File System Access permissions. |
+| Popup | `src/popup/` | Count, on/off switch, mode and file status. |
+| Options page | `src/options/` | MD file, Appearance and Detection tabs, file pickers and permission requests. |
+| Shared helpers | `src/shared/` | Storage, i18n, the IndexedDB file handle, file errors, message types and the theme CSS. |
+
+State (settings, the last text read and local overrides) lives in `chrome.storage.local`. Every part reacts to `chrome.storage.onChanged`, so a change in the popup or settings applies to open YouTube tabs without a reload. The file handle is kept in IndexedDB, because `chrome.storage` cannot hold it.
+
+### Layout (planned)
+
+```
+public/manifest.json         Manifest V3
+public/_locales/en/          all UI text (messages.json)
+public/icons/                lime icon with a check (16/32/48/128), drawn by scripts/make-icons.mjs
+public/fonts/                Schibsted Grotesk and JetBrains Mono (woff2, OFL licenses); nothing loads from the internet
+src/core/                    ids, parse, match, settings, lines, edit, place, testvideo, url
+src/content/                 selectors (every YouTube selector), cards, marks, styles, badge, button, toast, index
+src/background/              index, offscreen, source, queue, mark, badge
+src/offscreen/               offscreen.html, file
+src/popup/  src/options/     pages
+fixtures/seen-videos.md      the sample list from the design (images 9 and 10)
+fixtures/youtube/            saved YouTube card HTML, for page tests
+test/                        vitest tests
+design/                      the original brief and the approved screens (inputs, not changed)
+```
+
+### Permissions explained
+
+- `storage`: settings, the last list read and local marks.
+- `alarms`: reread the file every 5 minutes while a YouTube tab is open.
+- `offscreen`: a hidden extension page that reads and writes the local file.
+- Host `https://www.youtube.com/*`: mark videos on YouTube, and see the current tab's address so the popup can show the count.
+- Optional host `https://*/*`: asked only for the single site of a web source, when you confirm its address.
+
+Watchmark never asks for `tabs`, `history`, `downloads` or access to all sites.
+
+## Limitations (known in advance)
+
+- Desktop YouTube only (`www.youtube.com`). Not `m.youtube.com`, YouTube Music or embedded players.
+- Videos are recognized by link ID and exact title only. There is no matching by thumbnail and no automatic marking of what you play.
+- YouTube changes its markup often. When a selector stops matching, Watchmark marks nothing rather than the wrong thing. Every selector is in `src/content/selectors.ts`.
+- The web source is read only. Marks made there are kept inside Watchmark, not in the file.
