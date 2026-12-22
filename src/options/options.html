@@ -81,7 +81,57 @@
     </section>
 
     <section id="tab-appearance" data-tab="appearance" hidden></section>
-    <section id="tab-detection" data-tab="detection" hidden></section>
+    <section id="tab-detection" data-tab="detection" class="cols" hidden>
+      <div class="col">
+        <h1 data-i18n="detTitle"></h1>
+
+        <div class="example">
+          <p class="help" data-i18n="detLineLabel"></p>
+          <p class="mono">- [x] [<mark>Pare de escolher errado</mark>](https://www.youtube.com/watch?v=<mark>sample_0008</mark>)</p>
+        </div>
+
+        <div class="sw-row bordered">
+          <div><p id="linkLabel" class="lbl" data-i18n="linkIdLabel"></p><p class="help" data-i18n="linkIdHelp"></p></div>
+          <button id="linkSwitch" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="linkLabel"><span class="track"><span class="knob"></span></span></button>
+        </div>
+        <div class="sw-row bordered">
+          <div><p id="titleLabel" class="lbl" data-i18n="videoTitleLabel"></p><p class="help" data-i18n="videoTitleHelp"></p></div>
+          <button id="titleSwitch" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="titleLabel"><span class="track"><span class="knob"></span></span></button>
+        </div>
+        <p class="help" data-i18n="detNote"></p>
+
+        <h2 id="placesTitle" data-i18n="placesTitle"></h2>
+        <div class="places" role="group" aria-labelledby="placesTitle">
+          <label class="place"><input type="checkbox" data-place="home"><span class="box"></span><span data-i18n="placeHome"></span></label>
+          <label class="place"><input type="checkbox" data-place="subscriptions"><span class="box"></span><span data-i18n="placeSubscriptions"></span></label>
+          <label class="place"><input type="checkbox" data-place="channel"><span class="box"></span><span data-i18n="placeChannel"></span></label>
+          <label class="place"><input type="checkbox" data-place="members"><span class="box"></span><span data-i18n="placeMembers"></span></label>
+          <label class="place"><input type="checkbox" data-place="search"><span class="box"></span><span data-i18n="placeSearch"></span></label>
+          <label class="place"><input type="checkbox" data-place="recommended"><span class="box"></span><span data-i18n="placeRecommended"></span></label>
+          <label class="place"><input type="checkbox" data-place="playlists"><span class="box"></span><span data-i18n="placePlaylists"></span></label>
+          <label class="place"><input type="checkbox" data-place="shorts"><span class="box"></span><span data-i18n="placeShorts"></span></label>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="test-panel">
+          <h2 data-i18n="testTitle"></h2>
+          <label for="testInput" class="lbl" data-i18n="testLabel"></label>
+          <input id="testInput" class="field mono light" type="text" autocomplete="off" spellcheck="false">
+          <div id="samples" class="samples">
+            <button type="button" class="chip" data-i18n="sampleLink"></button>
+            <button type="button" class="chip" data-i18n="sampleTitle"></button>
+            <button type="button" class="chip" data-i18n="sampleNotListed"></button>
+          </div>
+          <div id="testResult" class="result" aria-live="polite">
+            <p id="resTitle" class="res-title"></p>
+            <p id="resId" class="res-id mono"></p>
+            <p id="resLine" class="res-line"></p>
+            <p id="resMsg" class="res-msg"></p>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script type="module" src="./options.ts"></script>

@@ -158,7 +158,7 @@ describe('options.html shell (§7, §7.4)', () => {
   it('switches are role=switch with aria-checked, and every field has a label', async () => {
     await boot();
     const switches = [...document.querySelectorAll('[role="switch"]')];
-    expect(switches.map((s) => s.id)).toEqual(['autoSwitch', 'writeSwitch']);
+    expect(switches.map((s) => s.id)).toEqual(['autoSwitch', 'writeSwitch', 'linkSwitch', 'titleSwitch']);
     for (const s of switches) expect(['true', 'false']).toContain(s.getAttribute('aria-checked'));
     const fields = [...document.querySelectorAll<HTMLElement>('input, textarea, select')];
     expect(fields.length).toBeGreaterThan(8);
@@ -503,5 +503,140 @@ describe('Allow access on this page (FA-5, spike check 5)', () => {
     click('allow');
     await vi.waitFor(() => expect($('fileMessage').textContent).toBe('Chrome needs you to allow the file again'));
     expect(sendMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe('Detection tab (SD-1 to SD-4, DET-3)', () => {
+  const DET_LIST = [
+    '- [x] [Pare de escolher errado](https://www.youtube.com/watch?v=sample_0008)',
+    '- [x] [Esse é o momento certo](https://www.youtube.com/watch?v=sample_0006)',
+  ].join('\n');
+  const bootDet = (p: Parameters<typeof boot>[0] = {}) => boot({ cache: cacheOf({ text: DET_LIST }), ...p });
+  const type = (v: string) => {
+    const f = $('testInput') as HTMLInputElement;
+    f.value = v;
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const result = () => [$('resTitle').textContent, $('resId').textContent, $('resLine').textContent, $('resMsg').textContent];
+
+  it('SD-1: the switches show matchLink and matchTitle and are labelled', async () => {
+    await bootDet({ settings: { matchTitle: false } });
+    expect($('linkSwitch').getAttribute('aria-checked')).toBe('true');
+    expect($('titleSwitch').getAttribute('aria-checked')).toBe('false');
+    for (const id of ['linkSwitch', 'titleSwitch']) {
+      expect($('linkSwitch').getAttribute('role')).toBe('switch');
+      expect(document.getElementById($(id).getAttribute('aria-labelledby')!)!.textContent).toBeTruthy();
+    }
+  });
+
+  it('SD-1, DET-3: a switch saves through setDetection, and the last one on cannot be turned off', async () => {
+    await bootDet();
+    click('linkSwitch');
+    await vi.waitFor(() => expect(saved().matchLink).toBe(false));
+    expect(saved().matchTitle).toBe(true);
+    expect($('linkSwitch').getAttribute('aria-checked')).toBe('false');
+    click('titleSwitch'); // the last one on: turning it off turns the other on
+    await vi.waitFor(() => expect(saved().matchLink).toBe(true));
+    expect(saved().matchTitle).toBe(false);
+    expect($('titleSwitch').getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('SD-2: eight labelled checkboxes in the §3.2 order, Shorts off by default', async () => {
+    await bootDet();
+    const boxes = [...document.querySelectorAll<HTMLInputElement>('input[data-place]')];
+    expect(boxes.map((b) => b.dataset.place)).toEqual(['home', 'subscriptions', 'channel', 'members', 'search', 'recommended', 'playlists', 'shorts']);
+    expect(boxes.map((b) => b.closest('label')!.textContent)).toEqual(['Home', 'Subscriptions', 'Channel page', 'Members only', 'Search results', 'Recommended', 'Playlists', 'Shorts']);
+    expect(boxes.map((b) => b.checked)).toEqual([true, true, true, true, true, true, true, false]);
+  });
+
+  it('SD-2: a checkbox saves places and keeps the other seven', async () => {
+    await bootDet();
+    const shorts = document.querySelector<HTMLInputElement>('input[data-place="shorts"]')!;
+    shorts.checked = true;
+    shorts.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.waitFor(() => expect(saved().places.shorts).toBe(true));
+    expect(saved().places).toEqual({ ...DEFAULTS.places, shorts: true });
+    const home = document.querySelector<HTMLInputElement>('input[data-place="home"]')!;
+    home.checked = false;
+    home.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.waitFor(() => expect(saved().places.home).toBe(false));
+    expect(saved().places).toEqual({ ...DEFAULTS.places, home: false, shorts: true });
+  });
+
+  it('SD-3: opens on "Nothing to test" and updates on every input', async () => {
+    await bootDet();
+    expect(result()).toEqual(['Nothing to test', '', '', 'Paste a link or type a video title.']);
+    type('https://www.youtube.com/watch?v=sample_0006&t=90s');
+    expect(result()).toEqual(['Already seen', 'sample_0006', 'Esse é o momento certo', 'Recognized by the link ID.']);
+    type('PARE de escolher errado');
+    expect(result()).toEqual(['Already seen', 'sample_0008', 'Pare de escolher errado', 'Recognized by the title.']);
+    type('https://youtu.be/sample_0001');
+    expect(result()).toEqual(['Not on the list', 'sample_0001', '', 'This ID is not marked as seen in seen.md.']);
+    type('nobody listed this');
+    expect(result()).toEqual(['Not on the list', '', '', 'No seen video has this title in seen.md.']);
+    type('https://www.youtube.com/feed/subscriptions');
+    expect(result()).toEqual(['Link without an ID', '', '', 'Check that the address is a YouTube video.']);
+    type('');
+    expect($('resTitle').textContent).toBe('Nothing to test');
+  });
+
+  it('SD-3: turning an option off changes the result of the same input', async () => {
+    await bootDet();
+    type('https://youtu.be/sample_0006');
+    expect($('resTitle').textContent).toBe('Already seen');
+    click('linkSwitch');
+    await vi.waitFor(() => expect($('resTitle').textContent).toBe('Option turned off'));
+    expect($('resMsg').textContent).toBe('Turn on "Link ID" to test a link.');
+    click('linkSwitch');
+    await vi.waitFor(() => expect($('resTitle').textContent).toBe('Already seen'));
+    click('titleSwitch');
+    await vi.waitFor(() => expect(saved().matchTitle).toBe(false));
+    type('Pare de escolher errado');
+    expect($('resMsg').textContent).toBe('Turn on "Video title" to test a title.');
+  });
+
+  it('SD-3: the result follows the list (a pasted list is named "your pasted list") and the rule', async () => {
+    await bootDet({ settings: { source: 'text', text: '- [ ] [Later](https://www.youtube.com/watch?v=sample_0003)' } });
+    type('https://youtu.be/sample_0003');
+    expect(result()).toEqual(['Not on the list', 'sample_0003', '', 'This ID is not marked as seen in your pasted list.']);
+    await setLocal({ settings: { ...saved(), rule: 'any' } });
+    expect($('resTitle').textContent).toBe('Already seen');
+  });
+
+  it('SP-2: a title from the list is text, never HTML', async () => {
+    await bootDet({ cache: cacheOf({ text: '- [x] [<img src=x onerror=alert(1)>](https://www.youtube.com/watch?v=sample_0006)' }) });
+    type('https://youtu.be/sample_0006');
+    expect(document.querySelector('#testResult img')).toBeNull();
+    expect($('resLine').textContent).toBe('<img src=x onerror=alert(1)>');
+  });
+
+  it('SD-4: the three sample buttons fill the field and show their result', async () => {
+    await bootDet();
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('#samples button')];
+    expect(buttons.map((b) => b.textContent)).toEqual(['Link', 'Title', 'Not on the list']);
+    const field = $('testInput') as HTMLInputElement;
+    buttons[0].click();
+    expect(field.value).toBe('https://www.youtube.com/watch?v=sample_0008');
+    expect($('resTitle').textContent).toBe('Already seen');
+    buttons[1].click();
+    expect(field.value).toBe('Esse é o momento certo');
+    expect($('resMsg').textContent).toBe('Recognized by the title.');
+    buttons[2].click();
+    expect(field.value).toBe('https://youtu.be/sample_0001');
+    expect($('resTitle').textContent).toBe('Not on the list');
+  });
+
+  it('SD-4 [Proposed]: with an empty list the buttons use the screens\' samples', async () => {
+    await boot({ cache: cacheOf({ text: '' }) });
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('#samples button')];
+    buttons[0].click();
+    expect((($('testInput')) as HTMLInputElement).value).toBe('https://www.youtube.com/watch?v=sample_0006&t=90s');
+    buttons[1].click();
+    expect((($('testInput')) as HTMLInputElement).value).toBe('pare de escolher errado');
+  });
+
+  it('the page registers no runtime.onMessage listener', async () => {
+    await bootDet();
+    expect((chrome.runtime as unknown as Record<string, unknown>).onMessage).toBeUndefined();
   });
 });

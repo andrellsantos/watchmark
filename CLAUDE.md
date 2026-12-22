@@ -42,7 +42,7 @@ Planned; update each line as its file is built.
   - `lines.ts`: `splitText`, `joinText`, `dominantEol` (each line keeps its own EOL), `formatLine`, `applyPatches` (null on conflict) and `invert` (WR-5, WR-7, D-07).
   - `edit.ts`: `planMark`, `planUnmark` and `editText`, which is the only entry point for writes; undo is `editText(text, { kind: 'patches', patches: invert(prev) })` (WR-1 to WR-4, D-07).
   - `place.ts`: `placeFor` (§3.2, WH-1).
-  - `testvideo.ts`: SD-3.
+  - `testvideo.ts`: `testVideo` (the §7.3 table as a `TestKind`, through `decide` with the other option off, SD-3), `testDetails`, `samples` (SD-4) and `TEST_TEXT` (message keys).
   - `url.ts`: `toRawUrl` (SF-2).
 - `src/content/`: the content script.
   - `selectors.ts` holds **every** YouTube selector (YT-4), with values from `docs/spike-report.md`.
@@ -71,11 +71,12 @@ Planned; update each line as its file is built.
 - `vite.config.ts` (service worker and HTML pages, also holds the vitest config) and `vite.content.config.ts` (content script IIFE).
 - `test/manifest.test.ts`: permissions, icon files, bundled fonts, nothing remote in `src/**/*.html` and `*.css`, non-empty messages.
 - `src/popup/`: `view.ts` (`popupView`, `countText`, `readAgo`, `readWhen`, `videoCount`, `fileNote`; pure, PO-1 to PO-8) and the page: `popup.html` (every state is a `data-views` element), `popup.css` and `popup.ts` (loads the handle at open so **Allow access** calls `requestPermission` first in its click, FA-5; no `runtime.onMessage`, it follows storage `onChanged`). Built.
-- `src/options/`: the settings page. Built so far: the shell and the MD file tab (Task 13). The Appearance and Detection tabs are empty sections that Tasks 14 and 15 fill.
+- `src/options/`: the settings page. Built so far: the shell, the MD file tab (Task 13) and the Detection tab (Task 15). The Appearance tab is an empty section that Task 14 fills.
   - `options.html`, `options.css`, `options.ts`: the three tabs routed by hash (`#file`, `#appearance`, `#detection`), two columns from 860 px (§7.4). `options.ts` registers no `runtime.onMessage` listener.
   - `view.ts`: `tabFromHash`, `fileTabView`, `cleanSection` (SF-4) and `fileStatusKey`. Pure.
   - `file-tab.ts`: `initFileTab`. Change file (one click: picker, then `requestPermission` before any other await), Create a new file (`?create=1`), Allow access (`?allow=1`), the settings controls, the debounced text box, the count and the table.
   - `rows.ts`: `visibleRange` and `mountRows`, the virtual list (SF-9).
+  - `detection-tab.ts`: `initDetectionTab`. The two matching switches (through `setDetection`, DET-3), the eight `places` checkboxes, and Test a video (SD-1 to SD-4). `options.ts` passes every tab's render function to `onState`.
 
 ## How to add new requirements without breaking existing ones
 

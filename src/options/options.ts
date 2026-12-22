@@ -1,5 +1,6 @@
 import { localize } from '../shared/i18n';
 import { loadState, onState } from '../shared/storage';
+import { initDetectionTab } from './detection-tab';
 import { initFileTab } from './file-tab';
 import { tabFromHash } from './view';
 
@@ -17,8 +18,9 @@ async function init() {
   localize(document);
   route();
   window.addEventListener('hashchange', route);
-  const render = initFileTab(new URLSearchParams(location.search), await loadState());
-  onState(render); // D-04: every change, here or in the popup, arrives through storage
+  const first = await loadState();
+  const renders = [initFileTab(new URLSearchParams(location.search), first), initDetectionTab(first)];
+  onState((s) => renders.forEach((r) => r(s))); // D-04: every change, here or in the popup, arrives through storage
 }
 
 void init();
