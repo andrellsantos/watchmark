@@ -53,8 +53,9 @@ export function applyPatches(text: string, patches: Patch[]): string | null {
       const dominant = dominantEol(doc);
       let eol: string = p.eol || dominant; // a recorded EOL (undo of a delete) wins; a mid-file line always ends with one
       if (at === lines.length) {
+        eol = p.eol ?? dominant; // at the end, a recorded empty EOL means "no final newline"
         if (!last) eol = p.eol ?? '';
-        else if (last.eol === '') { last.eol = dominant; eol = p.eol ?? ''; }
+        else if (last.eol === '') { last.eol = p.prevEol || dominant; eol = p.eol ?? ''; }
       }
       lines.splice(at, 0, { text: p.line, eol });
       continue;
@@ -63,8 +64,7 @@ export function applyPatches(text: string, patches: Patch[]): string | null {
     if (i < 0) return null;
     if (p.op === 'replace') lines[i].text = p.to;
     else {
-      // shortcut: deleting a last line with no EOL clears the previous line's EOL without recording it, so a mixed file
-      // whose previous line used the non-dominant EOL gets the dominant one back on undo; record it if that ever matters.
+      // shortcut: a hand-made delete patch has no `prevEol` (planUnmark records it), so its undo gives the previous line the dominant EOL.
       const [gone] = lines.splice(i, 1);
       if (gone.eol === '' && lines.length) lines[lines.length - 1].eol = '';
     }
@@ -76,5 +76,5 @@ export function applyPatches(text: string, patches: Patch[]): string | null {
 export function invert(patches: Patch[]): Patch[] {
   return patches.map((p): Patch =>
     p.op === 'replace' ? { op: 'replace', at: p.at, from: p.to, to: p.from }
-      : { op: p.op === 'delete' ? 'insert' : 'delete', at: p.at, line: p.line, ...(p.eol === undefined ? {} : { eol: p.eol }) }).reverse();
+      : { op: p.op === 'delete' ? 'insert' : 'delete', at: p.at, line: p.line, ...(p.eol === undefined ? {} : { eol: p.eol }), ...(p.prevEol === undefined ? {} : { prevEol: p.prevEol }) }).reverse();
 }

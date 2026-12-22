@@ -55,8 +55,16 @@ export function planUnmark(text: string, v: Video, ctx: Ctx): Patch[] | { error:
   if (ctx.rule === 'checked') return targets.map(l => flip(l, ' '));
   if (targets.some(l => !l.onlyVideo)) return { error: 'other-text' };
   // From the bottom up, so each `at` is still right after the deletes before it.
-  const { lines: own } = splitText(text);
-  return targets.reverse().map((l): Patch => ({ op: 'delete', at: l.index, line: l.raw, eol: own[l.index].eol }));
+  // Simulate the deletes so each patch records the EOLs that undo needs: its own, and the previous line's when this delete clears it.
+  const own = splitText(text).lines;
+  const cur = own.map(l => ({ ...l }));
+  return targets.reverse().map((l): Patch => {
+    const i = l.index;
+    const prevEol = cur[i].eol === '' && i > 0 ? cur[i - 1].eol : '';
+    if (cur[i].eol === '' && i > 0) cur[i - 1].eol = '';
+    cur.splice(i, 1);
+    return { op: 'delete', at: i, line: l.raw, eol: own[i].eol, ...(prevEol ? { prevEol } : {}) };
+  });
 }
 
 /** The only entry point for edits. Undo sends `{ kind: 'patches', patches: invert(previous) }`. */

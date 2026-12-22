@@ -180,6 +180,10 @@ describe('editText: mark and unmark', () => {
     ['the only line, without a final newline', '- [x] [A](https://youtu.be/sample_0001)', ''],
     ['a middle CRLF line in an LF file', 'a\n- [x] [A](https://youtu.be/sample_0001)\r\nb\n', 'a\nb\n'],
     ['a middle LF line in a CRLF file', 'a\r\n- [x] [A](https://youtu.be/sample_0001)\nb\r\n', 'a\r\nb\r\n'],
+    ['CRLF, last line without a final newline', '# Seen videos\r\n- [x] [A](https://youtu.be/sample_0001)', '# Seen videos'],
+    ['LF, last line without a final newline', '# Seen videos\n- [x] [A](https://youtu.be/sample_0001)', '# Seen videos'],
+    ['mixed: previous line CRLF in an LF file, last line without a final newline', 'x\n# Seen videos\r\n- [x] [A](https://youtu.be/sample_0001)', 'x\n# Seen videos'],
+    ['two lines at the end, CRLF, no final newline', 'a\r\n- [x] [A](https://youtu.be/sample_0001)\r\n- [x] [A2](https://youtu.be/sample_0001)', 'a'],
     ['two lines at the end with CRLF', 'a\r\n- [x] [A](https://youtu.be/sample_0001)\r\n- [x] [A2](https://youtu.be/sample_0001)\r\n', 'a\r\n'],
   ])('WR-5/WR-7: undo of a delete gives back the line and its own EOL: %s', (_n, t, after) => {
     const r = ok(editText(t, { kind: 'unmark', video: { id: 'sample_0001', title: 'A' }, ctx: { rule: 'any', section: '' } }));
