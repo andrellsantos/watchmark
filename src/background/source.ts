@@ -34,7 +34,7 @@ async function readUrl(url: string, cache: Cache): Promise<Cache> {
 
 async function doReread(): Promise<Cache> {
   const { settings, cache } = await loadState();
-  if (settings.source === 'text') return cache; // nothing to read
+  if (settings.source === 'text' || (settings.source === 'url' && !settings.url.trim())) return cache; // nothing to read (no address yet: SF-10 saves only the source)
   if (settings.source === 'url') {
     const next = await readUrl(settings.url, cache);
     if (next.state === 'error') console.warn('Watchmark: reading the address failed', next.error);

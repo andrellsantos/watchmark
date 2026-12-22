@@ -141,6 +141,13 @@ describe('reread (FA-4, PO-7)', () => {
       expect(c.state).toBe('ok');
       expect(c).not.toHaveProperty('error');
     });
+    it('no address yet: the cache is returned unchanged, with no fetch and no error state', async () => {
+      store.settings = { ...DEFAULTS, source: 'url', url: '' };
+      const { reread } = await import('../src/background/source');
+      expect(await reread()).toEqual(OLD);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(store.cache).toEqual(OLD);
+    });
     it('an address that is not https is never fetched', async () => {
       store.settings = { ...DEFAULTS, source: 'url', url: 'http://example.com/list.md' };
       const { reread } = await import('../src/background/source');
