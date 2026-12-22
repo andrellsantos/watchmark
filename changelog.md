@@ -17,6 +17,7 @@ Planning only: no extension code yet.
   - §15 Test coverage and status, where every requirement is `Planned`;
   - §16 Open and unverified items.
 - The implementation plan `docs/superpowers/plans/2026-12-22-watchmark-v1.md`. It has 17 tasks in the brief's §12 order, starting with the file-access and YouTube-selector spike, which is a gate (D-16).
+- The file-access and YouTube-selector spike (D-16). The throwaway spike extension in `spike/` is local and not committed. `docs/spike-report.md` is the report template for FA-1 to FA-6 and YT-7, still to be filled in.
 - `README.md`, with the technical overview and how to build, test and load the extension, and `CLAUDE.md`, with the project instructions for Claude Code.
 
 ### Changed
