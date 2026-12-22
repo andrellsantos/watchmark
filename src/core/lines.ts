@@ -51,7 +51,7 @@ export function applyPatches(text: string, patches: Patch[]): string | null {
       const at = Math.min(Math.max(p.at, 0), lines.length);
       const last = lines[lines.length - 1];
       const dominant = dominantEol(doc);
-      let eol: string = p.eol ?? dominant; // a recorded EOL (undo of a delete) wins
+      let eol: string = p.eol || dominant; // a recorded EOL (undo of a delete) wins; a mid-file line always ends with one
       if (at === lines.length) {
         if (!last) eol = p.eol ?? '';
         else if (last.eol === '') { last.eol = dominant; eol = p.eol ?? ''; }

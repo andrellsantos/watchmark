@@ -187,6 +187,23 @@ describe('editText: mark and unmark', () => {
     expect(applyPatches(r.text, invert(r.patches))).toBe(t);
   });
 
+  const A = '- [x] [A](https://youtu.be/sample_0001)';
+  const B = '- [x] [B](https://www.youtube.com/watch?v=sample_0002)';
+  it.each([
+    ['LF, last line without a final newline', 'a\n' + A, 'a\n' + A + '\n' + B],
+    ['CRLF with an earlier CRLF line, last line without a final newline', 'x\r\na\r\n' + A, 'x\r\na\r\n' + A + '\r\n' + B],
+    ['a single-line file', A, A + '\n' + B],
+    // shortcut: with one CRLF line before the deleted last line, the intermediate text has no EOL left to copy, so the file ends up LF
+    ['CRLF with a single earlier line (EOL lost in between)', 'a\r\n' + A, 'a\n' + A + '\n' + B],
+  ])('WR-7: undo of a delete after a later append keeps the lines apart: %s', (_n, t, expected) => {
+    const any: Ctx = { rule: 'any', section: '' };
+    const un = ok(editText(t, { kind: 'unmark', video: { id: 'sample_0001', title: 'A' }, ctx: any }));
+    const add = ok(editText(un.text, { kind: 'mark', video: { id: 'sample_0002', title: 'B' }, ctx: any }));
+    const undone = ok(editText(add.text, { kind: 'patches', patches: invert(un.patches) }));
+    expect(undone.text).toBe(expected);
+    expect(parseList(undone.text).map(l => l.id).filter(Boolean)).toEqual(['sample_0001', 'sample_0002']);
+  });
+
   it('WR-4: checked unmarks every checked line with the ID', () => {
     const t = '- [x] [A](https://youtu.be/sample_0001)\n- [X] [A](https://youtu.be/sample_0001)\n';
     const r = ok(editText(t, { kind: 'unmark', video: { id: 'sample_0001', title: 'A' }, ctx }));
