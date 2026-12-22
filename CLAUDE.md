@@ -41,12 +41,12 @@ Planned; update each line as its file is built.
   - `settings.ts`: `DEFAULTS`, `withDefaults`, `setDetection` (§9.3, DET-3).
   - `lines.ts`: `splitText`, `joinText`, `dominantEol` (each line keeps its own EOL), `formatLine`, `applyPatches` (null on conflict) and `invert` (WR-5, WR-7, D-07).
   - `edit.ts`: `planMark`, `planUnmark` and `editText`, which is the only entry point for writes; undo is `editText(text, { kind: 'patches', patches: invert(prev) })` (WR-1 to WR-4, D-07).
-  - `place.ts`: `placeFor` (§3.2, WH-1).
+  - `place.ts`: `placeFor` (§3.2, WH-1, D-12, D-13). Built.
   - `testvideo.ts`: `testVideo` (the §7.3 table as a `TestKind`, through `decide` with the other option off, SD-3), `testDetails`, `samples` (SD-4) and `TEST_TEXT` (message keys).
   - `url.ts`: `toRawUrl` (SF-2): https only, GitHub `blob` links to raw. Built.
 - `src/content/`: the content script.
-  - `selectors.ts` holds **every** YouTube selector (YT-4), with values from `docs/spike-report.md`.
-  - `cards.ts`: `findCards` (outermost card only, YT-5) and `readCard`.
+  - `selectors.ts` holds **every** YouTube selector (YT-4), with values from `docs/spike-report.md` §6. Built. `AD` is unverified and `MEMBERS` depends on class names (`requirements.md` §16).
+  - `cards.ts`: `findCards` (outermost card only, YT-5) and `readCard` (null for ads, collections and cards with no video link, DET-6, D-20). Built.
   - `marks.ts`: data attributes and the badge on cards (D-09).
   - `styles.ts`: the one page stylesheet.
   - `badge.ts`, `button.ts`, `toast.ts`: Shadow DOM UI.
