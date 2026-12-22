@@ -250,3 +250,37 @@ describe('Appearance tab: the preview (SA-6)', () => {
     expect($('preview').querySelectorAll('.thumb')).toHaveLength(2);
   });
 });
+
+describe('Appearance tab: the range and the control in use (§8.3, Task 14 leftovers)', () => {
+  it('the range has an aria-valuetext with the percent, kept in step with the value', async () => {
+    await boot();
+    const range = $('strength') as HTMLInputElement;
+    expect(range.getAttribute('aria-valuetext')).toBe('62%');
+    range.value = '40';
+    range.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(range.getAttribute('aria-valuetext')).toBe('40%');
+    expect($('strengthValue').textContent).toBe('40%');
+  });
+
+  it('a storage echo with the old value does not overwrite the text field in use', async () => {
+    await boot({ badgeText: 'Seen' });
+    const field = $('badgeText') as HTMLInputElement;
+    field.focus();
+    expect(document.activeElement).toBe(field);
+    field.value = 'Visto';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    changed.forEach((l) => l({ settings: { newValue: local.settings } }, 'local')); // still the old "Seen": the debounce has not saved yet
+    await idle();
+    expect(field.value).toBe('Visto');
+    expect(badge().querySelector('.label')!.textContent).toBe('Visto');
+  });
+
+  it('control: a field that is not in use follows the stored value', async () => {
+    await boot({ badgeText: 'Seen' });
+    const field = $('badgeText') as HTMLInputElement;
+    expect(document.activeElement).not.toBe(field);
+    local.settings = { ...saved(), badgeText: 'Visto' };
+    changed.forEach((l) => l({ settings: { newValue: local.settings } }, 'local'));
+    await vi.waitFor(() => expect(field.value).toBe('Visto'));
+  });
+});

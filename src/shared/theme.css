@@ -35,7 +35,7 @@
 }
 
 :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
-/* On lime surfaces the ring is ink (§8.3). */
+/* Ink ring where the ring is drawn ON lime (§8.3): the header and what sits in it, and (inset) a checked option. Never on a lime button on a dark page: the ring is outside it, on the page. */
 .on-lime:focus-visible, .on-lime :focus-visible { outline-color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) {

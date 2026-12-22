@@ -22,6 +22,7 @@ export function initAppearanceTab(first: State): (s: State) => void {
     const live = { ...state.settings, dimStrength: Number(range.value), badgeText: field.value };
     const { showBadge } = appearanceView(live);
     $('strengthValue').textContent = `${range.value}%`;
+    range.setAttribute('aria-valuetext', `${range.value}%`); // a screen reader says "62%", not "62"
     $('preview').dataset.mode = live.mode;
     $('seenArt').style.opacity = live.mode === 'dim' ? String(dimOpacity(live.dimStrength)) : ''; // the same formula as the page (SA-2)
     renderBadge($('seenBadge'), live, false);
