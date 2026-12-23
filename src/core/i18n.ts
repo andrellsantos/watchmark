@@ -40,7 +40,7 @@ export function readAgo(lang: Language, readAt: number, now: number): string {
 /** PO-7: "yesterday at 9:14 PM", in local time. Older than yesterday: the date. */
 export function readWhen(lang: Language, readAt: number, now: number): string {
   const d = new Date(readAt);
-  const time = new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' }).format(d);
+  const time = new Intl.DateTimeFormat(lang, { timeStyle: 'short' }).format(d);
   const day = (x: Date) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
   const today = new Date(now);
   const yesterday = new Date(now);

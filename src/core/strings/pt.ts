@@ -27,11 +27,9 @@ export const pt: Record<Key, string> = {
   badgeSeen: 'Já vi',
 
   // Popup
-  popupCount: 'de {total} vídeos desta página já vistos',
-  popupCountV2: '{seen} de {total} já vistos aqui',
+  popupCount: '{seen} de {total} já vistos aqui',
   popupOff: 'Marcação desligada',
   popupNotYouTube: 'Abra o YouTube para ver suas marcas',
-  popupShowLabel: 'Como mostrar os vídeos vistos',
   modeDim: 'Esmaecer',
   modeBadge: 'Só selo',
   modeHide: 'Ocultar',
@@ -40,9 +38,6 @@ export const pt: Record<Key, string> = {
   readMinAgo: 'lido há {n} min',
   readHoursAgo: 'lido há {n} h',
   readDaysAgo: 'lido há {n} d',
-  videoCountOne: '1 vídeo',
-  videoCountMany: '{n} vídeos',
-  popupFileMeta: '{count}, {ago}',
   popupPendingOne: '1 marcação esperando para ser gravada em {file}',
   popupPendingMany: '{n} marcações esperando para serem gravadas em {file}',
   popupPendingOneNoName: '1 marcação esperando para ser gravada na sua lista',
@@ -52,15 +47,14 @@ export const pt: Record<Key, string> = {
   chooseFile: 'Escolher arquivo',
   createFile: 'Criar um arquivo novo',
   expiredTitle: 'Libere o arquivo de novo',
-  expiredBody: 'Até lá, a página usa a última leitura de {file}, de {when}, com {count}.',
-  expiredBodyNoRead: 'Até lá, a página não tem lista de {file}.',
+  expiredBody: 'Por enquanto vale a última leitura, de {date}.',
+  expiredBodyNoRead: 'Por enquanto a página não tem lista de {file}.', // [Proposed]
   allowAccess: 'Liberar acesso',
   useAnotherFile: 'Trocar de arquivo',
   whenToday: 'hoje às {time}',
   whenYesterday: 'ontem às {time}',
   whenDate: '{date} às {time}',
   switchLabel: 'Marcação ligada ou desligada',
-  rereadLabel: 'Ler o arquivo de novo',
 
   // Settings: MD file
   navFile: 'Arquivo MD',

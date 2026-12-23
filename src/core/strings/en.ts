@@ -25,11 +25,9 @@ export const en = {
   badgeSeen: 'Seen',
 
   // Popup
-  popupCount: 'of {total} videos on this page already seen',
-  popupCountV2: '{seen} of {total} seen here',
+  popupCount: '{seen} of {total} seen here',
   popupOff: 'Marking is off',
   popupNotYouTube: 'Open YouTube to see your marks',
-  popupShowLabel: 'How to show seen videos',
   modeDim: 'Dim',
   modeBadge: 'Badge only',
   modeHide: 'Hide',
@@ -38,9 +36,6 @@ export const en = {
   readMinAgo: 'read {n} min ago',
   readHoursAgo: 'read {n} h ago',
   readDaysAgo: 'read {n} d ago',
-  videoCountOne: '1 video',
-  videoCountMany: '{n} videos',
-  popupFileMeta: '{count}, {ago}',
   popupPendingOne: '1 mark waiting to be written to {file}',
   popupPendingMany: '{n} marks waiting to be written to {file}',
   popupPendingOneNoName: '1 mark waiting to be written to your list',
@@ -50,15 +45,14 @@ export const en = {
   chooseFile: 'Choose file',
   createFile: 'Create a new file',
   expiredTitle: 'Allow the file again',
-  expiredBody: 'Until then, the page uses the last read of {file}, from {when}, with {count}.',
-  expiredBodyNoRead: 'Until then, the page has no list from {file}.',
+  expiredBody: 'For now, the last read is used, from {date}.',
+  expiredBodyNoRead: 'For now, the page has no list from {file}.', // [Proposed]
   allowAccess: 'Allow access',
   useAnotherFile: 'Use another file',
   whenToday: 'today at {time}',
   whenYesterday: 'yesterday at {time}',
   whenDate: '{date} at {time}',
   switchLabel: 'Marking on or off',
-  rereadLabel: 'Read the file again',
 
   // Settings: MD file
   navFile: 'MD file',

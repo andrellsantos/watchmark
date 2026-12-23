@@ -2,54 +2,39 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=360">
+  <meta name="viewport" content="width=280">
   <title>Watchmark</title>
   <link rel="stylesheet" href="../shared/theme.css">
   <link rel="stylesheet" href="./popup.css">
 </head>
 <body>
-  <header>
-    <div class="top">
-      <span class="brand" data-i18n="extName"></span>
-      <button id="switch" class="switch" type="button" role="switch" aria-checked="true" data-i18n-label="switchLabel" data-views="connected off not-youtube"><span class="track"><span class="knob"></span></span></button>
-    </div>
-    <p id="count" class="count" data-views="connected off not-youtube"><span id="big" class="big"></span><span id="rest" class="rest"></span></p>
-    <h1 id="firstUseTitle" class="state-title" data-views="first-use" data-i18n="firstUseTitle"></h1>
-    <h1 id="expiredTitle" class="state-title" data-views="expired" data-i18n="expiredTitle"></h1>
+  <header class="top">
+    <svg class="logo" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#C8F04A"/><path d="M6.5 12.5l3.8 3.8 7.2-8" fill="none" stroke="#15180E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="brand" data-i18n="extName"></span>
+    <button id="switch" class="switch" type="button" role="switch" aria-checked="true" data-i18n-label="switchLabel" data-views="connected off not-youtube expired"><span class="track"><span class="knob"></span></span></button>
   </header>
 
   <main>
-    <section id="status" data-views="connected off not-youtube">
-      <p id="showLabel" class="muted" data-i18n="popupShowLabel"></p>
-      <div class="modes seg" role="radiogroup" aria-labelledby="showLabel">
-        <label><input type="radio" name="mode" value="dim"><span data-i18n="modeDim"></span></label>
-        <label><input type="radio" name="mode" value="badge"><span data-i18n="modeBadge"></span></label>
-        <label><input type="radio" name="mode" value="hide"><span data-i18n="modeHide"></span></label>
-      </div>
-      <div id="fileRow" class="file">
-        <div class="file-text">
-          <p id="fileName" class="mono"></p>
-          <p id="fileMeta" class="muted"></p>
-          <p id="filePending" class="muted" hidden></p>
-        </div>
-        <button id="reread" class="btn secondary icon" type="button" data-i18n-label="rereadLabel">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
-        </button>
-      </div>
-      <button id="openSettings" class="btn primary" type="button" data-i18n="openSettings"></button>
+    <section id="status" class="row" data-views="connected off not-youtube">
+      <p id="count" class="count"></p>
+      <button id="openSettings" class="btn icon" type="button" data-i18n-label="openSettings">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>
+      </button>
     </section>
 
-    <section id="firstUse" data-views="first-use">
-      <p class="muted body" data-i18n="firstUseBody"></p>
+    <section id="firstUse" class="state" data-views="first-use">
+      <h1 id="firstUseTitle" class="state-title" data-i18n="firstUseTitle"></h1>
+      <p id="firstUseBody" class="muted help" data-i18n="firstUseBody"></p>
       <button id="chooseFile" class="btn primary" type="button" data-open="#file" data-i18n="chooseFile"></button>
-      <button id="createFile" class="btn secondary" type="button" data-open="?create=1#file" data-i18n="createFile"></button>
+      <button id="createFile" class="link" type="button" data-open="?create=1#file" data-i18n="createFile"></button>
     </section>
 
-    <section id="expired" data-views="expired">
-      <p id="expiredBody" class="muted body"></p>
-      <p id="expiredPending" class="muted body" hidden></p>
+    <section id="expired" class="state" data-views="expired">
+      <h1 id="expiredTitle" class="state-title" data-i18n="expiredTitle"></h1>
+      <p id="expiredBody" class="muted help"></p>
+      <p id="expiredPending" class="muted help" hidden></p>
       <button id="allow" class="btn primary" type="button" data-i18n="allowAccess"></button>
-      <button id="another" class="btn secondary" type="button" data-open="#file" data-i18n="useAnotherFile"></button>
+      <button id="another" class="link" type="button" data-open="#file" data-i18n="useAnotherFile"></button>
     </section>
   </main>
 

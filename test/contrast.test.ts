@@ -24,7 +24,6 @@ describe('contrast (§8.4, §8.6): every text pair the UI uses is at least 4.5:1
     ['muted', 'white'], ['muted', 'surface'], // help text, inactive tabs, placeholders
   ])('%s on %s', (fg, bg) => {
     const r = ratio(token(fg), token(bg));
-    console.log(`contrast ${fg} on ${bg}: ${r.toFixed(2)}`);
     expect(r).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -42,7 +41,6 @@ describe('contrast (§8.4, §8.6): every text pair the UI uses is at least 4.5:1
 
   it('non-text: the field border and the inactive check #85896F on white are at least 3:1 (WCAG 1.4.11)', () => {
     const r = ratio(token('field-border'), token('white'));
-    console.log(`contrast field-border on white: ${r.toFixed(2)}`);
     expect(r).toBeGreaterThanOrEqual(3);
     expect(ratio('#85896F', '#FFFFFF')).toBeGreaterThanOrEqual(3);
   });

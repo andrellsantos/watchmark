@@ -47,7 +47,7 @@ describe('dictionaries and t (LG-4, LG-5, LG-7, AC-17, D-30)', () => {
     const now = new Date(2026, 11, 23, 10, 0).getTime();
     const older = new Date(2026, 11, 19, 7, 30).getTime();
     expect(sp(readWhen('en-US', older, now))).toBe('Dec 19, 2026 at 7:30 AM');
-    expect(readWhen('pt-BR', older, now)).toBe('19 de dez. de 2026 às 7:30');
+    expect(readWhen('pt-BR', older, now)).toBe('19 de dez. de 2026 às 07:30');
   });
   it('SA-8, LG-6: badgeLabel', () => {
     expect(badgeLabel({ badgeText: null, language: 'en-US' })).toEqual({ text: 'Seen', name: 'Seen' });
@@ -60,7 +60,7 @@ describe('dictionaries and t (LG-4, LG-5, LG-7, AC-17, D-30)', () => {
     expect(newFile('pt-BR')).toEqual({ name: 'videos-vistos.md', text: '# Vídeos vistos\n' });
   });
   it('parts: placeholders apart for bold numbers', () => {
-    expect(parts('en-US', 'popupCountV2', { seen: 4, total: 9 })).toEqual([{ value: '4' }, ' of ', { value: '9' }, ' seen here']);
-    expect(parts('pt-BR', 'popupCountV2', { seen: 1234, total: 2000 })).toEqual([{ value: '1.234' }, ' de ', { value: '2.000' }, ' já vistos aqui']);
+    expect(parts('en-US', 'popupCount', { seen: 4, total: 9 })).toEqual([{ value: '4' }, ' of ', { value: '9' }, ' seen here']);
+    expect(parts('pt-BR', 'popupCount', { seen: 1234, total: 2000 })).toEqual([{ value: '1.234' }, ' de ', { value: '2.000' }, ' já vistos aqui']);
   });
 });
