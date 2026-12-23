@@ -37,8 +37,11 @@ describe('dictionaries and t (LG-4, LG-5, LG-7, AC-17, D-30)', () => {
     expect(formatNumber('en-US', 1234)).toBe('1,234');
     expect(formatNumber('pt-BR', 1234)).toBe('1.234');
     const now = new Date(2026, 11, 23, 10, 0).getTime();
-    expect(readAgo('en-US', now - 120_000, now)).toBe('read 2 min ago'); // the 0.1.0 keys; Task 6 adds the "Connected, …" forms
-    expect(readAgo('pt-BR', now - 120_000, now)).toBe('lido há 2 min');
+    expect(readAgo('en-US', now - 120_000, now)).toBe('Connected, read 2 min ago');
+    expect(readAgo('pt-BR', now - 120_000, now)).toBe('Conectado, lido há 2 min');
+    expect(readAgo('en-US', now - 3 * 3600_000, now)).toBe('Connected, read 3 h ago');
+    expect(readAgo('pt-BR', now - 2 * 86400_000, now)).toBe('Conectado, lido há 2 d');
+    expect(readAgo('pt-BR', now, now)).toBe('Conectado, lido agora');
     const yesterday = new Date(2026, 11, 22, 21, 14).getTime();
     expect(sp(readWhen('en-US', yesterday, now))).toBe('yesterday at 9:14 PM');
     expect(readWhen('pt-BR', yesterday, now)).toBe('ontem às 21:14');

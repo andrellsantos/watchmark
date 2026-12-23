@@ -38,8 +38,8 @@ describe('popupView (PO-5 to PO-8)', () => {
   });
 });
 
-describe('readAgo (kept for the settings status line)', () => {
-  it.each([[0, 'read just now'], [30e3, 'read just now'], [60e3, 'read 1 min ago'], [120e3, 'read 2 min ago'], [59 * 60e3, 'read 59 min ago'], [3600e3, 'read 1 h ago'], [3 * 3600e3, 'read 3 h ago'], [24 * 3600e3, 'read 1 d ago'], [2 * 86400e3, 'read 2 d ago']])(
+describe('readAgo (the settings status line, SF-11)', () => {
+  it.each([[0, 'Connected, read just now'], [30e3, 'Connected, read just now'], [60e3, 'Connected, read 1 min ago'], [120e3, 'Connected, read 2 min ago'], [59 * 60e3, 'Connected, read 59 min ago'], [3600e3, 'Connected, read 1 h ago'], [3 * 3600e3, 'Connected, read 3 h ago'], [24 * 3600e3, 'Connected, read 1 d ago'], [2 * 86400e3, 'Connected, read 2 d ago']])(
     'readAgo %i ms → %s', (ms, text) => expect(readAgo('en-US', 1_000_000, 1_000_000 + ms)).toBe(text));
 });
 

@@ -76,10 +76,10 @@ const routingRows: { source: Settings['source']; write: boolean; state: FileStat
   { source: 'url', write: true, state: 'ok', to: 'overrides', on: 'toastLocalMarked', off: 'toastLocalUnmarked', vars: {} },
   { source: 'url', write: false, state: 'none', to: 'overrides', on: 'toastLocalMarked', off: 'toastLocalUnmarked', vars: {} },
   { source: 'text', write: true, state: 'none', to: 'text', on: 'toastAdded', off: 'toastRemoved', vars: { file: 'your pasted list' } },
-  { source: 'text', write: false, state: 'ok', to: 'overrides', on: 'toastLocalMarked', off: 'toastLocalUnmarked', vars: {} },
+  { source: 'text', write: false, state: 'ok', to: 'text', on: 'toastAdded', off: 'toastRemoved', vars: { file: 'your pasted list' } }, // WR-12: pasted text ignores the switch
 ];
 
-describe('WR-8, WR-9: where a mark is written', () => {
+describe('WR-8, WR-12: where a mark is written', () => {
   it.each(routingRows)('mark: %o', async (row) => {
     make({ settings: { source: row.source, writeOnMark: row.write, text: '# Pasted\n' }, state: row.state });
     const r = await handleMark({ video: vid(A), seen: true }, deps);
@@ -98,6 +98,25 @@ describe('WR-8, WR-9: where a mark is written', () => {
     expect(w.file.includes('[x]')).toBe(row.to !== 'file');
     expect(w.settings.text.includes('[x]')).toBe(row.to !== 'text');
     expect(w.overrides[A] === false).toBe(row.to === 'overrides');
+  });
+
+  it('WR-12: pasted text with writing off still edits the text: no override, the text toast, and Undo removes the line', async () => {
+    make({ settings: { source: 'text', writeOnMark: false, text: '# Pasted\n' } });
+    const m = await handleMark({ video: vid(A), seen: true }, deps);
+    expect(m).toMatchObject({ ok: true, message: 'toastAdded', vars: { file: 'your pasted list' }, undo: { where: 'text' } });
+    expect(w.settings.text).toBe(`# Pasted\n- [x] [T ${A}](${link(A)})\n`);
+    expect(w.overrides).toEqual({});
+    expect(w.editCalls).toBe(0);
+    expect(await handleUndo(undoOf(m), deps)).toMatchObject({ ok: true });
+    expect(w.settings.text).toBe('# Pasted\n');
+    expect(w.overrides).toEqual({});
+  });
+
+  it('WR-8: a file source with writing off still takes the override path', async () => {
+    make({ settings: { source: 'file', writeOnMark: false } });
+    expect(await handleMark({ video: vid(A), seen: true }, deps)).toMatchObject({ ok: true, message: 'toastLocalMarked', undo: { where: 'local' } });
+    expect(w.overrides).toEqual({ [A]: true });
+    expect(w.file).toBe('# Seen\n');
   });
 
   it('writeOnMark off with a file source never touches the file', async () => {

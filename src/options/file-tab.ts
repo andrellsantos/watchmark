@@ -1,14 +1,15 @@
-// The MD file tab (§7.1): source, file picker and permission, rule, sync, count, content and line table.
+// The MD file tab (§7.1): the source and only the controls it needs (SF-11), file picker and permission, rule, sync, and the video list (SF-12).
 import { buildIndex, seenCount } from '../core/match';
-import { formatNumber, newFile, t, type Key } from '../core/i18n';
+import { newFile, plural, t, type Key } from '../core/i18n';
 import { parseList } from '../core/parse';
 import type { Rule, Source } from '../core/types';
 import { toRawUrl } from '../core/url';
 import { fileState } from '../shared/file-errors';
 import { loadHandle, storeHandle } from '../shared/handle';
 import { listText, saveSettings, type State } from '../shared/storage';
+import { pendingNote } from '../popup/view';
 import { mountRows } from './rows';
-import { cleanSection, fileStatusKey, fileTabView } from './view';
+import { cleanSection, fileTabView, statusLine } from './view';
 
 // requestPermission and the pickers are not in TypeScript's DOM lib yet.
 type Handle = FileSystemFileHandle & { requestPermission(d: { mode: 'read' | 'readwrite' }): Promise<PermissionState> };
@@ -44,20 +45,25 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
   function render(next: State) {
     state = next;
     const { settings, cache, overrides } = next;
+    const lang = settings.language;
     const v = fileTabView(settings, cache, hasPicker);
 
     for (const r of radios('source')) {
       r.checked = r.value === settings.source;
       r.closest('label')!.hidden = !v.sources.includes(r.value as Source);
     }
-    for (const p of document.querySelectorAll<HTMLElement>('[data-panel]')) p.hidden = p.dataset.panel !== settings.source;
+    $('panelFile').hidden = !v.showFileRow;
+    $('panelUrl').hidden = !v.showAddress;
+    $('panelText').hidden = !v.showTextBox;
 
-    const lang = settings.language;
-    const key = fileStatusKey(cache.state);
     $('fileName').textContent = cache.name || t(lang, 'fileNone');
-    $('fileStatus').textContent = key ? t(lang, key, { file: cache.name }) : '';
+    $('fileStatus').textContent = statusLine(lang, cache, Date.now());
+    const note = pendingNote(lang, settings, next.pending.length, cache.name); // PO-15
+    $('pendingLine').textContent = note ?? '';
+    $('pendingLine').hidden = !note;
     $('allow').hidden = !handleLoaded || !(v.showAllow || (allowParam && handle !== null));
-    $('changeFile').hidden = !hasPicker;
+    $('readAgain').hidden = $('readAgainUrl').hidden = !v.showReadAgain;
+    $('changeFile').hidden = !v.showChangeFile || !hasPicker;
     $('createFile').hidden = !hasPicker || params.get('create') !== '1';
     if (document.activeElement !== $('url')) $<HTMLInputElement>('url').value = settings.url;
     $('urlStatus').textContent = settings.source === 'url' && cache.state === 'error' ? t(lang, 'errRead', { file: settings.url }) : '';
@@ -65,18 +71,18 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
     for (const r of radios('rule')) r.checked = r.value === settings.rule;
     $('sectionField').hidden = !v.showSection;
     if (document.activeElement !== $('section')) $<HTMLInputElement>('section').value = settings.section;
+    $('autoRow').hidden = !v.showAutoReload;
+    $('writeRow').hidden = !v.showSave;
+    $('syncGroup').hidden = !v.showAutoReload && !v.showSave;
     $('autoSwitch').setAttribute('aria-checked', String(settings.autoReload));
     $('writeSwitch').setAttribute('aria-checked', String(settings.writeOnMark));
-    $<HTMLButtonElement>('writeSwitch').disabled = v.writeDisabled; // SF-6
 
     const text = listText(settings, cache);
-    content.readOnly = !v.contentEditable; // SF-8
-    if (timer === undefined && content.value !== text) content.value = text; // never overwrite what the user typed and has not saved yet
+    if (v.showTextBox && timer === undefined && content.value !== text) content.value = text; // never overwrite what the user typed and has not saved yet
 
     const lines = parseList(text);
     const n = seenCount(buildIndex(lines, settings.rule, settings.section, overrides));
-    $('big').textContent = formatNumber(lang, n); // SF-7, LG-7
-    $('bigText').textContent = t(lang, n === 1 ? 'listCountOne' : 'listCountMany');
+    $('rowsTitle').textContent = plural(lang, n, 'listTitleOne', 'listTitleMany', { count: n }); // SF-12, D-30, LG-7
     drawRows(lines, settings.rule, settings.section, lang);
   }
 
@@ -133,23 +139,26 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
     } catch (e) { fail(e); }
   }
 
-  // SF-2: the permission is asked for that one origin, as the first await of the click (a keypress counts too). Denied or invalid changes nothing.
-  async function useUrl() {
-    const say = (key: Key | null, site = '') => {
-      $('urlMessage').textContent = key ? t(state.settings.language, key, { site }) : '';
-      $('urlMessage').hidden = !key;
-    };
-    say(null);
+  const sayUrl = (key: Key | null, site = '') => {
+    $('urlMessage').textContent = key ? t(state.settings.language, key, { site }) : '';
+    $('urlMessage').hidden = !key;
+  };
+  const reread = () => void chrome.runtime.sendMessage({ type: 'reread' }).catch((e) => console.warn('Watchmark: reading again failed', e));
+
+  // SF-2, SF-13, D-33: the permission is asked for that one origin, as the first await of the key press or click. Denied or invalid changes nothing.
+  async function confirmUrl() {
+    sayUrl(null);
     const raw = toRawUrl($<HTMLInputElement>('url').value);
-    if (!raw) return say('errUrlInvalid');
+    if (!raw) return sayUrl('errUrlInvalid');
     const { origin, host } = new URL(raw);
     try {
-      if (!(await chrome.permissions.request({ origins: [origin + '/*'] }))) return say('errUrlDenied', host);
+      if (!(await chrome.permissions.request({ origins: [origin + '/*'] }))) return sayUrl('errUrlDenied', host);
+      $<HTMLInputElement>('url').value = raw; // a GitHub page address now reads as the raw one, also while the field has focus
       await saveSettings({ source: 'url', url: raw });
       await chrome.runtime.sendMessage({ type: 'reread', fresh: true }); // FA-9
     } catch (e) {
       console.warn('Watchmark: asking for the address failed', e);
-      say('errUrlDenied', host);
+      sayUrl('errUrlDenied', host);
     }
   }
 
@@ -167,8 +176,10 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
   $('changeFile').addEventListener('click', () => void changeFile());
   $('createFile').addEventListener('click', () => void createFile());
   $('allow').addEventListener('click', () => void allow());
-  $('useUrl').addEventListener('click', () => void useUrl());
-  $('url').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') void useUrl(); });
+  $('readAgain').addEventListener('click', reread);
+  // SF-13: a changed address is confirmed (permission first); the saved one is just read again.
+  $('readAgainUrl').addEventListener('click', () => { if ($<HTMLInputElement>('url').value.trim() === state.settings.url) reread(); else void confirmUrl(); });
+  $('url').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') void confirmUrl(); });
 
   render(first);
   void loadHandle().catch(() => null).then((h) => {

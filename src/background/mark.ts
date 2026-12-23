@@ -1,4 +1,4 @@
-// Where a mark is written (WR-1 to WR-9). Callers run these through one serial() queue (WR-6, D-08).
+// Where a mark is written (WR-1 to WR-12). Callers run these through one serial() queue (WR-6, D-08).
 import { editText } from '../core/edit';
 import { invert } from '../core/lines';
 import type { Cache, EditAction, Patch, PendingMark, Settings } from '../core/types';
@@ -52,7 +52,7 @@ export async function handleMark(req: { video: { id: string; title: string }; se
   const st = await deps.load();
   const { settings, cache, overrides } = st;
   const { id } = req.video;
-  if (settings.source === 'url' || !settings.writeOnMark) { // WR-8
+  if (settings.source === 'url' || (settings.source === 'file' && !settings.writeOnMark)) { // WR-8; pasted text always edits the text (WR-12)
     await deps.saveOverrides({ ...overrides, [id]: req.seen });
     const dropped = await dropPending(st, id, deps);
     return {
@@ -60,7 +60,7 @@ export async function handleMark(req: { video: { id: string; title: string }; se
       undo: { where: 'local', id, before: id in overrides ? overrides[id] : null, ...(dropped && { pending: { id, before: dropped } }) },
     };
   }
-  const where = settings.source === 'text' ? 'text' : 'file'; // WR-9
+  const where = settings.source === 'text' ? 'text' : 'file'; // WR-12
   // TS-3, D-15: no check of the stored cache.state here. editFile answers with the live state, so a stale `locked` cannot block marks.
   const action = markAction(req.video, req.seen, settings);
   const r = await apply(where, action, st, deps, 'errGeneric', (name, patches) =>

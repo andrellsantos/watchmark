@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULTS } from '../src/core/settings';
 import type { Cache, Settings } from '../src/core/types';
-import { cleanSection, fileStatusKey, fileTabView, tabFromHash } from '../src/options/view';
+import { cleanSection, fileStatusKey, fileTabView, statusLine, tabFromHash } from '../src/options/view';
 
 type Fake = { name: string; requestPermission: ReturnType<typeof vi.fn>; createWritable: ReturnType<typeof vi.fn> };
 const calls: string[] = [];
@@ -23,23 +23,18 @@ describe('tabFromHash (§7)', () => {
   });
 });
 
-describe('fileTabView (SF-4, SF-6, SF-8, FA-8)', () => {
-  it('file source: all three sources, write on, content read-only, no section, no allow', () => {
-    expect(fileTabView(fileSettings(), cacheOf(), true)).toEqual({
-      sources: ['file', 'url', 'text'], writeDisabled: false, contentEditable: false, showSection: false, showAllow: false,
-    });
+describe('fileTabView (SF-11, SF-4, FA-8)', () => {
+  // The SF-11 table: file, web, pasted text.
+  it.each([
+    ['file', { showFileRow: true, showAddress: false, showTextBox: false, showReadAgain: true, showChangeFile: true, showAutoReload: true, showSave: true }],
+    ['url', { showFileRow: false, showAddress: true, showTextBox: false, showReadAgain: true, showChangeFile: false, showAutoReload: true, showSave: false }],
+    ['text', { showFileRow: false, showAddress: false, showTextBox: true, showReadAgain: false, showChangeFile: false, showAutoReload: false, showSave: false }],
+  ] as const)('SF-11: %s source', (source, want) => {
+    expect(fileTabView(fileSettings({ source }), cacheOf(), true)).toMatchObject(want);
   });
   it('FA-8: without the picker API, file is left out', () => {
     expect(fileTabView(fileSettings(), cacheOf(), false).sources).toEqual(['url', 'text']);
-  });
-  it('SF-6: the write switch is disabled only for the web source', () => {
-    expect(fileTabView(fileSettings({ source: 'url' }), cacheOf(), true).writeDisabled).toBe(true);
-    expect(fileTabView(fileSettings({ source: 'text' }), cacheOf(), true).writeDisabled).toBe(false);
-  });
-  it('SF-8: the content is editable only for pasted text', () => {
-    expect(fileTabView(fileSettings({ source: 'text' }), cacheOf(), true).contentEditable).toBe(true);
-    expect(fileTabView(fileSettings({ source: 'url' }), cacheOf(), true).contentEditable).toBe(false);
-    expect(fileTabView(fileSettings({ source: 'file' }), cacheOf(), true).contentEditable).toBe(false);
+    expect(fileTabView(fileSettings(), cacheOf(), true).sources).toEqual(['file', 'url', 'text']);
   });
   it('SF-4: the section name shows only with the section rule', () => {
     expect(fileTabView(fileSettings({ rule: 'section' }), cacheOf(), true).showSection).toBe(true);
@@ -57,8 +52,28 @@ describe('SF-4: the section name is saved the way the heading parser reads it', 
   });
 });
 
+describe('statusLine (SF-11, FA-7)', () => {
+  const now = 10_000_000;
+  const line = (lang: 'en-US' | 'pt-BR', c: Partial<Cache>) => statusLine(lang, cacheOf(c), now);
+  it('SF-11: connected, with the time of the last read', () => {
+    expect(line('en-US', { readAt: now - 120_000 })).toBe('Connected, read 2 min ago');
+    expect(line('pt-BR', { readAt: now - 120_000 })).toBe('Conectado, lido há 2 min');
+    expect(line('en-US', { readAt: now - 5_000 })).toBe('Connected, read just now');
+    expect(line('pt-BR', { readAt: now - 5_000 })).toBe('Conectado, lido agora');
+    expect(line('en-US', { readAt: now - 3 * 3600_000 })).toBe('Connected, read 3 h ago');
+    expect(line('en-US', { readAt: now - 2 * 86400_000 })).toBe('Connected, read 2 d ago');
+  });
+  it('the 0.1.0 messages for the other states, with the file name', () => {
+    expect(line('en-US', { state: 'expired' })).toBe('Allow the file again');
+    expect(line('en-US', { state: 'missing' })).toBe('seen.md was moved or deleted.');
+    expect(line('pt-BR', { state: 'locked' })).toBe('seen.md está em uso por outro app. Tente de novo.');
+    expect(line('en-US', { state: 'error' })).toBe("Couldn't read seen.md.");
+    expect(line('en-US', { state: 'none', name: '' })).toBe('');
+  });
+});
+
 describe('fileStatusKey (FA-7)', () => {
-  it.each([['ok', 'fileConnected'], ['expired', 'expiredTitle'], ['missing', 'errMissing'], ['locked', 'errLocked'], ['error', 'errRead'], ['unsupported', 'errRead'], ['none', null]] as const)('%s -> %s', (state, key) => {
+  it.each([['ok', null], ['expired', 'expiredTitle'], ['missing', 'errMissing'], ['locked', 'errLocked'], ['error', 'errRead'], ['unsupported', 'errRead'], ['none', null]] as const)('%s -> %s', (state, key) => {
     expect(fileStatusKey(state)).toBe(key);
   });
 });
@@ -96,12 +111,12 @@ const fakeHandle = (perm: string | Error = 'granted'): Fake => ({
 });
 const abort = () => Object.assign(new Error('The user aborted a request.'), { name: 'AbortError' });
 
-async function boot(p: { settings?: Partial<Settings>; cache?: Cache; search?: string; hash?: string; picker?: boolean; handle?: Fake | null; slowHandle?: { release?: () => void } } = {}) {
+async function boot(p: { settings?: Partial<Settings>; cache?: Cache; search?: string; hash?: string; picker?: boolean; handle?: Fake | null; pending?: unknown[]; slowHandle?: { release?: () => void } } = {}) {
   vi.resetModules();
   calls.length = 0;
   handle = p.handle ?? null;
   gate = p.slowHandle ? new Promise<void>((r) => { p.slowHandle!.release = r; }) : Promise.resolve();
-  local = { settings: { ...DEFAULTS, ...p.settings }, cache: p.cache ?? cacheOf({ text: LIST }) };
+  local = { settings: { ...DEFAULTS, ...p.settings }, cache: p.cache ?? cacheOf({ text: LIST }), pending: p.pending ?? [] };
   changed = [];
   sendMessage = vi.fn(async () => { calls.push('reread'); return cacheOf(); });
   permRequest = vi.fn(async () => { calls.push('origin'); return true; });
@@ -125,7 +140,7 @@ async function boot(p: { settings?: Partial<Settings>; cache?: Cache; search?: s
   const doc = new DOMParser().parseFromString(readFileSync('src/options/options.html', 'utf8').replace(/<link[^>]*>/g, ''), 'text/html');
   document.body.innerHTML = doc.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, '');
   await import('../src/options/options');
-  await vi.waitFor(() => expect($('big').textContent).not.toBe(''));
+  await vi.waitFor(() => expect($('rowsTitle').textContent).not.toBe(''));
   if (!p.slowHandle) { await idle(); await idle(); } // the handle load settles
 }
 
@@ -239,32 +254,29 @@ describe('settings shell: header and language control (SG-1, SG-2, LG-1)', () =>
 
 describe('MD file tab: what the page shows', () => {
   it('LG-4: the page speaks the language of the settings', async () => {
-    await boot({ settings: { language: 'pt-BR' } });
+    await boot({ settings: { language: 'pt-BR' }, cache: cacheOf({ text: LIST, readAt: Date.now() - 120_000 }) });
     expect(document.querySelector('nav a[data-tab="file"]')!.textContent).toBe('Arquivo MD');
-    expect($('fileStatus').textContent).toBe('Conectado. A lista nunca sai do seu computador.');
-    expect($('bigText').textContent).toBe('vídeos vistos na lista');
+    expect($('fileStatus').textContent).toBe('Conectado, lido há 2 min');
+    expect($('rowsTitle').textContent).toBe('3 vídeos vistos na lista');
     expect([...document.querySelectorAll('#rows .pill')].map((p) => p.textContent).slice(0, 3)).toEqual(['Visto', 'Visto', 'Não conta']);
   });
   it('LG-3: a language change sets <html lang> and re-translates the shell and the open tab at once', async () => {
-    await boot();
+    await boot({ cache: cacheOf({ text: LIST, readAt: Date.now() - 120_000 }) });
     expect(document.documentElement.lang).toBe('en-US');
     expect(document.querySelector('nav a[data-tab="file"]')!.textContent).toBe('MD file');
-    expect($('bigText').textContent).toBe('seen videos in the list');
+    expect($('rowsTitle').textContent).toBe('3 seen videos in the list');
     await setLocal({ settings: { ...DEFAULTS, language: 'pt-BR' } });
     expect(document.documentElement.lang).toBe('pt-BR');
     expect(document.querySelector('nav a[data-tab="file"]')!.textContent).toBe('Arquivo MD');
-    expect($('bigText').textContent).toBe('vídeos vistos na lista');
-    expect($('fileStatus').textContent).toBe('Conectado. A lista nunca sai do seu computador.');
+    expect($('rowsTitle').textContent).toBe('3 vídeos vistos na lista');
+    expect($('fileStatus').textContent).toBe('Conectado, lido há 2 min');
   });
-  it('file source: name, status, count, text read-only, the rows (SF-1, SF-7, SF-8, SF-9)', async () => {
-    await boot();
+  it('file source: name, status, list title, no text box, the rows (SF-1, SF-11, SF-12)', async () => {
+    await boot({ cache: cacheOf({ text: LIST, readAt: Date.now() - 120_000 }) });
     expect($('fileName').textContent).toBe('seen.md');
-    expect($('fileStatus').textContent).toBe('Connected. The list never leaves your computer.');
-    expect($('big').textContent).toBe('3');
-    expect($('bigText').textContent).toBe('seen videos in the list');
-    const content = $('content') as HTMLTextAreaElement;
-    expect(content.value).toBe(LIST);
-    expect(content.readOnly).toBe(true);
+    expect($('fileStatus').textContent).toBe('Connected, read 2 min ago');
+    expect($('rowsTitle').textContent).toBe('3 seen videos in the list');
+    expect($('panelText').hidden).toBe(true); // SF-8, SF-11: a file shows no content box
     const rows = [...document.querySelectorAll('#rows [role="listitem"]')];
     expect(rows.map((r) => [...r.children].map((c) => c.textContent))).toEqual([
       ['Seen', 'A', 'aaaaaaaaaaa'], ['Seen', 'B', 'bbbbbbbbbbb'], ['Not counted', 'C', 'ccccccccccc'],
@@ -277,22 +289,33 @@ describe('MD file tab: what the page shows', () => {
 
   it('SF-7 and SF-9 follow the rule: any counts C too, section counts only that section', async () => {
     await boot({ settings: { rule: 'any' } });
-    expect($('big').textContent).toBe('4');
+    expect($('rowsTitle').textContent).toBe('4 seen videos in the list');
     await boot({ settings: { rule: 'section', section: 'investing' } });
-    expect($('big').textContent).toBe('3');
+    expect($('rowsTitle').textContent).toBe('3 seen videos in the list');
     expect([...document.querySelectorAll('#rows .pill')].map((p) => p.textContent)).toEqual(['Seen', 'Seen', 'Seen', 'No link', 'Not counted']);
   });
 
-  it('a count of 1 reads "seen video in the list"', async () => {
-    await boot({ cache: cacheOf({ text: '- [x] [A](https://www.youtube.com/watch?v=aaaaaaaaaaa)' }) });
-    expect($('big').textContent).toBe('1');
-    expect($('bigText').textContent).toBe('seen video in the list');
+  it.each([
+    ['en-US', 6, '6 seen videos in the list'], ['en-US', 1, '1 seen video in the list'], ['en-US', 0, '0 seen videos in the list'],
+    ['pt-BR', 6, '6 vídeos vistos na lista'], ['pt-BR', 1, '1 vídeo visto na lista'], ['pt-BR', 0, '0 vídeos vistos na lista'],
+  ] as const)('SF-12, D-30: the list title in %s with %i seen', async (language, n, title) => {
+    const text = Array.from({ length: n }, (_, i) => `- [x] [V${i}](https://www.youtube.com/watch?v=${String(i).padStart(11, 'a')})`).join('\n');
+    await boot({ settings: { language }, cache: cacheOf({ text }) });
+    expect($('rowsTitle').textContent).toBe(title);
+  });
+
+  it('SF-12: a line with no title shows "No title" (muted) in the title column, not as a status', async () => {
+    await boot({ cache: cacheOf({ text: '- [x] https://www.youtube.com/watch?v=aaaaaaaaaaa' }) });
+    const title = document.querySelector('#rows .title')!;
+    expect(title.textContent).toBe('No title');
+    expect(title.classList.contains('muted')).toBe(true);
+    expect(document.querySelector('#rows .pill')!.textContent).toBe('Seen');
   });
 
   it('SF-9: 5,000 lines render at most ~30 rows in the DOM', async () => {
     const big = Array.from({ length: 5000 }, (_, i) => `- [x] [Video ${i}](https://www.youtube.com/watch?v=${String(i).padStart(11, 'x')})`).join('\n');
     await boot({ cache: cacheOf({ text: big }) });
-    expect($('big').textContent).toBe('5,000'); // LG-7: Intl
+    expect($('rowsTitle').textContent).toBe('5,000 seen videos in the list'); // LG-7: Intl
     const n = document.querySelectorAll('#rows [role="listitem"]').length;
     expect(n).toBeGreaterThan(0);
     expect(n).toBeLessThanOrEqual(30);
@@ -321,12 +344,12 @@ describe('MD file tab: what the page shows', () => {
     await boot({ cache: cacheOf({ text: '', name: '', state: 'none' }) });
     expect($('fileName').textContent).toBe('No file chosen yet');
     expect($('fileStatus').textContent).toBe('');
-    expect($('big').textContent).toBe('0');
+    expect($('rowsTitle').textContent).toBe('0 seen videos in the list');
   });
 
   it('FA-8: without the picker API there is no "On this computer"', async () => {
     await boot({ picker: false, settings: { source: 'text' } });
-    const labels = [...document.querySelectorAll<HTMLElement>('#tab-file .segmented label')];
+    const labels = [...document.querySelectorAll<HTMLElement>('#tab-file .seg label')];
     expect(labels.filter((l) => !l.hidden).map((l) => l.textContent)).toEqual(['On the web', 'Paste text']);
   });
 });
@@ -345,17 +368,30 @@ describe('MD file tab: settings save at once (SF-3 to SF-10)', () => {
     expect($('panelUrl').hidden).toBe(false);
   });
 
-  it('SF-8, SF-6: the web source is read-only with the write switch disabled', async () => {
-    await boot({ settings: { source: 'url' } });
-    expect(($('content') as HTMLTextAreaElement).readOnly).toBe(true);
-    expect(($('writeSwitch') as HTMLButtonElement).disabled).toBe(true);
-    expect(($('autoSwitch') as HTMLButtonElement).disabled).toBe(false);
+  it.each([
+    ['file', { panelFile: false, panelUrl: true, panelText: true, readAgain: true, changeFile: true, auto: true, write: true }],
+    ['url', { panelFile: true, panelUrl: false, panelText: true, readAgain: true, changeFile: false, auto: true, write: false }],
+    ['text', { panelFile: true, panelUrl: true, panelText: false, readAgain: false, changeFile: false, auto: false, write: false }],
+  ] as const)('SF-11: %s source shows only what it needs', async (source, shown) => {
+    await boot({ settings: { source }, cache: cacheOf({ text: LIST }) });
+    const hidden = (id: string) => $(id).hidden;
+    expect([hidden('panelFile'), hidden('panelUrl'), hidden('panelText')]).toEqual([shown.panelFile, shown.panelUrl, shown.panelText]);
+    const visible = (id: string) => !$(id).closest('[hidden]');
+    expect(visible('readAgain') || visible('readAgainUrl')).toBe(shown.readAgain);
+    expect(visible('changeFile')).toBe(shown.changeFile);
+    expect($('autoRow').hidden).toBe(!shown.auto);
+    expect($('writeRow').hidden).toBe(!shown.write);
+    expect(($('writeSwitch') as HTMLButtonElement).disabled).toBe(false); // SF-6 is gone: the switch is hidden, not disabled
+    expect(document.querySelectorAll('textarea')).toHaveLength(1);
+    expect(($('content') as HTMLTextAreaElement).readOnly).toBe(false);
+    expect(document.getElementById('useUrl')).toBeNull();
   });
 
   it('SF-3: pasted text is editable and saves 300 ms after the last keystroke', async () => {
     await boot({ settings: { source: 'text', text: '' }, cache: cacheOf({ text: '' }) });
     const content = $('content') as HTMLTextAreaElement;
-    expect(content.readOnly).toBe(false);
+    expect($('panelText').hidden).toBe(false);
+    expect(document.querySelector('label[for="content"]')!.textContent).toBe('Video list');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const type = (v: string) => { content.value = v; content.dispatchEvent(new Event('input', { bubbles: true })); };
     type('- [x] [A](https://www.youtube.com/watch?v=aaaaaaaaaaa)');
@@ -365,7 +401,7 @@ describe('MD file tab: settings save at once (SF-3 to SF-10)', () => {
     expect(saved().text).toBe('');
     await vi.advanceTimersByTimeAsync(1);
     expect(saved().text).toBe('- [x] [A](https://www.youtube.com/watch?v=aaaaaaaaaaa)\n- [x] [B](https://www.youtube.com/watch?v=bbbbbbbbbbb)');
-    expect($('big').textContent).toBe('2');
+    expect($('rowsTitle').textContent).toBe('2 seen videos in the list');
   });
 
   it('the content box keeps the user text while a save is pending and another setting changes', async () => {
@@ -472,13 +508,13 @@ describe('the page draws before IndexedDB answers (ruling 2)', () => {
     const slow: { release?: () => void } = {};
     const h = fakeHandle();
     await boot({ slowHandle: slow, handle: h, cache: cacheOf({ text: LIST, state: 'expired' }) });
-    expect($('big').textContent).toBe('3');
+    expect($('rowsTitle').textContent).toBe('3 seen videos in the list');
     expect($('allow').hidden).toBe(true); // expired, but there is no handle to call yet
     await setLocal({ settings: { ...saved(), rule: 'any' } }); // a storage change inside the window is drawn
-    expect($('big').textContent).toBe('4');
+    expect($('rowsTitle').textContent).toBe('4 seen videos in the list');
     slow.release!();
     await vi.waitFor(() => expect($('allow').hidden).toBe(false));
-    expect($('big').textContent).toBe('4');
+    expect($('rowsTitle').textContent).toBe('4 seen videos in the list');
     click('allow');
     expect(h.requestPermission).toHaveBeenCalledOnce();
   });
@@ -599,45 +635,64 @@ describe('Allow access on this page (FA-5, spike check 5)', () => {
   });
 });
 
-describe('Web source: confirming the address (SF-2, SP-1)', () => {
+describe('Web source: confirming the address (SF-2, SF-13, D-33, SP-1)', () => {
   const web = { settings: { source: 'url' as const, url: '' } };
   const typeUrl = (v: string) => {
     const f = $('url') as HTMLInputElement;
     f.value = v;
     f.dispatchEvent(new Event('input', { bubbles: true }));
   };
+  const enter = () => $('url').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
-  it('the address field is enabled and there is a confirm button', async () => {
+  it('SF-11: the field is enabled, the read-again button is beside it, the help text is under it, and there is no "Use this address"', async () => {
     await boot(web);
     expect(($('url') as HTMLInputElement).disabled).toBe(false);
-    expect($('useUrl').textContent).toBe('Use this address');
+    expect(document.querySelector('label[for="url"]')!.textContent).toBe('Address of the .md file');
+    expect($('readAgainUrl').getAttribute('aria-label')).toBe('Read the file again');
+    expect($('readAgainUrl').classList.contains('btn') && $('readAgainUrl').classList.contains('icon')).toBe(true);
+    expect($('readAgainUrl').parentElement).toBe($('url').parentElement);
+    expect($('panelUrl').textContent).toContain('Read only. Marked videos are kept in the extension.');
+    expect(document.getElementById('useUrl')).toBeNull();
+    expect([...document.querySelectorAll('button')].some((b) => /use this address/i.test(b.textContent ?? ''))).toBe(false);
   });
 
-  it('asks for that one origin synchronously in the click; granted saves the converted address, then rereads', async () => {
+  it('Enter with a new address asks for that one origin synchronously; granted saves the converted address, then rereads (FA-9)', async () => {
     await boot(web);
     typeUrl('https://github.com/a/b/blob/main/seen.md');
-    click('useUrl');
-    expect(permRequest).toHaveBeenCalledOnce(); // synchronously: the click's user activation is alive
+    enter();
+    expect(permRequest).toHaveBeenCalledOnce(); // synchronously: nothing was awaited first, the key press's user activation is alive
     expect(permRequest).toHaveBeenCalledWith({ origins: ['https://raw.githubusercontent.com/*'] });
-    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledWith({ type: 'reread', fresh: true })); // FA-9
+    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledWith({ type: 'reread', fresh: true }));
     expect(saved().source).toBe('url');
     expect(saved().url).toBe('https://raw.githubusercontent.com/a/b/main/seen.md');
     expect(calls).toEqual(['origin', 'save', 'reread']);
   });
 
-  it('Enter in the field confirms too', async () => {
-    await boot(web);
+  it('the read-again button with a changed address does the same', async () => {
+    await boot({ settings: { source: 'url', url: 'https://old.example/a.md' } });
     typeUrl('https://example.com/seen-videos.md');
-    $('url').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    click('readAgainUrl');
+    expect(permRequest).toHaveBeenCalledOnce();
     expect(permRequest).toHaveBeenCalledWith({ origins: ['https://example.com/*'] });
-    await vi.waitFor(() => expect(saved().url).toBe('https://example.com/seen-videos.md'));
+    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledWith({ type: 'reread', fresh: true }));
+    expect(saved().url).toBe('https://example.com/seen-videos.md');
+    expect(calls).toEqual(['origin', 'save', 'reread']);
+  });
+
+  it('the read-again button with the saved address sends a plain reread and requests nothing', async () => {
+    await boot({ settings: { source: 'url', url: 'https://example.com/a.md' } });
+    click('readAgainUrl');
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'reread' });
+    expect(sendMessage).toHaveBeenCalledOnce();
+    expect(permRequest).not.toHaveBeenCalled();
+    expect(calls).toEqual(['reread']);
   });
 
   it('denied: shows a message, saves nothing, sends no reread', async () => {
     await boot({ settings: { source: 'url', url: 'https://old.example/a.md' } });
     permRequest.mockResolvedValue(false);
     typeUrl('https://example.com/seen-videos.md');
-    click('useUrl');
+    enter();
     await vi.waitFor(() => expect($('urlMessage').textContent).toBe("Chrome didn't allow Watchmark to read example.com."));
     expect($('urlMessage').hidden).toBe(false);
     expect(saved().url).toBe('https://old.example/a.md');
@@ -649,18 +704,22 @@ describe('Web source: confirming the address (SF-2, SP-1)', () => {
     await boot(web);
     permRequest.mockRejectedValue(new Error('no activation'));
     typeUrl('https://example.com/a.md');
-    click('useUrl');
+    click('readAgainUrl');
     await vi.waitFor(() => expect($('urlMessage').hidden).toBe(false));
     expect(saved().url).toBe('');
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
-  it.each(['http://example.com/a.md', 'nope', ''])('%j: shows a message and requests nothing', async (v) => {
+  it.each(['http://x/a.md', 'http://example.com/a.md', 'nope'])('%j: shows the invalid-address message and requests nothing', async (v) => {
     await boot(web);
     typeUrl(v);
-    click('useUrl');
+    enter();
     expect(permRequest).not.toHaveBeenCalled();
     expect($('urlMessage').textContent).toBe('Enter an https address, like https://example.com/seen-videos.md.');
+    expect($('urlMessage').hidden).toBe(false);
+    typeUrl(v);
+    click('readAgainUrl');
+    expect(permRequest).not.toHaveBeenCalled();
     expect(sendMessage).not.toHaveBeenCalled();
     expect(saved().url).toBe('');
   });
@@ -676,6 +735,51 @@ describe('Web source: confirming the address (SF-2, SP-1)', () => {
     await boot({ settings: { source: 'url', url: 'https://example.com/<img src=x>.md' }, cache: cacheOf({ state: 'error' }) });
     expect($('urlStatus').querySelector('img')).toBeNull();
     expect($('urlStatus').textContent).toContain('<img src=x>');
+  });
+});
+
+describe('File source: read again and the pending line (SF-11, PO-15)', () => {
+  const pend = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`.padEnd(11, 'x'), seen: true, title: `T${i}` }));
+  const withPending = (n: number, settings: Partial<Settings> = {}) => boot({ settings, cache: cacheOf({ text: LIST }), pending: pend(n) });
+
+  it('the read-again button sends a plain reread and has its accessible name', async () => {
+    await boot();
+    expect($('readAgain').getAttribute('aria-label')).toBe('Read the file again');
+    expect($('readAgain').classList.contains('icon')).toBe(true);
+    click('readAgain');
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'reread' });
+    expect(permRequest).not.toHaveBeenCalled();
+  });
+
+  it('the status line is followed by the pending line, then Allow access, in the left column', async () => {
+    await withPending(2);
+    expect($('pendingLine').hidden).toBe(false);
+    expect($('pendingLine').textContent).toBe('2 marks waiting to be written to seen.md');
+    const text = $('fileName').parentElement!;
+    expect([...text.children].map((c) => c.id)).toEqual(['fileName', 'fileStatus', 'pendingLine', 'allow']);
+    expect($('readAgain').closest('.card-actions')).not.toBeNull();
+    expect($('changeFile').closest('.card-actions')).not.toBeNull();
+    await withPending(1, { language: 'pt-BR' });
+    expect($('pendingLine').textContent).toBe('1 marcação esperando para ser gravada em seen.md');
+  });
+
+  it('the pending line is hidden for a web source, with writing off, or with no entries', async () => {
+    await withPending(2, { source: 'url' });
+    expect($('pendingLine').hidden).toBe(true);
+    await withPending(2, { writeOnMark: false });
+    expect($('pendingLine').hidden).toBe(true);
+    await withPending(0);
+    expect($('pendingLine').hidden).toBe(true);
+    expect($('pendingLine').textContent).toBe('');
+  });
+
+  it('the pending line follows the state, and a file name is text (SP-2)', async () => {
+    await boot({ cache: cacheOf({ text: LIST, name: '<b>x</b>.md' }), pending: pend(1) });
+    expect($('pendingLine').querySelector('b')).toBeNull();
+    await setLocal({ pending: pend(3) });
+    expect($('pendingLine').textContent).toBe('3 marks waiting to be written to <b>x</b>.md');
+    await setLocal({ pending: [] });
+    expect($('pendingLine').hidden).toBe(true);
   });
 });
 

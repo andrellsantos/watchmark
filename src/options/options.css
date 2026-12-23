@@ -29,18 +29,19 @@ h1 { font-size: 28px; font-weight: 700; line-height: 1.1; margin-bottom: 6px; }
 h2 { font-size: 17px; font-weight: 700; margin-top: 18px; }
 .lbl { font-size: 15px; font-weight: 600; display: block; }
 .help { font-size: 14px; color: var(--muted); display: block; }
-.card-text .help { margin-top: 2px; }
+.card-text { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.card-text .btn { margin-top: 10px; }
+.card-actions { display: flex; align-items: center; gap: 12px; flex: none; }
 
 /* File card and buttons */
 .card { display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 16px 18px; }
-.card-text { min-width: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .actions:not(:has(.btn:not([hidden]))) { display: none; }
 .message { color: var(--ink); background: var(--surface); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
 
-/* Web address and section name */
-#panelUrl { display: flex; flex-direction: column; gap: 8px; }
-#sectionField { display: flex; flex-direction: column; gap: 8px; }
+/* Source panels, the section name, the address row */
+.panel { display: flex; flex-direction: column; gap: 8px; }
+.url-row { display: flex; align-items: center; gap: 12px; }
 
 /* What counts as seen */
 .rules { display: flex; flex-direction: column; }
@@ -54,10 +55,7 @@ h2 { font-size: 17px; font-weight: 700; margin-top: 18px; }
 /* Switch rows (the switch itself is in theme.css) */
 .sw-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0; }
 
-/* Count, content, rows */
-.count { display: flex; align-items: flex-end; gap: 14px; }
-.big { font-size: 76px; font-weight: 700; line-height: .9; }
-.big-text { font-size: 19px; font-weight: 600; padding-bottom: 4px; }
+/* Pasted text, rows */
 .content { width: 100%; height: 390px; resize: vertical; padding: 20px; border-radius: 14px; border: 0; background: var(--surface); color: var(--ink); font-size: 14px; line-height: 1.7; white-space: pre; overflow: auto; }
 
 .rows { position: relative; max-height: 540px; overflow-y: auto; border-top: 1px solid var(--line); }
@@ -65,6 +63,7 @@ h2 { font-size: 17px; font-weight: 700; margin-top: 18px; }
 .row { position: absolute; left: 0; right: 0; height: 45px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--line); }
 .pill { flex: none; width: 92px; padding: 4px 0; }
 .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title.muted { color: var(--muted); }
 .id { flex: none; color: var(--muted); font-size: 14px; }
 
 /* Detection tab (§7.3) */

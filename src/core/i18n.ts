@@ -27,14 +27,14 @@ export const plural = (lang: Language, n: number, one: Key, many: Key, vars?: Va
 export const parts = (lang: Language, key: Key, vars: Vars): (string | { value: string })[] =>
   DICT[lang][key].split(/\{(\w+)\}/).map((s, i) => (i % 2 ? { value: fill(lang, vars[s] ?? `{${s}}`) } : s)).filter((p) => p !== '');
 
-/** PO-4: "read 2 min ago". */
+/** SF-11: "Connected, read 2 min ago" (the settings status line; the popup no longer shows a read time, PO-14). */
 export function readAgo(lang: Language, readAt: number, now: number): string {
   const s = Math.max(0, now - readAt) / 1000;
-  if (s < 60) return t(lang, 'readJustNow');
+  if (s < 60) return t(lang, 'connectedJustNow');
   const min = Math.floor(s / 60);
-  if (min < 60) return t(lang, 'readMinAgo', { n: min });
+  if (min < 60) return t(lang, 'connectedMinAgo', { n: min });
   const h = Math.floor(min / 60);
-  return h < 24 ? t(lang, 'readHoursAgo', { n: h }) : t(lang, 'readDaysAgo', { n: Math.floor(h / 24) });
+  return h < 24 ? t(lang, 'connectedHoursAgo', { n: h }) : t(lang, 'connectedDaysAgo', { n: Math.floor(h / 24) });
 }
 
 /** PO-7: "yesterday at 9:14 PM", in local time. Older than yesterday: the date. */

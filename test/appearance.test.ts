@@ -63,7 +63,7 @@ async function boot(settings: Partial<Settings> = {}) {
   const doc = new DOMParser().parseFromString(readFileSync('src/options/options.html', 'utf8').replace(/<link[^>]*>/g, ''), 'text/html');
   document.body.innerHTML = doc.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, '');
   await import('../src/options/options');
-  await vi.waitFor(() => expect($('big').textContent).not.toBe(''));
+  await vi.waitFor(() => expect($('rowsTitle').textContent).not.toBe(''));
   await idle();
 }
 

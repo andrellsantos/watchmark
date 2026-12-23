@@ -25,69 +25,73 @@
   </header>
 
   <main>
-    <section id="tab-file" data-tab="file" class="cols">
-      <div class="col">
-        <h1 id="fileTitle" data-i18n="fileTitle"></h1>
+    <section id="tab-file" data-tab="file" class="col">
+      <h1 id="fileTitle" data-i18n="fileTitle"></h1>
 
-        <div class="segmented seg" role="radiogroup" aria-labelledby="fileTitle">
-          <label><input type="radio" name="source" value="file"><span data-i18n="srcFile"></span></label>
-          <label><input type="radio" name="source" value="url"><span data-i18n="srcUrl"></span></label>
-          <label><input type="radio" name="source" value="text"><span data-i18n="srcText"></span></label>
-        </div>
+      <div class="seg" role="radiogroup" aria-labelledby="fileTitle">
+        <label><input type="radio" name="source" value="file"><span data-i18n="srcFile"></span></label>
+        <label><input type="radio" name="source" value="url"><span data-i18n="srcUrl"></span></label>
+        <label><input type="radio" name="source" value="text"><span data-i18n="srcText"></span></label>
+      </div>
 
-        <div id="panelFile" data-panel="file">
-          <div class="card">
-            <div class="card-text">
-              <p id="fileName" class="mono"></p>
-              <p id="fileStatus" class="help"></p>
-            </div>
-            <button id="changeFile" class="btn primary" type="button" data-i18n="changeFile"></button>
-          </div>
-          <div class="actions">
+      <div id="panelFile" class="panel">
+        <div class="card">
+          <div class="card-text">
+            <p id="fileName" class="mono"></p>
+            <p id="fileStatus" class="help"></p>
+            <p id="pendingLine" class="help" hidden></p>
             <button id="allow" class="btn primary" type="button" data-i18n="allowAccess" hidden></button>
-            <button id="createFile" class="btn secondary" type="button" data-i18n="createFile" hidden></button>
           </div>
-          <p id="fileMessage" class="message" role="status" hidden></p>
+          <div class="card-actions">
+            <button id="readAgain" class="btn icon secondary" type="button" data-i18n-label="readAgain"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+            <button id="changeFile" class="btn secondary" type="button" data-i18n="changeFile"></button>
+          </div>
         </div>
+        <div class="actions"><button id="createFile" class="btn secondary" type="button" data-i18n="createFile" hidden></button></div>
+        <p id="fileMessage" class="message" role="status" hidden></p>
+      </div>
 
-        <div id="panelUrl" data-panel="url">
-          <label for="url" class="lbl" data-i18n="urlLabel"></label>
+      <div id="panelUrl" class="panel">
+        <label for="url" class="lbl" data-i18n="urlLabel"></label>
+        <div class="url-row">
           <input id="url" class="field mono" type="url" autocomplete="off" spellcheck="false" data-i18n-placeholder="urlPlaceholder">
-          <p class="help" data-i18n="urlHelp"></p>
-          <div class="actions"><button id="useUrl" class="btn primary" type="button" data-i18n="useUrl"></button></div>
-          <p id="urlStatus" class="help"></p>
-          <p id="urlMessage" class="message" role="status" hidden></p>
+          <button id="readAgainUrl" class="btn icon secondary" type="button" data-i18n-label="readAgain"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
         </div>
+        <p class="help" data-i18n="urlHelp"></p>
+        <p id="urlStatus" class="help"></p>
+        <p id="urlMessage" class="message" role="status" hidden></p>
+      </div>
 
-        <h2 id="ruleTitle" data-i18n="ruleTitle"></h2>
-        <div class="rules" role="radiogroup" aria-labelledby="ruleTitle">
-          <label class="rule"><input type="radio" name="rule" value="checked"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleChecked"></span><span class="help" data-i18n="ruleCheckedHelp"></span></span></label>
-          <label class="rule"><input type="radio" name="rule" value="any"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleAny"></span><span class="help" data-i18n="ruleAnyHelp"></span></span></label>
-          <label class="rule"><input type="radio" name="rule" value="section"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleSection"></span><span class="help" data-i18n="ruleSectionHelp"></span></span></label>
-        </div>
-        <div id="sectionField" hidden>
-          <label for="section" class="lbl" data-i18n="sectionLabel"></label>
-          <input id="section" class="field mono" type="text" autocomplete="off" spellcheck="false">
-        </div>
+      <div id="panelText" class="panel">
+        <label for="content" class="lbl" data-i18n="pasteLabel"></label>
+        <textarea id="content" class="content mono" spellcheck="false"></textarea>
+      </div>
 
+      <div id="syncGroup">
         <h2 data-i18n="syncTitle"></h2>
-        <div class="sw-row">
+        <div id="autoRow" class="sw-row">
           <div><p id="autoLabel" class="lbl" data-i18n="autoLabel"></p><p class="help" data-i18n="autoHelp"></p></div>
           <button id="autoSwitch" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="autoLabel"><span class="track"><span class="knob"></span></span></button>
         </div>
-        <div class="sw-row">
+        <div id="writeRow" class="sw-row">
           <div><p id="writeLabel" class="lbl" data-i18n="writeLabel"></p><p class="help" data-i18n="writeHelp"></p></div>
           <button id="writeSwitch" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="writeLabel"><span class="track"><span class="knob"></span></span></button>
         </div>
       </div>
 
-      <div class="col">
-        <p class="count"><span id="big" class="big"></span><span id="bigText" class="big-text"></span></p>
-        <label for="content" class="lbl" data-i18n="contentLabel"></label>
-        <textarea id="content" class="content mono" spellcheck="false"></textarea>
-        <h2 id="rowsTitle" data-i18n="rowsTitle"></h2>
-        <div id="rows" class="rows" role="region" tabindex="0" aria-labelledby="rowsTitle"></div>
+      <h2 id="ruleTitle" data-i18n="ruleTitle"></h2>
+      <div class="rules" role="radiogroup" aria-labelledby="ruleTitle">
+        <label class="rule"><input type="radio" name="rule" value="checked"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleChecked"></span><span class="help" data-i18n="ruleCheckedHelp"></span></span></label>
+        <label class="rule"><input type="radio" name="rule" value="any"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleAny"></span><span class="help" data-i18n="ruleAnyHelp"></span></span></label>
+        <label class="rule"><input type="radio" name="rule" value="section"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleSection"></span><span class="help" data-i18n="ruleSectionHelp"></span></span></label>
       </div>
+      <div id="sectionField" class="panel" hidden>
+        <label for="section" class="lbl" data-i18n="sectionLabel"></label>
+        <input id="section" class="field mono" type="text" autocomplete="off" spellcheck="false">
+      </div>
+
+      <h2 id="rowsTitle"></h2>
+      <div id="rows" class="rows" role="region" tabindex="0" aria-labelledby="rowsTitle"></div>
     </section>
 
     <section id="tab-appearance" data-tab="appearance" class="cols" hidden>

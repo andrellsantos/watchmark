@@ -29,10 +29,10 @@ Watchmark reads that list and marks matching videos on YouTube. A marked video c
 - **Test a video:** on the Detection tab, paste a link or type a title to see whether Watchmark would mark it, and why.
 - **Three list sources:**
   - a file on this computer, read and written through Chrome's File System Access API;
-  - an HTTPS address of a raw `.md` file, read only (GitHub `blob` links are converted to raw). Watchmark asks Chrome for access to that one site when you confirm the address;
-  - text pasted into the settings.
+  - an HTTPS address of a raw `.md` file, read only (GitHub `blob` links are converted to raw). Watchmark asks Chrome for access to that one site when you press Enter in the address field or click its read-again button; marks made from YouTube are kept in the extension, not in the list;
+  - text pasted into the settings. Marks from YouTube are always written into this text.
 - **What counts as seen:** items checked with `[x]`, any video link in the file, or only the links under one heading.
-- **Mark button on each card.** It adds or checks a line in the file, shows a toast with **Undo**, and keeps every other byte of the file as it was.
+- **Mark button on each card.** It adds or checks a line in the file or the pasted text, shows a toast with **Undo**, and keeps every other byte of the file as it was.
 - **Popup:** a count of seen videos on the current page, an on/off switch, the mode, and the file's status with a reread button. The toolbar icon shows the count for the current tab.
 - **Private:** the list and your activity never leave your computer. The only network request is the web source, when you set one.
 
@@ -117,7 +117,7 @@ design/                      the original brief and the approved screens (inputs
 - `alarms`: reread the file every 5 minutes while a YouTube tab is open.
 - `offscreen`: a hidden extension page that reads and writes the local file.
 - Host `https://www.youtube.com/*`: mark videos on YouTube, and see the current tab's address so the popup can show the count.
-- Optional host `https://*/*`: asked only for the single site of a web source, when you click **Use this address**. Chrome shows its own prompt for that one site, and Watchmark reads the list from there with no cookies. It is not removed when you change the source; you can remove it on Watchmark's page in `chrome://extensions`.
+- Optional host `https://*/*`: asked only for the single site of a web source, when you press Enter in the address field or click the read-again button next to it. Chrome shows its own prompt for that one site, and Watchmark reads the list from there with no cookies. It is not removed when you change the source; you can remove it on Watchmark's page in `chrome://extensions`.
 
 Watchmark never asks for `tabs`, `history`, `downloads` or access to all sites.
 

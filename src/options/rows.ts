@@ -1,4 +1,4 @@
-// SF-9: "How the extension read each line", as a virtual list. Only the visible rows are in the DOM.
+// SF-12: the video list, as a virtual list. Only the visible rows are in the DOM.
 import { lineStatus } from '../core/parse';
 import { t, type Key, type Language } from '../core/i18n';
 import type { LineStatus, ParsedLine, Rule } from '../core/types';
@@ -25,8 +25,8 @@ function row(line: ParsedLine, n: number, count: number, status: LineStatus, lan
   pill.textContent = t(lang, PILL[status]);
   const title = document.createElement('span');
   title.className = 'title';
-  title.textContent = line.title;
-  title.title = line.title;
+  if (line.title) { title.textContent = line.title; title.title = line.title; } // SP-2
+  else { title.textContent = t(lang, 'noTitle'); title.classList.add('muted'); } // not a status (SF-12)
   const id = document.createElement('span');
   id.className = 'id mono';
   id.textContent = line.id ?? '—';
