@@ -14,12 +14,17 @@ The list of seen videos is a Markdown file **you own**, for example in your note
 
 Watchmark reads that list and marks matching videos on YouTube. A marked video can be **dimmed** with a "Seen" badge, shown with **the badge only**, or **hidden**. You can mark or unmark a video from its card, and the change is written back to the file.
 
-> **Status:** version 0.1.0 is built and unit-tested, and only partly checked in Chrome.
+> **Status:** version 0.2.0 is built and unit-tested. Only part of 0.1.0 was checked in Chrome, and **nothing that is new in 0.2.0 has been checked in a real browser yet.**
+> - **New in 0.2.0:** a light, simpler popup and settings page; two interface languages, Brazilian Portuguese (pt-BR) and US English (en-US); the MD file tab shows only what each list source needs; the Appearance tab uses three preview cards; the Detection tab has example buttons and a result panel. The marks on YouTube did not change.
 > - **Built:** the list parser and matching, reading and writing the local file, the web source, pasted text, the popup and toolbar badge, the three settings tabs (MD file, Appearance, Detection), the marks on YouTube in three modes, the mark button with Undo, and pending marks.
-> - **Seen working in Chrome:** the extension loads; picking a file and reading it; the popup's connected and access-expired views; on the YouTube Home page, seen cards are dimmed and grey (the progress bar is not), with the badge top-left, the title dimmed and the button shown as pressed, also on members-only cards; the mark button no longer covers the three-dot menu.
-> - **Not checked in Chrome:** everything else, including writing to the file from the button, Undo, pending marks, the other pages (Subscriptions, channel, Search, Recommended, Playlists, Shorts), the dark theme, the web source, the keyboard and screen-reader use, and the acceptance checks AC-11 to AC-16. The list is in [requirements.md](requirements.md) §16.
+> - **Seen working in Chrome (0.1.0, 2026-12-22):** the extension loads; picking a file and reading it; the popup's connected and access-expired views; on the YouTube Home page, seen cards are dimmed and grey (the progress bar is not), with the badge top-left, the title dimmed and the button shown as pressed, also on members-only cards; the mark button no longer covers the three-dot menu. The 0.1.0 popup and settings screens were replaced in 0.2.0, so those checks do not carry over to the new look.
+> - **Not checked in Chrome:**
+>   - everything in 0.2.0: the light popup and settings against the design (images 5 to 19), the language switch with a YouTube tab open (AC-18), Chrome's language on a first install and the update from 0.1.0 (AC-17), and nothing cut off in Portuguese or at 400 px;
+>   - the rest of 0.1.0: writing to the file from the button, Undo, pending marks, the other pages (Subscriptions, channel, Search, Recommended, Playlists, Shorts), the dark theme, the web source, the keyboard and screen-reader use, and the acceptance checks AC-11 to AC-16.
+>
+>   The list is in [requirements.md](requirements.md) §16.
 > - The requirements are in [requirements.md](requirements.md).
-> - The implementation plan is in [docs/superpowers/plans/2026-12-22-watchmark-v1.md](docs/superpowers/plans/2026-12-22-watchmark-v1.md).
+> - The implementation plans are in [docs/superpowers/plans/2026-12-23-watchmark-v2.md](docs/superpowers/plans/2026-12-23-watchmark-v2.md) (0.2.0) and [docs/superpowers/plans/2026-12-22-watchmark-v1.md](docs/superpowers/plans/2026-12-22-watchmark-v1.md) (0.1.0).
 
 ## Features
 
@@ -33,7 +38,9 @@ Watchmark reads that list and marks matching videos on YouTube. A marked video c
   - text pasted into the settings. Marks from YouTube are always written into this text.
 - **What counts as seen:** items checked with `[x]`, any video link in the file, or only the links under one heading.
 - **Mark button on each card.** It adds or checks a line in the file or the pasted text, shows a toast with **Undo**, and keeps every other byte of the file as it was.
-- **Popup:** a count of seen videos on the current page, an on/off switch, the mode, and the file's status with a reread button. The toolbar icon shows the count for the current tab.
+- **Popup:** an on/off switch, the count of seen videos on the current page, and a button for the settings. It asks you to allow the file again when Chrome ends the access. The toolbar icon shows the count for the current tab. The display mode and the file's status are on the settings page.
+- **Two languages:** Brazilian Portuguese (pt-BR) and US English (en-US). The first time, Watchmark uses Chrome's language (any Portuguese gives pt-BR, anything else en-US). You change it with the **Português** / **English** control in the settings header, and the popup, the settings and the button, badge and toast on YouTube follow at once, with no reload. A badge text you type stays as you typed it.
+- **Light interface:** a white, 280 px popup with the essentials, and a settings page in one centered column, with the Appearance tab's preview cards and the Detection tab's example buttons.
 - **Private:** the list and your activity never leave your computer. The only network request is the web source, when you set one.
 
 ## Requirements
@@ -59,8 +66,8 @@ After changing the code, run `npm run build` again. Then click the reload icon (
 
 ## First use
 
-1. Click the Watchmark icon and choose **Choose MD file**, or **Create a new file** to start with `seen-videos.md`.
-2. In the **MD file** settings tab, click **Change file** (or **Create a new file**, which writes `seen-videos.md` where you save it) and pick your file. Chrome asks to allow access. You can also choose **Paste text** and type the list there.
+1. Click the Watchmark icon and choose **Choose file**, or **Create a new file** to start with `seen-videos.md` (`videos-vistos.md` in Portuguese). The language starts as Chrome's and changes in the settings header.
+2. In the **MD file** settings tab, click **Change file** (or **Create a new file**, which writes `seen-videos.md` where you save it) and pick your file. Chrome asks to allow access. You can also choose **Paste text** and type the list there, or **On the web** to read a raw `.md` address.
 3. Open YouTube. Videos in your list are marked. Use the check button next to a title to mark or unmark one.
 
 If Chrome stops allowing access, marks keep working from the last read. The popup then shows **Allow access**. Click it and allow the file in Chrome's prompt. If no prompt appears, the popup opens the MD file tab, which has the same button.
@@ -86,7 +93,7 @@ Before saying a change is done, run all three main commands (test, type check, b
 | Content script | `src/content/` → `dist/content.js` | Finds YouTube cards, applies marks, and shows the button, badge and toast (in Shadow DOM). |
 | Service worker | `src/background/` | Messages, the reread alarm, the write queue, the toolbar badge and state in storage. |
 | Offscreen document | `src/offscreen/` | Reads and writes the local file. The service worker cannot use File System Access permissions. |
-| Popup | `src/popup/` | Count, on/off switch, mode and file status. |
+| Popup | `src/popup/` | On/off switch, count, the first-use and access-expired views. |
 | Options page | `src/options/` | MD file, Appearance and Detection tabs, file pickers and permission requests. |
 | Shared helpers | `src/shared/` | Storage, i18n, the IndexedDB file handle, file errors, message types and the theme CSS. |
 
