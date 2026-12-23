@@ -2,15 +2,16 @@
 
 This file is the source of truth for **what Watchmark must do and why**.
 - It started as a copy of the approved brief `design/initial-requirements.md`, written with Claude Design on 2026-12-22.
+- On 2026-12-23 the owner replaced the brief with its version 2 (light popup and settings, two languages), with new screens and `design/strings.json`. The changes are recorded here as new and superseded items (§0).
 - The brief stays unchanged as the original input. This file is the one that changes.
-- The approved design is in `design/screens/`.
+- The approved design is in `design/screens/`, and the interface text in English and Portuguese is in `design/strings.json`.
 
 **How to read it**
 
 - "Must" is required for v1. "Should" is expected unless there is a good reason not to.
 - Items tagged **[Proposed]** were not explicitly decided by the product owner. They fill gaps in the design. Build them as written. Each one is listed in §16 until the owner confirms it.
 - If an image and the text disagree, the text wins. Section 11 lists the known differences.
-- Video titles and thumbnails in the images are sample content in Portuguese. Video IDs such as `sample_0006` are fake. Everything else in the UI is in English.
+- Video titles and thumbnails in the images are sample content in Portuguese. Video IDs such as `sample_0006` are fake. ~~Everything else in the UI is in English.~~ The images show the English interface, except image 18, which shows the Portuguese one (LG-1, 2026-12-23).
 
 **How to change it**
 
@@ -27,6 +28,7 @@ This file is the source of truth for **what Watchmark must do and why**.
 - The status of each group of requirements is kept in §15.
 - The values are `Planned`, `Implemented – unverified` (code and tests, not yet tried in Chrome), `Implemented` and `Superseded`.
 - On 2026-12-22 (release 0.1.0), every group in §15 is `Implemented` or `Implemented – unverified`, except AC-11 to AC-16, which are `Not run – needs Chrome (owner)` (§16). Nothing is `Planned`.
+- On 2026-12-23 the brief's version 2 added the groups marked `Planned` in §15. The plan is `docs/superpowers/plans/2026-12-23-watchmark-v2.md`.
 
 ## 0. Requirement history
 
@@ -46,6 +48,11 @@ Newest last. Each row names the IDs it touches and where the change came from.
 | 2026-12-22 | D-27: Undo has no keyboard shortcut; the keyboard path to reverse a mark is the mark button itself, and the toast's timer pauses while the pointer is over the toast or focus is inside it (already TS-2). D-28: the ink focus ring is drawn only on lime (the header and what sits in it, and inside a checked option), never outside a lime button on the dark page. The §8.3 pass found the second as a bug. | D-27, D-28, TS-2, §8.3 | Task 17, controller ruling and audit |
 | 2026-12-22 | WR-11: a file that is not UTF-8 is never rewritten. The edit path decodes strictly and answers `encoding` without opening a writable stream; a mark says so in the toast and keeps nothing; the flush stops. Found by the final whole-branch review: a Windows-1252 or UTF-16 file was rewritten with U+FFFD in place of every non-UTF-8 byte. | WR-11, WR-5, WR-10 | Final review, controller ruling |
 | 2026-12-22 | FA-9, D-29: a change of file or source sends a fresh reread: a failed read then leaves an empty list with the new name instead of keeping the old list, and `readAt` 0 gets its own popup sentence. A waiting reread is shared, a running one never is. Found by the final whole-branch review (after Change file with a refused prompt the popup said "from 1970-01-01", and after a switch the page kept the other source's list). | FA-9, D-29, FA-4, PO-7 | Final review, controller ruling |
+| 2026-12-23 | Brief version 2. The popup and the settings are light, smaller and simpler; the interface has two languages, Brazilian Portuguese and US English, chosen in the settings; the text comes from `design/strings.json`. Marks on YouTube did not change. New: LG-1 to LG-9 (§7.5), PO-11 to PO-14, SG-1, SG-2, SF-11 to SF-13, SA-7 to SA-9, SD-5, WR-12, AC-17, AC-18 and §8.4 to §8.6. Superseded: PO-1, PO-3 to PO-6, SF-6 to SF-9, SA-1, SA-3, SA-6, WR-9, SP-6, D-11, D-28, the §6 and §7 intros, the §7.4 text, §8.1 to §8.3, the `badgeText` line of §9.3 and three items of §11. Copy now follows `strings.json`: a label quoted in an older item, such as "Write to the file when I mark a video" or "Marking is turned off", reads as its `strings.json` text ("Save when I mark a video", "Marking is off"). The brief renumbered its own PO, SF and acceptance IDs; this file keeps its IDs (D-03), mapped below. | LG-1 to LG-9, PO, SG, SF, SA, SD-5, WR-9, WR-12, SP-6, AC-17, AC-18, §8, D-11, D-28 | Owner: `design/initial-requirements.md` v2, `design/screens/`, `design/strings.json` |
+| 2026-12-23 | With the popup's file row gone, the pending-marks line (PO-10) shows in the popup's Access expired view and on the MD file tab under the file's status (PO-15, D-35). | PO-10, PO-15, D-35 | Owner decision, planning session |
+| 2026-12-23 | Planning decisions D-30 to D-36 are recorded. | §14 | `docs/superpowers/plans/2026-12-23-watchmark-v2.md` |
+
+**Brief version 2 IDs → this file.** Popup: the brief's PO-1 is PO-11, PO-2 is PO-2, PO-3 is PO-12, PO-4 is PO-13, PO-5 is PO-7, PO-6 is PO-8, PO-7 is PO-9, PO-8 is PO-14. MD file: the brief's SF-1 to SF-5 are SF-1 to SF-5, its SF-6 is SF-11 (the Save switch, now shown only for a file), its SF-7 is SF-12 and its SF-8 is SF-10; its source table is SF-11. Acceptance: the brief's 1 to 7 are AC-1 to AC-7, its 8 is AC-17, 9 to 11 are AC-8 to AC-10, 12 to 16 are AC-11 to AC-15, 17 is AC-18 and 18 is AC-16. The brief's §8 Language is §7.5 here, and its §9 Visual design is §8.4 to §8.6.
 
 ## 1. Scope
 
@@ -58,12 +65,14 @@ Newest last. Each row names the IDs it touches and where the change came from.
 - Three display modes: Dim, Badge only, Hide.
 - Mark or unmark a video from its card and write the change to the file.
 - Popup and a settings page with three tabs: MD file, Appearance, Detection.
+- Interface in Brazilian Portuguese and US English, chosen in the settings (LG-1, added 2026-12-23).
 
 **Out of v1**
 
 - Recognizing videos by thumbnail image, image URL or image similarity.
 - Marking videos automatically because they were played, or reading YouTube watch history.
 - YouTube Data API, accounts, sync servers, analytics or any telemetry.
+- A dark theme for the popup and settings (added 2026-12-23).
 - Mobile YouTube (`m.youtube.com`), YouTube Music, embedded players, other browsers.
 
 ## 2. The MD file
@@ -222,7 +231,8 @@ Every option is on by default except Shorts.
 - **WR-6** Queue writes so that quick clicks and several tabs cannot overwrite each other.
 - **WR-7** Undo reverses only its own change. It must not restore an old copy of the whole file.
 - **WR-8** With writing off, or with a web source, keep marks and unmarks in extension storage as local overrides on top of the file. The toast then says "Marked in Watchmark only" or "Unmarked in Watchmark only". **[Proposed]**
-- **WR-9** With pasted text, write to the stored text.
+- **WR-9** ~~With pasted text, write to the stored text.~~ Superseded by WR-12 (2026-12-23).
+- **WR-12** With pasted text, always write to the stored text. There is no switch for it: `writeOnMark` applies only to a file source (SF-11), so WR-8's "writing off" means a file source with writing off. Added 2026-12-23 (brief v2 WR-9).
 - **WR-10** Pending marks (D-24). With a file source and writing on, when the file cannot take a mark now (the offscreen edit answers `expired`, `missing`, `locked` or `error`, or throws):
   - The mark is kept as a pending mark: `pending` in `chrome.storage.local`, in click order, at most one entry per ID. A newer click on the same ID replaces the old entry and moves it to the end. Each entry is `{ id, seen, title }`.
   - The override for that ID is set at once, so the page shows the mark (WR-8 path). The file and the cached text are untouched, and `cache.state` shows why.
@@ -244,83 +254,119 @@ Every option is on by default except Shorts.
 
 ## 6. Popup
 
-360 px wide. It has four states.
+~~360 px wide. It has four states.~~ Superseded by PO-14 (2026-12-23). The images are the brief's version 2:
 
-| Connected | Turned off | First use | Access expired |
+| On | Off | First use | Access expired |
 |---|---|---|---|
-| ![Connected](design/screens/05-popup-connected.png) | ![Off](design/screens/06-popup-off.png) | ![First use](design/screens/07-popup-first-use.png) | ![Expired](design/screens/08-popup-access-expired.png) |
+| ![On](design/screens/05-popup-on.png) | ![Off](design/screens/06-popup-off.png) | ![First use](design/screens/07-popup-first-use.png) | ![Expired](design/screens/08-popup-access-expired.png) |
 
-- **PO-1 Connected.** Shows how many recognized videos on the current page are seen and the total: "4 of 9 videos on this page already seen". Updates while the popup is open.
+- **PO-1** ~~**Connected.** Shows how many recognized videos on the current page are seen and the total: "4 of 9 videos on this page already seen". Updates while the popup is open.~~ Superseded by PO-11 (2026-12-23).
 - **PO-2 Switch.** Turns marking on or off everywhere, not only on the current page.
-- **PO-3 Mode.** Dim, Badge only or Hide. Same setting as in Appearance.
-- **PO-4 File row.** File name, number of seen videos and time of the last read. The button reads the file again.
-- **PO-5 Turned off.** Gray header and "Marking is turned off". Do not show a count.
-- **PO-6 First use.** Shown when no source is set. "Choose MD file" opens the MD file tab. "Create a new file" opens the same tab, ready to create `seen-videos.md`.
+- **PO-3** ~~**Mode.** Dim, Badge only or Hide. Same setting as in Appearance.~~ Superseded by PO-14 (2026-12-23).
+- **PO-4** ~~**File row.** File name, number of seen videos and time of the last read. The button reads the file again.~~ Superseded by PO-14 (2026-12-23).
+- **PO-5** ~~**Turned off.** Gray header and "Marking is turned off". Do not show a count.~~ Superseded by PO-12 (2026-12-23).
+- **PO-6** ~~**First use.** Shown when no source is set. "Choose MD file" opens the MD file tab. "Create a new file" opens the same tab, ready to create `seen-videos.md`.~~ Superseded by PO-13 (2026-12-23).
 - **PO-7 Access expired.** Shown when Chrome no longer allows reading the file. Marks keep working from the last read. "Allow access" asks Chrome again. "Use another file" opens the MD file tab.
 - **PO-8 Not on YouTube.** The connected layout, with "Open YouTube to see your marks" in place of the count. **[Proposed]**
 - **PO-9 Toolbar badge.** The icon shows the number of seen videos in that tab. No badge when it is 0 or when marking is off.
-- **PO-10 Pending marks.** When `pending` has entries, the source is a file and writing is on, the file row and the Access expired view show one more line: "{N} marks waiting to be written to {file}", or "1 mark waiting to be written to {file}" (with no file name yet: "...written to your list"). **[Proposed]** While writing is off nothing is waiting to be written, so the line is hidden. **Allow access** already reads again, and that writes them (WR-10).
+- **PO-10 Pending marks.** When `pending` has entries, the source is a file and writing is on, ~~the file row and the Access expired view show~~ (where: superseded by PO-15, 2026-12-23) one more line: "{N} marks waiting to be written to {file}", or "1 mark waiting to be written to {file}" (with no file name yet: "...written to your list"). **[Proposed]** While writing is off nothing is waiting to be written, so the line is hidden. **Allow access** already reads again, and that writes them (WR-10).
+- **PO-11 On.** Added 2026-12-23. The icon, the name and the switch in the first row. "{seen} of {total} seen here", with the two numbers in bold, and the settings button in the second. The numbers are the seen and total recognized videos on the current page, and they update while the popup is open (image 5).
+- **PO-12 Off.** Added 2026-12-23. "Marking is off", in the muted color, in place of the count. No number (image 6).
+- **PO-13 First use.** Added 2026-12-23. Shown when no source is set. The title "Choose your MD file", the help text, the main button "Choose file", which opens the MD file tab, and the link "Create a new file", which opens the same tab ready to create the file, named for the language (LG-9). This view has no switch (image 7).
+- **PO-14 Only the essentials.** Added 2026-12-23. A small white popup, 280 px wide: the on/off switch, how many videos on the page are seen, and a way into the settings (the settings button, named "Open settings", opens the options page). The display mode and "Read the file again" are not in the popup; they are in Appearance and MD file. No large header and no other controls.
+- **PO-15 Where pending marks show.** Added 2026-12-23 by the owner (D-35). When PO-10's conditions hold, its line shows in the Access expired view, under the body text, and on the MD file tab, under the file's status line. The On view does not show it.
 
 ## 7. Settings page
 
-A full-page options tab with three sections. It needs a working URL for each, for example `options.html#file`, `#appearance` and `#detection`. Changes save immediately, with no Save button.
+~~A full-page options tab with three sections. It needs a working URL for each, for example `options.html#file`, `#appearance` and `#detection`. Changes save immediately, with no Save button.~~ Superseded by SG-1 (2026-12-23).
+
+- **SG-1** Added 2026-12-23. A full-page options tab on a white background, with one centered column up to 760 px wide. The header has the icon and name, the three tabs and the language control (LG-1). Each tab has a working URL: `options.html#file`, `#appearance` and `#detection`. Changes save at once, with no Save button.
 
 ### 7.1 MD file
 
-![MD file settings](design/screens/09-settings-file-local.png)
+![MD file, on this computer](design/screens/09-settings-file-local.png)
 
 *Image 9. Local file with the default rule.*
 
-![Web source and section rule](design/screens/10-settings-file-web-and-section-rule.png)
+![MD file, on the web](design/screens/10-settings-file-web.png)
 
-*Image 10. Web source, with the section rule selected.*
+*Image 10. Web source.*
+
+![MD file, pasted text](design/screens/11-settings-file-paste-and-section-rule.png)
+
+*Image 11. Pasted text, with the section rule selected.*
 
 - **SF-1 On this computer.** Shows the file name and state. "Change file" opens the system file picker, for `.md`, `.markdown` and `.txt`.
 - **SF-2 On the web.** An HTTPS address of a raw `.md` file, read only. Ask for host permission for that one origin when the user confirms the address. Convert `github.com/…/blob/…` links to `raw.githubusercontent.com`. **[Proposed]**
 - **SF-3 Paste text.** The user edits the list directly. It is stored in the extension.
 - **SF-4 What counts as seen.** The three rules in section 2.2. "Section name" appears only with the third one.
 - **SF-5 Reread the file automatically.** Default on. Reads when a YouTube tab opens and every 5 minutes while at least one YouTube tab is open.
-- **SF-6 Write to the file when I mark a video.** Default on. Disabled for a web source.
-- **SF-7 Count.** Number of unique seen videos, updated as the content or rule changes.
-- **SF-8 File content.** Editable for pasted text. Read-only for a local file or web source. **[Proposed]** It prevents accidental edits to the user's file.
-- **SF-9 How the extension read each line.** Status, title and ID for each line. Must stay smooth with 5,000 lines, for example by rendering only the visible rows.
+- **SF-6** ~~**Write to the file when I mark a video.** Default on. Disabled for a web source.~~ Superseded by SF-11 (2026-12-23): "Save when I mark a video", default on, shown only for a file.
+- **SF-7** ~~**Count.** Number of unique seen videos, updated as the content or rule changes.~~ Superseded by SF-12 (2026-12-23).
+- **SF-8** ~~**File content.** Editable for pasted text. Read-only for a local file or web source. **[Proposed]** It prevents accidental edits to the user's file.~~ Superseded by SF-11 (2026-12-23): only pasted text shows the raw text.
+- **SF-9** ~~**How the extension read each line.** Status, title and ID for each line. Must stay smooth with 5,000 lines, for example by rendering only the visible rows.~~ Superseded by SF-12 (2026-12-23).
 - **SF-10** Switching sources keeps the settings of the others.
+- **SF-11 What each source shows.** Added 2026-12-23 (brief v2 §7.1).
+
+  | Control | On this computer | On the web | Paste text |
+  |---|---|---|---|
+  | Source field | File name, last read time | Address | Editable list ("Video list") |
+  | Read the file again | Yes | Yes | No |
+  | Change file | Yes | No | No |
+  | Reread automatically | Yes | Yes | No |
+  | Save when I mark a video | Yes | No | No |
+  | Counts as seen, and the video list | Yes | Yes | Yes |
+
+  - Only pasted text shows the raw text. A local file and a web source show no file content.
+  - Under the address: "Read only. Marked videos are kept in the extension."
+  - With a file source, under the file's status line: PO-10's pending line (PO-15), and **Allow access** when access has expired (FA-5).
+  - The section name field shows only with the `section` rule and starts empty (§11).
+- **SF-12 Video list.** Added 2026-12-23. Its title gives the number of unique seen videos ("6 seen videos in the list", "1 seen video in the list"). Each line shows its status pill (Seen, Not counted, No link; §2.3), its title ("No title" when the line has none) and its ID. It updates as the content or the rule changes, and stays smooth with 5,000 lines by drawing only the visible rows.
+- **SF-13 Confirming the address.** Added 2026-12-23, **[Proposed]** (D-33). Image 10 has no "Use this address" button. Enter in the address field, or the read-again button beside it, confirms the address: the permission request of SF-2 runs first in that key press or click, and a granted address is saved and read. With the saved address unchanged, the button just reads it again.
 
 ### 7.2 Appearance
 
-![Appearance settings](design/screens/11-settings-appearance.png)
+![Appearance, Dim](design/screens/12-settings-appearance-dim.png)
 
-*Image 11. Appearance with Dim selected.*
+*Image 12. Dim selected.*
 
-![Appearance with Hide](design/screens/12-settings-appearance-hide.png)
+![Appearance, Badge only](design/screens/13-settings-appearance-badge-only.png)
 
-*Image 12. With Hide, the options that do not apply are not shown.*
+*Image 13. Badge only. Dim strength is not shown.*
 
-- **SA-1 Thumbnail effect.** Dim, Badge only, Hide.
+![Appearance, Hide](design/screens/14-settings-appearance-hide.png)
+
+*Image 14. Hide. No badge options.*
+
+- **SA-1** ~~**Thumbnail effect.** Dim, Badge only, Hide.~~ Superseded by SA-7 (2026-12-23).
 - **SA-2 Dim strength.** 20% to 90%, step 1, default 62%. Only with Dim.
-- **SA-3 Badge text.** Up to 18 characters, default "Seen". If empty, show only the check icon and keep "Seen" as its accessible name. **[Proposed]**
+- **SA-3** ~~**Badge text.** Up to 18 characters, default "Seen". If empty, show only the check icon and keep "Seen" as its accessible name. **[Proposed]**~~ Superseded by SA-8 (2026-12-23).
 - **SA-4 Badge color.** Lime `#C8F04A` (default), Orange `#FF9A3D`, Pink `#FF6FB5`, White `#FFFFFF`. The badge text is always `#15180E`.
 - **SA-5 Badge corner.** Top left (default), top right, bottom left, bottom right.
-- **SA-6 Preview.** Updates live. **Do not ship the thumbnails from the images.** They belong to a YouTube channel. Draw two neutral sample thumbnails instead.
+- **SA-6** ~~**Preview.** Updates live. **Do not ship the thumbnails from the images.** They belong to a YouTube channel. Draw two neutral sample thumbnails instead.~~ Superseded by SA-9 (2026-12-23).
+- **SA-7 Thumbnail effect.** Added 2026-12-23. Three preview cards, Dim, Badge only and Hide, are both the control (one radio group) and the preview. The selected card is lime. The badge in them follows the current text, color and corner, the Dim card follows the strength, and they follow the controls before they save (D-26). The Hide card is an empty dashed frame; with Hide selected, "The card leaves the page and the next ones take its place." shows under the cards. Dim strength shows only with Dim (SA-2); badge text, color and corner show with Dim and Badge only (images 12 to 14). Colors are round swatches whose names are their accessible names; corners are a segmented control.
+- **SA-8 Badge text.** Added 2026-12-23, **[Proposed]**. Up to 18 characters. While the user has not typed one (`badgeText: null`), the badge shows the language's default, "Seen" or "Já vi" (LG-6), and the field shows that text (D-34). If the typed text is empty, show only the check icon and keep the language's default text as its accessible name.
+- **SA-9** Added 2026-12-23. **Do not ship the thumbnails from the images.** They belong to a YouTube channel. Draw one neutral sample thumbnail with CSS, used in the Dim and Badge only cards.
 
 ### 7.3 Detection
 
-![Detection, matched by link](design/screens/13-settings-detection-link-match.png)
+![Detection, matched by link](design/screens/15-settings-detection-link-match.png)
 
-*Image 13. Test result recognized by link ID.*
+*Image 15. Recognized by link ID.*
 
-![Detection, matched by title](design/screens/14-settings-detection-title-match.png)
+![Detection, matched by title](design/screens/16-settings-detection-title-match.png)
 
-*Image 14. Recognized by title, ignoring case.*
+*Image 16. Recognized by title, ignoring case.*
 
-![Detection, not on the list](design/screens/15-settings-detection-not-on-list.png)
+![Detection, not on the list](design/screens/17-settings-detection-not-on-list.png)
 
-*Image 15. A video that is not on the list.*
+*Image 17. A video that is not on the list.*
 
 - **SD-1** Switches for Link ID and Video title, following DET-3.
 - **SD-2** The "Where to mark" checkboxes from section 3.2.
 - **SD-3 Test a video.** Accepts a link or a title, and uses the same matching code as the YouTube page. It updates as the user types.
 - **SD-4** The three sample buttons fill the field. Take the first two from the user's own list when it has entries. **[Proposed]**
+- **SD-5** Added 2026-12-23. The sample buttons are labelled "Link", "Title" and "Not on the list", after the word "Examples" (images 15 to 17). What they fill in follows SD-4. The result is a panel: lime for "Already seen", `surface` for every other row of the table.
 
 | Input | Title shown | Message |
 |---|---|---|
@@ -334,13 +380,35 @@ A full-page options tab with three sections. It needs a working URL for each, fo
 
 ### 7.4 Narrow windows
 
-![Settings in a narrow window](design/screens/16-settings-file-narrow.png)
+~~Image 16. At 420 px wide, the columns stack and the navigation wraps.~~ Superseded by SG-2 (2026-12-23).
 
-*Image 16. At 420 px wide, the columns stack and the navigation wraps.*
+![Settings in a narrow window](design/screens/19-settings-narrow.png)
+
+- **SG-2** Added 2026-12-23. At 400 px wide the header wraps (the language control goes to a second row), the controls stack, and nothing scrolls sideways (image 19).
+
+### 7.5 Language
+
+Added 2026-12-23 (brief v2 §8).
+
+![Settings in Portuguese](design/screens/18-settings-in-portuguese.png)
+
+*Image 18. The same page in Portuguese.*
+
+- **LG-1** Two languages: Português (`pt-BR`) and English (`en-US`). The control is at the top right of the settings, on every tab. Each option is always written in its own language.
+- **LG-2** On first use, follow Chrome's language: any `pt` variant opens in Portuguese, and everything else in English. **[Proposed]** (D-31 applies it on install and on the update from 0.1.0.)
+- **LG-3** A change applies at once to the settings, the popup, and the button labels and toasts on YouTube, without a reload. It is kept across sessions.
+- **LG-4** `chrome.i18n.getMessage()` follows the browser language and cannot be switched by the user. Load the interface text from the extension's own dictionaries. Use `_locales` (`en`, `pt_BR`) only for the extension's name and description in the manifest.
+- **LG-5** Take the text from `strings.json`, with `{name}` placeholders. Keys are typed, so a missing translation fails `npm run build` (D-32), never shows an empty label. Text the screens do not show is translated by the controller and is [Proposed] (D-36).
+- **LG-6** The badge text follows the language until the user types a custom one. After that, keep the custom text in both languages. **[Proposed]**
+- **LG-7** Format numbers, dates and relative times with `Intl` in the chosen language. Handle singular and plural (D-30).
+- **LG-8** Set `lang` on the popup and settings pages, and on the UI added to YouTube.
+- **LG-9** Never translate file content, video titles or section names. A new file starts as `seen-videos.md` with "# Seen videos", or `videos-vistos.md` with "# Vídeos vistos". Changing the language later does not rename or edit it.
 
 ## 8. Visual design
 
-### 8.1 Colors ("Night lime")
+§8.1 to §8.3 describe the dark design of 0.1.0. They are superseded by §8.4 to §8.6 (brief v2, 2026-12-23) for the popup and the settings. The YouTube page keeps its colors (repeated in §8.4) and the badge sizes (repeated in §8.5).
+
+### ~~8.1 Colors ("Night lime")~~ Superseded by §8.4 (2026-12-23)
 
 | Token | Value | Use |
 |---|---|---|
@@ -357,7 +425,7 @@ A full-page options tab with three sections. It needs a working URL for each, fo
 
 On the light YouTube page: dimmed title `#5C6150`, button border `#D8DACF`, inactive check `#85896F`.
 
-### 8.2 Type and sizes
+### ~~8.2 Type and sizes~~ Superseded by §8.5 (2026-12-23)
 
 - **Fonts:** Schibsted Grotesk (400 to 800) for the UI and JetBrains Mono (400, 500) for file names, IDs and file content. Bundle the font files with their licenses. Do not load them from the network.
 - **Settings:** page title 40 px / 800, section title 20 px / 800, option label 16 px / 600, help text 14 px.
@@ -367,12 +435,54 @@ On the light YouTube page: dimmed title `#5C6150`, button border `#D8DACF`, inac
 - **Switch:** 52 × 30 px track, 22 px knob, 44 px touch area.
 - **Icon:** a lime rounded rectangle with an ink check, at 16, 32, 48 and 128 px.
 
-### 8.3 Accessibility
+### ~~8.3 Accessibility~~ Superseded by §8.6 (2026-12-23)
 
 - Everything works by keyboard, with a visible focus ring: 3 px, `#F4F7EA` on dark and `#15180E` on lime.
 - Text contrast is at least 4.5:1. Never use color as the only signal.
 - Use real buttons, inputs and labels. Switches use `role="switch"` and `aria-checked`.
 - Respect `prefers-reduced-motion`.
+
+### 8.4 Colors (version 2)
+
+Added 2026-12-23. White, simple and quiet. Lime marks only what is selected, seen or the main action. No dark backgrounds, large colored headers or decorative panels.
+
+| Token | Value | Use |
+|---|---|---|
+| `white` | `#FFFFFF` | Popup and page background |
+| `ink` | `#15180E` | Text, icons, switch track when on, checkboxes |
+| `muted` | `#5C6150` | Secondary text, inactive tabs |
+| `lime` | `#C8F04A` | Selected option, main button, "Seen" label, badge, switch knob when on, active tab line |
+| `lime-soft` | `#DDF58F` | Active mark button on YouTube |
+| `surface` | `#F4F5EF` | Segmented controls, unselected cards, neutral results |
+| `language-track` | `#E9ECE0` | Background of the language control |
+| `line` | `#E1E4D8` | Dividers |
+| `border` | `#C3C7B6` | Secondary button borders |
+| `field-border` | `#85896F` | Text fields, switch track when off, inactive check on YouTube |
+
+Never use lime for text or thin icons on white: the contrast is too low. On the YouTube page: dimmed title `#5C6150`, mark button border `#D8DACF` (as in 0.1.0).
+
+### 8.5 Type and sizes (version 2)
+
+Added 2026-12-23.
+
+- **Fonts:** as §8.2: Schibsted Grotesk (400 to 800) for the UI and JetBrains Mono (400, 500) for file names, IDs, addresses and file content, bundled with their licenses.
+- **Settings:** page title 28 px / 700, section title 17 px / 700, option label 15 px / 600, help text 14 px, status label 13 px / 600.
+- **Popup:** name 16 px / 700, main text 15 px, help text 14 px.
+- **Badge on YouTube:** 16 px / 800, padding `7px 13px 7px 10px`, radius 9 px, 12 px from the corner. Scale it down on small thumbnails, such as the sidebar (as §8.2).
+- **Radii:** buttons and fields 10 px, segmented controls 11 px, preview cards 14 px.
+- **Switch:** 44 × 26 px track, 18 px knob, 44 px touch area.
+- **Segmented controls:** the selected option is lime. The language control is the exception: the selected option is white with a light shadow (`0 1px 3px rgba(21,24,14,.18)`).
+- **Icon:** a lime rounded rectangle with an ink check, at 16, 32, 48 and 128 px (unchanged).
+
+### 8.6 Accessibility (version 2)
+
+Added 2026-12-23.
+
+- Everything works by keyboard, with a visible focus ring: 3 px, `#15180E`, 2 px away (on white everywhere, so D-28 no longer applies).
+- Text contrast is at least 4.5:1. Never use color as the only signal.
+- Use real buttons, inputs and labels. Switches use `role="switch"` and `aria-checked`.
+- Respect `prefers-reduced-motion`.
+- A short visible label needs its full name as accessible text, such as the Portuguese corners ("Alto esq." is "Alto à esquerda", §11).
 
 ## 9. Architecture
 
@@ -385,7 +495,7 @@ Manifest V3, TypeScript, no UI framework required. Minimum Chrome version: 122.
 | Offscreen document | Reads and writes the local file |
 | Popup | Section 6 |
 | Options page | Section 7, file picker, permission requests |
-| Shared core | Parser, matching, line editing. Pure functions with no Chrome or DOM APIs |
+| Shared core | Parser, matching, line editing, and (since 2026-12-23) the text dictionaries. Pure functions with no Chrome or DOM APIs |
 
 ### 9.1 Local file access
 
@@ -424,6 +534,7 @@ Keep settings, the parsed list and local overrides in `chrome.storage.local`. Ad
 interface Settings {
   schemaVersion: 1;
   enabled: boolean;                               // true
+  language: 'pt-BR' | 'en-US';                    // added 2026-12-23: from Chrome's language on install (LG-2, D-31)
   source: 'file' | 'url' | 'text';                // 'file'
   url: string;                                    // ''
   text: string;                                   // ''
@@ -433,7 +544,8 @@ interface Settings {
   writeOnMark: boolean;                           // true
   mode: 'dim' | 'badge' | 'hide';                 // 'dim'
   dimStrength: number;                            // 62
-  badgeText: string;                              // 'Seen'
+  // badgeText: string;                           // 'Seen'  (superseded 2026-12-23 by the line below, SA-8)
+  badgeText: string | null;                       // null = the language's default text (SA-8, LG-6)
   badgeColor: string;                             // '#C8F04A'
   badgeCorner: 'tl' | 'tr' | 'bl' | 'br';         // 'tl'
   matchLink: boolean;                             // true
@@ -453,19 +565,20 @@ interface Settings {
 - **SP-3** Isolate injected UI from YouTube's styles, for example with Shadow DOM.
 - **SP-4** With 5,000 lines in the file, evaluating 100 new cards should take under 16 ms on a typical laptop.
 - **SP-5** When the extension is reloaded or updated, old content scripts must stop quietly, without console errors.
-- **SP-6** Put UI text in `_locales/en/messages.json`, so that Portuguese can be added later.
+- **SP-6** ~~Put UI text in `_locales/en/messages.json`, so that Portuguese can be added later.~~ Superseded by LG-4 and LG-5 (2026-12-23): no interface text in the code; all of it comes from the dictionaries.
 
 ## 10. Acceptance checks
 
 **Automated: core**
 
 - **AC-1** Every link form in MD-4 gives the right ID. IDs with 10 or 12 characters are rejected.
-- **AC-2** The file in images 9 and 10 gives 6 seen videos with `checked`, 7 with `any`, and 5 with `section` set to "Investing".
+- **AC-2** The file in images 9 and 10 (images 9 and 11 of the brief's version 2) gives 6 seen videos with `checked`, 7 with `any`, and 5 with `section` set to "Investing".
 - **AC-3** "PARE de escolher errado!" matches "Pare de escolher errado". "Pare de escolher" does not.
 - **AC-4** A card whose ID is in the file as `[ ]` is not marked, even if its title matches a seen video.
 - **AC-5** Marking, unmarking and undoing keep every other byte, in LF and CRLF files, with and without a BOM or final newline.
 - **AC-6** Titles with `[`, `]`, `\`, emoji and non-Latin letters survive being written and read again.
 - **AC-7** Turning off the last active detection option turns the other on.
+- **AC-17** Added 2026-12-23. Both dictionaries have the same keys and, for each key, the same placeholders, and no value is empty. Chrome set to `pt-BR` or `pt-PT` starts in Portuguese; `en-GB` or `es` starts in English.
 
 **Automated: page, with saved HTML samples**
 
@@ -481,15 +594,20 @@ interface Settings {
 - **AC-14** Move between Home, a channel, a video and Search without reloading. No stale marks.
 - **AC-15** Check each place in section 3.2, including members-only cards.
 - **AC-16** Compare the popup and settings with the images.
+- **AC-18** Added 2026-12-23. Change the language with a YouTube tab and the settings open. Both update without a reload, a custom badge text stays, and nothing is cut off in either language.
 
 ## 11. Known differences from the images
 
 - **All images** show the name "WatchMark". Use "Watchmark" (NM-1).
-- **Image 6** shows a large "0". Do not show a number when marking is off (PO-5).
-- **Images 9 and 10** show the file content as editable in every source. It is editable only for pasted text (SF-8).
-- **Image 10** shows the write switch on for a web source. It must be disabled there (SF-6). It also shows an empty address with content, because it is a mockup.
-- **Images 1 to 4** simplify the YouTube page. Match the marks, button, badge and toast, not YouTube's own layout. The real cards also have YouTube's three-dot menu.
-- **YouTube dark theme was not designed.** **[Proposed]** Use the same dimming, `#F4F7EA` for the inactive check, `#6E7657` for the button border and a transparent button background.
+- ~~**Image 6** shows a large "0". Do not show a number when marking is off (PO-5).~~ Superseded 2026-12-23: the brief's version 2 replaced the image.
+- ~~**Images 9 and 10** show the file content as editable in every source. It is editable only for pasted text (SF-8).~~ Superseded 2026-12-23: the images were replaced; see SF-11.
+- ~~**Image 10** shows the write switch on for a web source. It must be disabled there (SF-6). It also shows an empty address with content, because it is a mockup.~~ Superseded 2026-12-23: the image was replaced; see SF-11.
+- **Images 1 to 4** simplify the YouTube page. Match the marks, button, badge and toast, not YouTube's own layout. The real cards also have YouTube's three-dot menu, and the mark button sits below it (BT-5).
+- **Image 1** shows the popup over the page without Chrome's own frame. Chrome draws the frame and shadow. (Added 2026-12-23.)
+- **Image 11** shows a section name typed by the user. The field starts empty. (Added 2026-12-23.)
+- **Short corner names** in the Portuguese interface ("Alto esq.") need the full name as accessible text ("Alto à esquerda"). (Added 2026-12-23.)
+- **`strings.json`** writes the name "WatchMark" ("Marked in WatchMark only"). Use "Watchmark" (NM-1). (Added 2026-12-23.)
+- **YouTube dark theme was not designed**, and the owner does not use it. **[Proposed]** Keep the marks readable there: same dimming, `#F4F7EA` for the inactive check, `#6E7657` for the button border and a transparent button background.
 
 ## 12. Suggested order
 
@@ -508,12 +626,13 @@ Deliver the source, a build that loads through "Load unpacked", tests, and a REA
 - [Persistent permissions for the File System Access API](https://developer.chrome.com/blog/persistent-permissions-for-the-file-system-access-api) (Chrome)
 - [File System Access API](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access) (Chrome)
 - [File System Access API in a Chrome extension](https://dev.to/ashimanski/file-system-access-api-in-a-chrome-extension-8-things-that-broke-326m) (a developer's account; the source for the worker and offscreen notes in FA-3)
+- [chrome.i18n](https://developer.chrome.com/docs/extensions/reference/api/i18n) (Chrome; why LG-4 uses the extension's own dictionaries)
 - [Reused YouTube thumbnail elements](https://stackoverflow.com/questions/74302553) (Stack Overflow; background for YT-2 and YT-3)
 - [YouTube's different video elements](https://www.notaspider.dev/blog/youtube-like-preview) (a developer's account; background for YT-4)
 
 ## 14. Decisions (and why)
 
-Decisions made while planning (`docs/superpowers/plans/2026-12-22-watchmark-v1.md`). Those marked *owner* change behavior the brief did not settle, and are listed in §16 until confirmed.
+Decisions made while planning (`docs/superpowers/plans/2026-12-22-watchmark-v1.md`, and from D-30 on `docs/superpowers/plans/2026-12-23-watchmark-v2.md`). Those marked *owner* change behavior the brief did not settle, and are listed in §16 until confirmed.
 
 | ID | Decision | Why |
 |----|----------|-----|
@@ -527,7 +646,7 @@ Decisions made while planning (`docs/superpowers/plans/2026-12-22-watchmark-v1.m
 | D-08 | Every mark and undo, from every tab, goes through one serial queue in the service worker. The offscreen document reads the file again right before each write. | WR-6: quick clicks and several tabs cannot overwrite each other. |
 | D-09 | Marks are data attributes on YouTube's own elements (`data-wm`, `<html data-wm-mode>`, `--wm-dim`), styled by one injected stylesheet. Injected UI (badge, button, toast) lives in shadow roots of `watchmark-*` host elements. | The dim must change YouTube's own thumbnail image, which a shadow root cannot style. The attributes are outside the observer's `attributeFilter: ['href']`, so they cause no observer loop (YT-6). Shadow DOM isolates the injected UI (SP-3). |
 | D-10 | Page tests run in `happy-dom`, a dev dependency only, against saved YouTube HTML samples in `fixtures/youtube/`. | AC-8 to AC-10 need a real DOM, `MutationObserver` and shadow roots. A hand-made fake DOM, as in marknow, would not exercise the observer. |
-| D-11 | All UI text is in `public/_locales/en/messages.json`. Pure functions return message keys, and tests check that each key exists with its exact English text. | SP-6 (Portuguese later). Copy is kept in one place and checked automatically. |
+| D-11 | ~~All UI text is in `public/_locales/en/messages.json`. Pure functions return message keys, and tests check that each key exists with its exact English text.~~ Superseded by D-30 (2026-12-23). | SP-6 (Portuguese later). Copy is kept in one place and checked automatically. |
 | D-12 | *owner*: pages that are not in the §3.2 table, such as `/feed/history` and `/feed/library`, are never marked. | §3.2 lists where to mark. Marking watch history as "seen" adds no information. |
 | D-13 | *owner*: a card that is both members-only and a Short follows the "Members only" option. | WH-1 puts both before the page but does not order them. |
 | D-14 | The YouTube page loads the bundled fonts too, through `web_accessible_resources` (fonts only, `use_dynamic_url: true`) and `@font-face` in the injected stylesheet. | Images 1 to 4 show the badge in Schibsted Grotesk. A shadow root cannot declare fonts, and nothing may load from the network (§8.2). |
@@ -544,8 +663,16 @@ Decisions made while planning (`docs/superpowers/plans/2026-12-22-watchmark-v1.m
 | D-25 | The lockup entry of `MENU` matches the menu container as `div:last-of-type`, not `div:last-child`. | BT-5 puts our `<watchmark-button>` after the menu container, so the container is no longer its parent's last child and `:last-child` would stop finding the menu (and the button would then be placed again after the title block). Our host is not a `div`, so `:last-of-type` keeps matching. |
 | D-26 | The Appearance preview shares the page's `renderBadge` and one `dimOpacity` formula (`src/core/settings.ts`, also used for `--wm-dim`), and follows the controls, not the saved state. The range saves on `change` (when released) and the text 300 ms after the last keystroke, as SF-3; while dragging or typing the preview is already right and a storage update does not overwrite the control in use. | A second copy of the formula could drift from the page and the preview would lie; saving on every `input` of a drag would write storage dozens of times a second. |
 | D-27 | *controller ruling*: Undo gets no keyboard shortcut and no focus move. The keyboard path to reverse a mark is the mark button itself: it keeps focus and a second Space or Enter toggles the mark back (YT-2 reads the card again, so it undoes the video the card shows). The toast's 6 s timer pauses while the pointer is over the toast and while focus is inside it, and runs again only when both have left (WCAG 2.2.1, TS-2). | A shortcut would need a `commands` entry and a key that never clashes with YouTube's own keys, and moving focus to the toast would take it away from the page. The button is already the control the user is on, so its toggle is the keyboard path. On YouTube the toast sits at the end of the page, so it is not practical to tab to it in time; the timer pause helps pointer users and anyone who does reach it (WCAG 2.2.1). Found in the Task 11 review (§16). |
-| D-28 | The ink focus ring (`--ink`) is used only where the ring is drawn on lime: the options header and its links, the popup switch in the lime header, and a checked segmented option, where the ring is drawn inside the option (`outline-offset: -4px`). A lime button on the dark page (`.btn.primary`) uses the default `--text` ring. The `on-lime` class is gone from those buttons. | The ring is drawn outside the control (2 px offset), so it falls on whatever is outside. Around a lime button on the dark page an ink ring was ink on ink (1:1), invisible; outside a checked option it fell on `surface` (1.4:1). §8.3 says `#15180E` on lime, which these changes now do. Found in the Task 17 code audit, not seen in Chrome. |
+| D-28 | ~~Superseded by §8.6 (2026-12-23): on the white design the ring is 3 px `#15180E`, 2 px away, everywhere.~~ The ink focus ring (`--ink`) is used only where the ring is drawn on lime: the options header and its links, the popup switch in the lime header, and a checked segmented option, where the ring is drawn inside the option (`outline-offset: -4px`). A lime button on the dark page (`.btn.primary`) uses the default `--text` ring. The `on-lime` class is gone from those buttons. | The ring is drawn outside the control (2 px offset), so it falls on whatever is outside. Around a lime button on the dark page an ink ring was ink on ink (1:1), invisible; outside a checked option it fell on `surface` (1.4:1). §8.3 says `#15180E` on lime, which these changes now do. Found in the Task 17 code audit, not seen in Chrome. |
 | D-29 | The worker shares a `reread` request only with a job that is still **waiting** in the queue, never with one that is running. A fresh request that joins a waiting job makes that job fresh. `source.ts` no longer shares an in-flight read (the queue does it). | A running reread's answer is older than a request that arrives during it: an Allow access that landed in a `hello`'s reread got that run's `expired` result and no flush ran. While a job waits it has not read anything yet, so sharing loses nothing, and N tabs saying hello still make one read. |
+| D-30 | The interface text lives in two typed dictionaries in the core: `src/core/strings/en.ts` (`en`, whose keys are the type `Key`) and `src/core/strings/pt.ts` (`pt: Record<Key, string>`). `t(lang, key, vars?)` in `src/core/i18n.ts` fills `{name}` placeholders. Keys keep their 0.1.0 `messages.json` names; the English text is the `strings.json` text where the screens give one, otherwise the 0.1.0 text. Plurals use a `…One` / `…Many` key pair, chosen by `n === 1` in both languages. Numbers go through `Intl.NumberFormat`, clock times and older dates through `Intl.DateTimeFormat`, in the chosen language. `_locales` keeps only `extName` and `extDescription`, in `en` and `pt_BR`. | LG-4: `chrome.i18n` cannot switch language. A `Record<Key, string>` makes a missing or extra Portuguese key a type error (LG-5). Keeping the key names keeps the port mechanical and the 0.1.0 tests meaningful. CLDR's Portuguese rule puts 0 in "one" ("0 vídeo visto"), which reads wrong in Brazilian Portuguese, and English never uses the singular for 0, so `n === 1` is right for both. |
+| D-31 | On install, `language` is `defaultLanguage(chrome.i18n.getUILanguage())`: any `pt` tag gives `pt-BR`, everything else `en-US`. On the update from 0.1.0, a stored settings object without `language` gets it the same way, and a stored `badgeText` of exactly `"Seen"` becomes `null`. `schemaVersion` stays 1; `withDefaults` fills a missing `language` with `en-US` and a missing `badgeText` with `null`. | LG-2. 0.1.0 wrote all of `DEFAULTS` into storage, so its default `"Seen"` cannot be told from a typed "Seen"; reading it as the default lets the owner's badge follow Portuguese (LG-6). Two added fields with defaults need no schema bump. |
+| D-32 | `npm run build` runs `tsc --noEmit` before the two Vite builds. | Vite strips types without checking them, so a missing translation would build. LG-5 asks for it to fail the build. |
+| D-33 | **[Proposed]**: the web address is confirmed by Enter in the field or by the read-again button beside it (SF-13). `permissions.request` stays the first await in that handler (as Use this address did, Task 16). With the field equal to the saved address, the button sends a plain `reread`. | Image 10 has no "Use this address" button, and the permission prompt needs a user gesture. The read-again button is already beside the field, so one control does both. |
+| D-34 | **[Proposed]**: while `badgeText` is `null` the badge text field shows the language's default as its value. Any edit saves the typed text; an empty field saves `''` (check icon only, SA-8). | SA-8 keeps the 0.1.0 meaning of an empty text (icon only), so "use the default" cannot be an empty field with a placeholder. Showing the default as the value also matches images 12 and 18. |
+| D-35 | *owner*: with the popup's file row gone, PO-10's pending line shows in the Access expired view and on the MD file tab under the file's status line (PO-15). | Chosen by the owner on 2026-12-23. The brief asks for no more popup controls, and pending marks wait mostly while access has expired, which is when that view shows. |
+| D-36 | The Portuguese text of every string the screens do not show (errors, toasts, pending marks, statuses and labels written for 0.1.0) is translated by the controller and is **[Proposed]**. `strings.json`'s "WatchMark" is written "Watchmark" (NM-1). | `strings.json` covers only what the screens show, and LG-5 forbids an empty label. The owner confirms the translations in §16. |
+| D-37 | A language change reaches the YouTube page through the stored settings, like every other setting (D-04): the buttons' labels, the badge's default text and the `lang` of each `watchmark-*` host update at once; a toast already on screen keeps its text and the next one uses the new language. | LG-3 and LG-8 with no new message. A toast closes within 6 seconds (TS-2), so keeping the text it was opened with costs little and keeps its Undo stable. |
 
 ## 15. Test coverage and status
 
@@ -571,6 +698,13 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
 | SF-2 (web source), SP-1 (the one request) | Implemented – unverified | `url.test.ts`: `toRawUrl` (https only; `github.com/…/blob/…` becomes `raw.githubusercontent.com`; http, other schemes, invalid text and empty give null). `source.test.ts`: `reread` for `url` fetches with `{ cache: 'no-store', credentials: 'omit' }` and never uses the offscreen document; saves text, the name (last path segment, decoded; the host for `/`; a malformed escape does not throw) and state `ok`; a 404 gives state `error` with `error` `404`, a network error gives the message, both keep the old text and name; a good read clears the error; a GitHub page address is read from the raw host; an address that is not https is never fetched. `options.test.ts`, the page in happy-dom: the field is enabled and has **Use this address**; the click (or Enter) calls `permissions.request` for that one origin synchronously, granted saves `source` and the converted address then sends `reread`, denied or a throw shows a message and changes nothing, an invalid address requests nothing; a failed read is said under the field; the address is text, never HTML (SP-2) | AC-16 against image 10; the real permission prompt; a real read from GitHub raw and from another site; the write switch disabled (§11) |
 | SA-1 to SA-6, D-26 | Implemented – unverified | `appearance.test.ts`: `dimOpacity` (62 gives 0.38, the 20 to 90 ends, 0 and 33); `appearanceView` for Dim, Badge only and Hide (screen 12); the page in happy-dom: the mode, color and corner groups are `fieldset`s with a `legend` and radios with visible names (Lime, Orange, Pink, White; Top left to Bottom right), the range is 20 to 90 step 1 with a label and a visible value, the text box has `maxlength` 18, the strength and badge fields hide per mode, every control saves (the range on release, the text 300 ms after the last keystroke, an empty text saves empty), the preview uses `renderBadge` (text, color, corner, a title as text and never HTML, empty text keeps the "Seen" name), follows the controls before they save, takes `dimOpacity` in Dim only, shows the Hide note and no badge, and has no `<img>`, no `[src]` and no remote URL; no `runtime.onMessage` | AC-16 against images 11 and 12 |
 | §8 visual, §8.3 accessibility, D-27, D-28 | Implemented – unverified (a code audit, no keyboard or screen-reader run) | `manifest.test.ts` (icons, bundled fonts, nothing remote). `contrast.test.ts`: every text pair of §8.1 at least 4.5:1, read from `theme.css` (text and text-muted on ink and surface, ink on lime, lime-soft and header-off, lime on ink and surface), ink on the four badge colors, `#5C6150` on white, `#B2B8A2` on YouTube dark `#0F0F0F`, and 3:1 for the inactive check and the input border; one **known failure** is pinned (the field placeholder, 4.1:1, §16). `a11y.test.ts`: no positive `tabindex`, the one focusable `div` is the row list with a role and a name, only `<button>` carries `role=switch` and every switch has `aria-checked` and a name, no outline removed and every outline 3 px, the ring tokens `#F4F7EA` and `#15180E`, the ink ring only on lime (D-28), the ring inside the toast and the button shadow roots, the result is a polite live region, one reduced-motion rule on the extension pages, and no animation or transition in any content-script CSS. `appearance.test.ts`: the range has an `aria-valuetext` in step with its value; a storage echo does not overwrite the badge text field while it has focus. `toast.test.ts` (D-27, fake timers): hover and focus pause the 6 s timer and resume it with the time left | the real keyboard walk and screen-reader run (§16), the focus ring seen on every control, `prefers-reduced-motion` in Chrome |
+| PO-1, PO-3 to PO-6, SF-6 to SF-9, SA-1, SA-3, SA-6, WR-9, SP-6, D-11, D-28, §8.1 to §8.3 | Superseded (2026-12-23) | their tests change with the items that replace them, in the rows below | — |
+| LG-1 to LG-9, AC-17, D-30 to D-32, D-36, D-37 | Planned (brief v2) | `i18n.test.ts` (AC-17: same keys, same placeholders, no empty value; `defaultLanguage`; `t` fills placeholders; plurals; `Intl` numbers and times in both languages), `settings.test.ts` (D-31 defaults and the 0.1.0 update), `build.test.ts` and the `build` script (D-32), `manifest.test.ts` (`_locales` `en` and `pt_BR` hold only the name and description), page tests in both languages | AC-18; nothing cut off in Portuguese |
+| PO-11 to PO-15, D-35 | Planned (brief v2) | `popup.test.ts`, `popup-page.test.ts` | AC-16 against images 5 to 8 |
+| SG-1, SG-2, SF-11 to SF-13, WR-12, D-33 | Planned (brief v2) | `options.test.ts`, `rows.test.ts`, `mark.test.ts` (WR-12) | AC-16 against images 9 to 11 and 19; the permission prompt from Enter and from the read-again button |
+| SA-7 to SA-9, D-34 | Planned (brief v2) | `appearance.test.ts` | AC-16 against images 12 to 14 and 18 |
+| SD-5 | Planned (brief v2) | `options.test.ts` | AC-16 against images 15 to 17 |
+| §8.4 to §8.6 | Planned (brief v2) | `contrast.test.ts`, `a11y.test.ts` | the keyboard walk and the focus ring on white |
 | AC-1 to AC-7 | Implemented | the automated core checks, in the files of their rows above (`ids`, `parse`, `match`, `settings`, `edit`) | — |
 | AC-8 to AC-10 | Implemented – unverified | the automated page checks on saved HTML, in the `cards.test.ts` and `marks.test.ts` rows above | the same behavior on real YouTube (AC-14, AC-15) |
 | AC-11 to AC-16 | **Not run – needs Chrome (owner).** None is marked PASS | — | AC-11 to AC-16 as listed in §16 |
@@ -581,6 +715,11 @@ Automated tests run with `npm test`, without a browser. Manual checks run in rea
 - ~~**Not yet checked in Chrome:** `dist/` loads in Chrome without errors (Task 2 scaffold; no browser was available).~~ **Verified 2026-12-22 by the user:** the Task 2 build of `dist/` loads unpacked with no errors. The popup is still an empty stub until Task 12.
 - **[Proposed] items waiting for the owner:** MD-2, DET-4, WH-1, BT-4, TS-2, WR-3, WR-4, WR-8, PO-8, SF-2, SF-8, SA-3, SD-4, PO-10 and the pending-mark toast (WR-10), and the YouTube dark theme in §11.
 - **Plan decisions waiting for the owner:** D-12, D-13 and D-17 (a file or text write removes that video's local override; undo restores it). D-15 is superseded by D-24, which the owner chose.
+- **Brief version 2 (2026-12-23), waiting for the owner:**
+  - [Proposed] LG-2 (Chrome's language on first use), LG-6 and SA-8 (the badge text follows the language until one is typed), SF-13 and D-33 (Enter or the read-again button confirms the address), D-34 (the field shows the default text);
+  - the Portuguese text of every string the screens do not show (D-36), listed when Task 1 writes `pt.ts`;
+  - plan decisions D-30 (singular only for 1, in both languages), D-31 (a stored "Seen" from 0.1.0 is read as the default) and D-37 (a toast already open keeps its language).
+- **Brief version 2, not built yet:** the groups marked `Planned` in §15.
 - **New UI copy waiting for the owner.** It is not in the brief and was written in the plan:
   - `your pasted list` ({file} when the source is pasted text; `pastedTextName` in `messages.json`, as are the strings below, all [Proposed], in the file since Task 10);
   - the write errors `Chrome no longer allows access to {file}. Open Watchmark to allow it.`, `{file} was moved or deleted.`, `{file} is in use by another app. Try again.` and `Couldn't write to {file}.`;

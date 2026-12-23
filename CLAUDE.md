@@ -4,7 +4,7 @@ Watchmark is a Chrome (Manifest V3) extension that marks YouTube videos the user
 
 **Read `requirements.md` first.** It is the source of truth for behavior and for *why* decisions were made.
 - `design/initial-requirements.md` and `design/screens/` are the original inputs. Never edit them.
-- The current plan is `docs/superpowers/plans/2026-12-22-watchmark-v1.md`.
+- The current plan is `docs/superpowers/plans/2026-12-23-watchmark-v2.md` (brief version 2). The v1 plan, `docs/superpowers/plans/2026-12-22-watchmark-v1.md`, is done.
 - The sibling project `D:/Workspace/Projetos/marknow` uses the same stack and conventions. Look there for working examples: the PNG icon writer, fake file handles in tests, the manifest and fonts tests.
 
 ## Stack
