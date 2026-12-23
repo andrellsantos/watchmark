@@ -26,9 +26,9 @@
 
   <main>
     <section id="tab-file" data-tab="file" class="col">
-      <h1 id="fileTitle" data-i18n="fileTitle"></h1>
+      <h1 data-i18n="navFile"></h1>
 
-      <div class="seg" role="radiogroup" aria-labelledby="fileTitle">
+      <div class="seg" role="radiogroup" data-i18n-label="fileTitle">
         <label><input type="radio" name="source" value="file"><span data-i18n="srcFile"></span></label>
         <label><input type="radio" name="source" value="url"><span data-i18n="srcUrl"></span></label>
         <label><input type="radio" name="source" value="text"><span data-i18n="srcText"></span></label>
@@ -68,7 +68,6 @@
       </div>
 
       <div id="syncGroup">
-        <h2 data-i18n="syncTitle"></h2>
         <div id="autoRow" class="sw-row">
           <div><p id="autoLabel" class="lbl" data-i18n="autoLabel"></p><p class="help" data-i18n="autoHelp"></p></div>
           <button id="autoSwitch" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="autoLabel"><span class="track"><span class="knob"></span></span></button>
@@ -81,9 +80,9 @@
 
       <h2 id="ruleTitle" data-i18n="ruleTitle"></h2>
       <div class="rules" role="radiogroup" aria-labelledby="ruleTitle">
-        <label class="rule"><input type="radio" name="rule" value="checked"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleChecked"></span><span class="help" data-i18n="ruleCheckedHelp"></span></span></label>
-        <label class="rule"><input type="radio" name="rule" value="any"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleAny"></span><span class="help" data-i18n="ruleAnyHelp"></span></span></label>
-        <label class="rule"><input type="radio" name="rule" value="section"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleSection"></span><span class="help" data-i18n="ruleSectionHelp"></span></span></label>
+        <label class="rule"><input type="radio" name="rule" value="checked"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleChecked"></span></span></label>
+        <label class="rule"><input type="radio" name="rule" value="any"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleAny"></span></span></label>
+        <label class="rule"><input type="radio" name="rule" value="section"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleSection"></span></span></label>
       </div>
       <div id="sectionField" class="panel" hidden>
         <label for="section" class="lbl" data-i18n="sectionLabel"></label>

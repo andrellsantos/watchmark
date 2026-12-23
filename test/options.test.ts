@@ -688,6 +688,26 @@ describe('Web source: confirming the address (SF-2, SF-13, D-33, SP-1)', () => {
     expect(calls).toEqual(['reread']);
   });
 
+  it('Enter with the saved address unchanged sends a plain reread and requests nothing (SF-13, FA-4)', async () => {
+    await boot({ settings: { source: 'url', url: 'https://example.com/a.md' } });
+    enter();
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'reread' });
+    expect(sendMessage).toHaveBeenCalledOnce();
+    expect(permRequest).not.toHaveBeenCalled();
+    expect(calls).toEqual(['reread']);
+  });
+
+  it('an empty field with no saved address: Enter and the button both say the address is invalid and request nothing', async () => {
+    await boot(web);
+    for (const go of [enter, () => click('readAgainUrl')]) {
+      $('urlMessage').textContent = '';
+      go();
+      expect($('urlMessage').textContent).toBe('Enter an https address, like https://example.com/seen-videos.md.');
+    }
+    expect(permRequest).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
   it('denied: shows a message, saves nothing, sends no reread', async () => {
     await boot({ settings: { source: 'url', url: 'https://old.example/a.md' } });
     permRequest.mockResolvedValue(false);

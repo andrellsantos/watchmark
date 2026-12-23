@@ -177,9 +177,10 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
   $('createFile').addEventListener('click', () => void createFile());
   $('allow').addEventListener('click', () => void allow());
   $('readAgain').addEventListener('click', reread);
-  // SF-13: a changed address is confirmed (permission first); the saved one is just read again.
-  $('readAgainUrl').addEventListener('click', () => { if ($<HTMLInputElement>('url').value.trim() === state.settings.url) reread(); else void confirmUrl(); });
-  $('url').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') void confirmUrl(); });
+  // SF-13: a changed address is confirmed (permission first); the saved one is just read again, so a failed fresh read cannot empty the list (FA-4, FA-9). Enter and the button share this.
+  const submitUrl = () => { const v = $<HTMLInputElement>('url').value.trim(); if (v && v === state.settings.url) reread(); else void confirmUrl(); };
+  $('readAgainUrl').addEventListener('click', submitUrl);
+  $('url').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') submitUrl(); });
 
   render(first);
   void loadHandle().catch(() => null).then((h) => {
