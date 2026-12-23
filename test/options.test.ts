@@ -912,6 +912,57 @@ describe('Detection tab (SD-1 to SD-4, DET-3)', () => {
     expect((($('testInput')) as HTMLInputElement).value).toBe('pare de escolher errado');
   });
 
+  it('SD-5: the example buttons are Link, Title and Not on the list (Link, Título and Fora da lista), after "Examples" (Exemplos)', async () => {
+    await bootDet();
+    const group = $('samples');
+    expect([...group.children].map((e) => e.textContent)).toEqual(['Examples', 'Link', 'Title', 'Not on the list']);
+    expect(group.querySelectorAll('button.btn.secondary')).toHaveLength(3);
+    await setLocal({ settings: { ...DEFAULTS, language: 'pt-BR' } });
+    expect([...group.children].map((e) => e.textContent)).toEqual(['Exemplos', 'Link', 'Título', 'Fora da lista']);
+  });
+
+  it('SD-5: the field has a placeholder and an accessible name, and no visible label', async () => {
+    await bootDet();
+    const field = $('testInput') as HTMLInputElement;
+    expect(field.placeholder).toBe('Paste a link or a title');
+    expect(field.getAttribute('aria-label')).toBe('Video link or title');
+    await setLocal({ settings: { ...DEFAULTS, language: 'pt-BR' } });
+    expect(field.placeholder).toBe('Cole um link ou um título');
+  });
+
+  it('SD-5: the panel is "seen" for both seen rows and "neutral" for every other row', async () => {
+    await bootDet();
+    const panel = $('testResult');
+    const cls = () => [panel.classList.contains('seen'), panel.classList.contains('neutral')];
+    expect(cls()).toEqual([false, true]); // empty
+    type('https://youtu.be/sample_0006');
+    expect(cls()).toEqual([true, false]);
+    type('Pare de escolher errado');
+    expect(cls()).toEqual([true, false]);
+    for (const v of ['https://youtu.be/sample_0001', 'nobody listed this', 'https://www.youtube.com/feed/subscriptions', '']) {
+      type(v);
+      expect(cls()).toEqual([false, true]);
+    }
+    type('https://youtu.be/sample_0006');
+    click('linkSwitch'); // option turned off
+    await vi.waitFor(() => expect(cls()).toEqual([false, true]));
+  });
+
+  it('SD-5: the panel keeps one live region and shows the ID after the title', async () => {
+    await bootDet();
+    expect(document.querySelectorAll('#tab-detection [aria-live]')).toHaveLength(1);
+    expect($('testResult').getAttribute('aria-live')).toBe('polite');
+    expect([...$('resTitle').parentElement!.children].map((e) => e.id)).toEqual(['resTitle', 'resId']);
+  });
+
+  it('SD-5, LG-3: the result text follows a language switch', async () => {
+    await bootDet();
+    type('https://youtu.be/sample_0001');
+    expect(result()).toEqual(['Not on the list', 'sample_0001', '', 'This ID is not marked as seen in seen.md.']);
+    await setLocal({ settings: { ...DEFAULTS, language: 'pt-BR' } });
+    expect(result()).toEqual(['Fora da lista', 'sample_0001', '', 'Este ID não está como visto em seen.md.']);
+  });
+
   it('the page registers no runtime.onMessage listener', async () => {
     await bootDet();
     expect((chrome.runtime as unknown as Record<string, unknown>).onMessage).toBeUndefined();

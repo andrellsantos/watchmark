@@ -101,13 +101,10 @@ export const pt: Record<Key, string> = {
   newFileHeading: '# Vídeos vistos',
 
   // Settings: Detection
-  detTitle: 'Como a extensão reconhece um vídeo',
-  detLineLabel: 'Uma linha do arquivo',
   linkIdLabel: 'ID do link',
   linkIdHelp: 'Acerta mesmo se o canal trocar o título ou a capa',
   videoTitleLabel: 'Título do vídeo',
   videoTitleHelp: 'Ignora maiúsculas, acentos e pontuação. Falha se o canal trocar o título',
-  detNote: 'O YouTube troca o vídeo dentro do mesmo card sem recarregar a página. A extensão acompanha essas trocas e confere o vídeo de novo a cada mudança. Com as duas opções ligadas, o link é conferido primeiro.',
   placesTitle: 'Onde marcar',
   placeHome: 'Página inicial',
   placeSubscriptions: 'Inscrições',
@@ -119,6 +116,8 @@ export const pt: Record<Key, string> = {
   placeShorts: 'Shorts',
   testTitle: 'Testar um vídeo',
   testLabel: 'Link ou título do vídeo',
+  testPlaceholder: 'Cole um link ou um título',
+  samplesLabel: 'Exemplos',
   sampleLink: 'Link',
   sampleTitle: 'Título',
   sampleNotListed: 'Fora da lista',

@@ -99,13 +99,10 @@ export const en = {
   newFileHeading: '# Seen videos',
 
   // Settings: Detection
-  detTitle: 'How the extension recognizes a video',
-  detLineLabel: 'One line of the file',
   linkIdLabel: 'Link ID',
   linkIdHelp: 'Works even if the channel changes the title or thumbnail',
   videoTitleLabel: 'Video title',
   videoTitleHelp: 'Ignores case, accents and punctuation. Fails if the channel changes the title',
-  detNote: 'YouTube swaps the video inside the same card without reloading the page. The extension follows those swaps and checks the video again on every change. With both options on, the link is checked first.',
   placesTitle: 'Where to mark',
   placeHome: 'Home',
   placeSubscriptions: 'Subscriptions',
@@ -117,6 +114,8 @@ export const en = {
   placeShorts: 'Shorts',
   testTitle: 'Test a video',
   testLabel: 'Video link or title',
+  testPlaceholder: 'Paste a link or a title',
+  samplesLabel: 'Examples',
   sampleLink: 'Link',
   sampleTitle: 'Title',
   sampleNotListed: 'Not on the list',

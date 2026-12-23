@@ -33,6 +33,9 @@ export function initDetectionTab(first: State): (s: State) => void {
     $('resId').hidden = id === null;
     $('resLine').hidden = title === '';
     $('testResult').dataset.kind = kind;
+    const seen = kind === 'seen-link' || kind === 'seen-title'; // SD-5: lime only for "Already seen"
+    $('testResult').classList.toggle('seen', seen);
+    $('testResult').classList.toggle('neutral', !seen);
   }
 
   function render(next: State) {

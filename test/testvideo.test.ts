@@ -82,6 +82,18 @@ describe('TEST_TEXT is the §7.3 table, verbatim', () => {
   ] as [TestKind, string[]][])('%s', (k, expected) => expect(text(k)).toEqual(expected));
 });
 
+describe('TEST_TEXT in Portuguese (§7.3, SD-5)', () => {
+  const text = (k: TestKind) => {
+    const [title, msg] = TEST_TEXT[k];
+    return [t('pt-BR', title), t('pt-BR', msg, { file: 'seen-videos.md' })];
+  };
+  it.each([
+    ['seen-link', ['Já visto', 'Reconhecido pelo ID do link.']],
+    ['not-seen-id', ['Fora da lista', 'Este ID não está como visto em seen-videos.md.']],
+    ['link-off', ['Opção desligada', 'Ligue “ID do link” para testar um link.']],
+  ] as [TestKind, string[]][])('%s', (k, expected) => expect(text(k)).toEqual(expected));
+});
+
 describe('samples (SD-4)', () => {
   it('takes the link of the first seen line, the title of the second, and a fixed one that is not listed', () => {
     expect(samples(lines)).toEqual(['https://www.youtube.com/watch?v=sample_0008', 'Esse é o momento certo', 'https://youtu.be/sample_0001']);

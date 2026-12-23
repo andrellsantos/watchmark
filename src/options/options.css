@@ -17,7 +17,6 @@ nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--lime)
 
 /* One centered column (SG-1) */
 main { box-sizing: content-box; max-width: 760px; margin: 0 auto; padding: 36px 24px 64px; } /* content-box: the column itself is 760 px, as in image 9 */
-.cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
 .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 @media (max-width: 859px) {
   header { padding: 12px 16px; }
@@ -66,13 +65,10 @@ h2 { font-size: 17px; font-weight: 700; margin-top: 18px; }
 .title.muted { color: var(--muted); }
 .id { flex: none; color: var(--muted); font-size: 14px; }
 
-/* Detection tab (§7.3) */
-.example { background: var(--surface); border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
-.example .mono { font-size: 14px; line-height: 1.9; }
-mark { background: var(--lime); color: var(--ink); padding: 2px 4px; border-radius: 4px; }
+/* Detection tab (§7.3, images 15 to 17): switch rows, eight checkboxes that wrap, the test field, the examples and the result panel */
 .sw-row.bordered { padding: 12px 0; border-bottom: 1px solid var(--line); }
 
-.places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+.places { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px 24px; }
 .place { position: relative; display: flex; align-items: center; gap: 14px; min-height: 36px; cursor: pointer; }
 .place input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .box { flex: none; width: 24px; height: 24px; border-radius: 6px; background: var(--white); border: 2px solid var(--field-border); display: grid; place-items: center; }
@@ -80,18 +76,13 @@ mark { background: var(--lime); color: var(--ink); padding: 2px 4px; border-radi
 .place input:checked + .box::after { content: ""; width: 6px; height: 12px; margin-top: -2px; border: solid var(--white); border-width: 0 3px 3px 0; transform: rotate(45deg); }
 .place:has(input:focus-visible) .box { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-.test-panel { background: var(--surface); border-radius: 14px; padding: 32px; display: flex; flex-direction: column; gap: 14px; }
-.test-panel h2 { margin-top: 0; }
-.field.light { font-size: 14px; }
-.samples { display: flex; flex-wrap: wrap; gap: 12px; }
-.chip { padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--white); font-weight: 600; }
-.result { border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 6px; background: var(--lime); color: var(--ink); }
-.result[data-kind="not-seen-id"], .result[data-kind="not-seen-title"] { background: var(--surface); }
-.result[data-kind="empty"], .result[data-kind="no-id"], .result[data-kind="link-off"], .result[data-kind="title-off"] { background: var(--white); color: var(--ink); border: 1px solid var(--border); }
-.res-title { font-size: 32px; font-weight: 800; line-height: 1.1; }
-.res-id { font-size: 22px; }
-.res-line { font-weight: 700; }
-.res-msg { font-size: 15px; }
+.samples { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.result { border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
+.result.seen { background: var(--lime); }
+.result.neutral { background: var(--surface); }
+.res-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.res-title { font-size: 17px; font-weight: 700; }
+.res-id { font-size: 14px; }
 
 /* Appearance tab (§7.2): three preview cards are the effect control, then rows of label and control (images 12 to 14) */
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
