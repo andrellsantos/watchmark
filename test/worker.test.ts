@@ -48,7 +48,6 @@ beforeEach(() => {
     offscreen: { createDocument: async () => {} },
     alarms: { onAlarm: on('alarm'), create: async () => {}, get: async () => undefined, clear: async () => true },
     tabs: { query: async () => [], onRemoved: on('removed') },
-    i18n: { getMessage: (key: string) => key },
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -68,7 +67,7 @@ describe('service worker: mark and undo (WR-6, D-08)', () => {
   it('mark writes the file through the offscreen edit message, updates the cache and replies with an undo token', async () => {
     await import('../src/background/index');
     const r = await send({ type: 'mark', video: { id: A, title: 'T' }, seen: true });
-    expect(r).toMatchObject({ ok: true, message: 'toastAdded', subs: ['seen.md'], undo: { where: 'file' } });
+    expect(r).toMatchObject({ ok: true, message: 'toastAdded', vars: { file: 'seen.md' }, undo: { where: 'file' } });
     expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ target: 'offscreen', type: 'edit' }));
     expect((store.cache as { text: string }).text).toBe(file);
     expect(file).toContain(A);
@@ -171,6 +170,16 @@ describe('service worker: mark and undo (WR-6, D-08)', () => {
     await import('../src/background/index');
     expect(await send({ type: 'mark', video: { id: A, title: 'T' }, seen: true })).toMatchObject({ ok: true, message: 'toastPending' });
     expect(store.pending).toEqual([{ id: A, seen: true, title: 'T' }]);
+  });
+
+  it('a worker throw answers with a complete sentence, no raw {placeholder}', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await import('../src/background/index');
+    (chrome.storage.local as any).get = async () => { throw new Error('storage gone'); };
+    const r = await send({ type: 'mark', video: { id: A, title: 'T' }, seen: true });
+    expect(r).toMatchObject({ ok: false, message: 'errUnreachable' });
+    const { t } = await import('../src/core/i18n');
+    expect(t('en-US', r.message, r.vars)).not.toContain('{');
   });
 
   it('a local mark writes the overrides key', async () => {

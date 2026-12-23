@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULTS } from '../src/core/settings';
 import { EMPTY_CACHE, listText, loadState, onState, saveSettings } from '../src/shared/storage';
-import { localize, t } from '../src/shared/i18n';
+import { localize } from '../src/shared/i18n';
 
 let store: Record<string, unknown>;
 let changed: ((c: Record<string, unknown>, area: string) => void)[];
@@ -21,7 +21,6 @@ beforeEach(() => {
         removeListener: (l: (typeof changed)[number]) => { changed = changed.filter((x) => x !== l); },
       },
     },
-    i18n: { getMessage: (k: string, subs?: string[]) => `${k}${subs?.length ? ':' + subs.join(',') : ''}` },
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -110,16 +109,16 @@ describe('listText', () => {
   });
 });
 
-describe('i18n', () => {
-  it('t passes substitutions as strings', () => {
-    expect(t('a')).toBe('a');
-    expect(t('b', 'x', 3)).toBe('b:x,3');
-  });
-  it('localize fills text, aria-label and placeholder', () => {
-    document.body.innerHTML = '<p data-i18n="k1"></p><button data-i18n-label="k2"></button><input data-i18n-placeholder="k3">';
-    localize(document);
-    expect(document.querySelector('p')!.textContent).toBe('k1');
-    expect(document.querySelector('button')!.getAttribute('aria-label')).toBe('k2');
-    expect(document.querySelector('input')!.getAttribute('placeholder')).toBe('k3');
+describe('localize (LG-4)', () => {
+  it('fills text, aria-label and placeholder in the language it is given', () => {
+    document.body.innerHTML = '<p data-i18n="toastUndo"></p><button data-i18n-label="openSettings"></button><input data-i18n-placeholder="sectionLabel">';
+    localize(document, 'en-US');
+    expect(document.querySelector('p')!.textContent).toBe('Undo');
+    expect(document.querySelector('button')!.getAttribute('aria-label')).toBe('Open settings');
+    expect(document.querySelector('input')!.getAttribute('placeholder')).toBe('Section name');
+    localize(document, 'pt-BR');
+    expect(document.querySelector('p')!.textContent).toBe('Desfazer');
+    expect(document.querySelector('button')!.getAttribute('aria-label')).toBe('Abrir configurações');
+    expect(document.querySelector('input')!.getAttribute('placeholder')).toBe('Nome da seção');
   });
 });

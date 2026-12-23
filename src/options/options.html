@@ -8,194 +8,173 @@
   <link rel="stylesheet" href="./options.css">
 </head>
 <body>
-  <header class="on-lime">
-    <span class="brand" data-i18n="extName"></span>
+  <header>
+    <span class="brand">
+      <svg class="logo" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#C8F04A"/><path d="M6.5 12.5l3.8 3.8 7.2-8" fill="none" stroke="#15180E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-i18n="extName"></span>
+    </span>
     <nav>
       <a href="#file" data-tab="file" data-i18n="navFile"></a>
       <a href="#appearance" data-tab="appearance" data-i18n="navAppearance"></a>
       <a href="#detection" data-tab="detection" data-i18n="navDetection"></a>
     </nav>
+    <div class="seg lang" role="radiogroup" data-i18n-label="languageLabel">
+      <label><input type="radio" name="language" value="pt-BR"><span lang="pt-BR" data-i18n="langPortuguese"></span></label>
+      <label><input type="radio" name="language" value="en-US"><span lang="en-US" data-i18n="langEnglish"></span></label>
+    </div>
   </header>
 
   <main>
-    <section id="tab-file" data-tab="file" class="cols">
-      <div class="col">
-        <h1 id="fileTitle" data-i18n="fileTitle"></h1>
+    <section id="tab-file" data-tab="file" class="col">
+      <h1 data-i18n="navFile"></h1>
 
-        <div class="segmented" role="radiogroup" aria-labelledby="fileTitle">
-          <label><input type="radio" name="source" value="file"><span data-i18n="srcFile"></span></label>
-          <label><input type="radio" name="source" value="url"><span data-i18n="srcUrl"></span></label>
-          <label><input type="radio" name="source" value="text"><span data-i18n="srcText"></span></label>
-        </div>
+      <div class="seg" role="radiogroup" data-i18n-label="fileTitle">
+        <label><input type="radio" name="source" value="file"><span data-i18n="srcFile"></span></label>
+        <label><input type="radio" name="source" value="url"><span data-i18n="srcUrl"></span></label>
+        <label><input type="radio" name="source" value="text"><span data-i18n="srcText"></span></label>
+      </div>
 
-        <div id="panelFile" data-panel="file">
-          <div class="card">
-            <div class="card-text">
-              <p id="fileName" class="mono"></p>
-              <p id="fileStatus" class="help"></p>
-            </div>
-            <button id="changeFile" class="btn primary" type="button" data-i18n="changeFile"></button>
-          </div>
-          <div class="actions">
+      <div id="panelFile" class="panel">
+        <div class="card">
+          <div class="card-text">
+            <p id="fileName" class="mono"></p>
+            <p id="fileStatus" class="help"></p>
+            <p id="pendingLine" class="help" hidden></p>
             <button id="allow" class="btn primary" type="button" data-i18n="allowAccess" hidden></button>
-            <button id="createFile" class="btn secondary" type="button" data-i18n="createFile" hidden></button>
           </div>
-          <p id="fileMessage" class="message" role="status" hidden></p>
+          <div class="card-actions">
+            <button id="readAgain" class="btn icon secondary" type="button" data-i18n-label="readAgain"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+            <button id="changeFile" class="btn secondary" type="button" data-i18n="changeFile"></button>
+          </div>
         </div>
+        <div class="actions"><button id="createFile" class="btn secondary" type="button" data-i18n="createFile" hidden></button></div>
+        <p id="fileMessage" class="message" role="status" hidden></p>
+      </div>
 
-        <div id="panelUrl" data-panel="url">
-          <label for="url" class="lbl" data-i18n="urlLabel"></label>
+      <div id="panelUrl" class="panel">
+        <label for="url" class="lbl" data-i18n="urlLabel"></label>
+        <div class="url-row">
           <input id="url" class="field mono" type="url" autocomplete="off" spellcheck="false" data-i18n-placeholder="urlPlaceholder">
-          <p class="help" data-i18n="urlHelp"></p>
-          <div class="actions"><button id="useUrl" class="btn primary" type="button" data-i18n="useUrl"></button></div>
-          <p id="urlStatus" class="help"></p>
-          <p id="urlMessage" class="message" role="status" hidden></p>
+          <button id="readAgainUrl" class="btn icon secondary" type="button" data-i18n-label="readAgain"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
         </div>
+        <p class="help" data-i18n="urlHelp"></p>
+        <p id="urlStatus" class="help"></p>
+        <p id="urlMessage" class="message" role="status" hidden></p>
+      </div>
 
-        <h2 id="ruleTitle" data-i18n="ruleTitle"></h2>
-        <div class="rules" role="radiogroup" aria-labelledby="ruleTitle">
-          <label class="rule"><input type="radio" name="rule" value="checked"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleChecked"></span><span class="help" data-i18n="ruleCheckedHelp"></span></span></label>
-          <label class="rule"><input type="radio" name="rule" value="any"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleAny"></span><span class="help" data-i18n="ruleAnyHelp"></span></span></label>
-          <label class="rule"><input type="radio" name="rule" value="section"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleSection"></span><span class="help" data-i18n="ruleSectionHelp"></span></span></label>
-        </div>
-        <div id="sectionField" hidden>
-          <label for="section" class="lbl" data-i18n="sectionLabel"></label>
-          <input id="section" class="field mono" type="text" autocomplete="off" spellcheck="false">
-        </div>
+      <div id="panelText" class="panel">
+        <label for="content" class="lbl" data-i18n="pasteLabel"></label>
+        <textarea id="content" class="content mono" spellcheck="false"></textarea>
+      </div>
 
-        <h2 data-i18n="syncTitle"></h2>
-        <div class="sw-row">
+      <div id="syncGroup">
+        <div id="autoRow" class="sw-row">
           <div><p id="autoLabel" class="lbl" data-i18n="autoLabel"></p><p class="help" data-i18n="autoHelp"></p></div>
           <button id="autoSwitch" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="autoLabel"><span class="track"><span class="knob"></span></span></button>
         </div>
-        <div class="sw-row">
+        <div id="writeRow" class="sw-row">
           <div><p id="writeLabel" class="lbl" data-i18n="writeLabel"></p><p class="help" data-i18n="writeHelp"></p></div>
           <button id="writeSwitch" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="writeLabel"><span class="track"><span class="knob"></span></span></button>
         </div>
       </div>
 
-      <div class="col">
-        <p class="count"><span id="big" class="big"></span><span id="bigText" class="big-text"></span></p>
-        <label for="content" class="lbl" data-i18n="contentLabel"></label>
-        <textarea id="content" class="content mono" spellcheck="false"></textarea>
-        <h2 id="rowsTitle" data-i18n="rowsTitle"></h2>
-        <div id="rows" class="rows" role="region" tabindex="0" aria-labelledby="rowsTitle"></div>
+      <h2 id="ruleTitle" data-i18n="ruleTitle"></h2>
+      <div class="rules" role="radiogroup" aria-labelledby="ruleTitle">
+        <label class="rule"><input type="radio" name="rule" value="checked"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleChecked"></span></span></label>
+        <label class="rule"><input type="radio" name="rule" value="any"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleAny"></span></span></label>
+        <label class="rule"><input type="radio" name="rule" value="section"><span class="dot"></span><span class="txt"><span class="lbl" data-i18n="ruleSection"></span></span></label>
       </div>
+      <div id="sectionField" class="panel" hidden>
+        <label for="section" class="lbl" data-i18n="sectionLabel"></label>
+        <input id="section" class="field mono" type="text" autocomplete="off" spellcheck="false">
+      </div>
+
+      <h2 id="rowsTitle"></h2>
+      <div id="rows" class="rows" role="region" tabindex="0" aria-labelledby="rowsTitle"></div>
     </section>
 
-    <section id="tab-appearance" data-tab="appearance" class="cols" hidden>
-      <div class="col">
-        <h1 data-i18n="appTitle"></h1>
+    <section id="tab-appearance" data-tab="appearance" class="col" hidden>
+      <h1 data-i18n="navAppearance"></h1>
 
-        <fieldset>
-          <legend class="lbl" data-i18n="appEffect"></legend>
-          <div class="segmented">
-            <label><input type="radio" name="mode" value="dim"><span data-i18n="modeDim"></span></label>
-            <label><input type="radio" name="mode" value="badge"><span data-i18n="modeBadge"></span></label>
-            <label><input type="radio" name="mode" value="hide"><span data-i18n="modeHide"></span></label>
-          </div>
-        </fieldset>
+      <fieldset class="modes">
+        <legend class="vh" data-i18n="appEffect"></legend>
+        <label class="mode"><input class="vh" type="radio" name="mode" value="dim"><span class="sample" aria-hidden="true" data-dur="48:23"><span id="dimArt" class="art"></span><watchmark-badge id="dimBadge"></watchmark-badge></span><span data-i18n="modeDim"></span></label>
+        <label class="mode"><input class="vh" type="radio" name="mode" value="badge"><span class="sample" aria-hidden="true" data-dur="48:23"><span id="onlyArt" class="art"></span><watchmark-badge id="onlyBadge"></watchmark-badge></span><span data-i18n="modeBadge"></span></label>
+        <label class="mode"><input class="vh" type="radio" name="mode" value="hide"><span class="sample empty" aria-hidden="true"></span><span data-i18n="modeHide"></span></label>
+      </fieldset>
 
-        <div id="strengthField" class="strength">
-          <div class="strength-head"><label for="strength" class="lbl" data-i18n="appStrength"></label><output id="strengthValue" for="strength" class="lbl"></output></div>
-          <input id="strength" type="range" min="20" max="90" step="1">
-        </div>
+      <p id="hideNote" class="help" data-i18n="appHidden" hidden></p>
 
-        <div id="badgeFields" class="col">
-          <div>
-            <label for="badgeText" class="lbl" data-i18n="appText"></label>
-            <input id="badgeText" class="field" type="text" maxlength="18" autocomplete="off" spellcheck="false">
-          </div>
-
-          <fieldset>
-            <legend class="lbl" data-i18n="appColor"></legend>
-            <div class="colors">
-              <label><input type="radio" name="color" value="#C8F04A"><span class="swatch"></span><span data-i18n="colorLime"></span></label>
-              <label><input type="radio" name="color" value="#FF9A3D"><span class="swatch"></span><span data-i18n="colorOrange"></span></label>
-              <label><input type="radio" name="color" value="#FF6FB5"><span class="swatch"></span><span data-i18n="colorPink"></span></label>
-              <label><input type="radio" name="color" value="#FFFFFF"><span class="swatch"></span><span data-i18n="colorWhite"></span></label>
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend class="lbl" data-i18n="appCorner"></legend>
-            <div class="corners">
-              <label><input type="radio" name="corner" value="tl"><span data-i18n="cornerTl"></span></label>
-              <label><input type="radio" name="corner" value="tr"><span data-i18n="cornerTr"></span></label>
-              <label><input type="radio" name="corner" value="bl"><span data-i18n="cornerBl"></span></label>
-              <label><input type="radio" name="corner" value="br"><span data-i18n="cornerBr"></span></label>
-            </div>
-            <p class="help" data-i18n="appCornerHelp"></p>
-          </fieldset>
-        </div>
+      <div id="strengthField" class="opt">
+        <label for="strength" class="lbl" data-i18n="appStrength"></label>
+        <div class="ctl range"><input id="strength" type="range" min="20" max="90" step="1"><output id="strengthValue" for="strength" class="lbl"></output></div>
       </div>
 
-      <div class="col">
-        <div id="preview" class="preview">
-          <h2 data-i18n="appOnList"></h2>
-          <div id="sampleSeen" class="thumb seen">
-            <div id="seenArt" class="art a" aria-hidden="true"></div>
-            <watchmark-badge id="seenBadge"></watchmark-badge>
-            <span class="dur" aria-hidden="true">48:23</span>
-            <p id="hideNote" class="hide-note" data-i18n="appHidden"></p>
+      <div id="badgeFields">
+        <div class="opt">
+          <label for="badgeText" class="lbl" data-i18n="appText"></label>
+          <input id="badgeText" class="field" type="text" maxlength="18" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="opt">
+          <span id="colorLabel" class="lbl" data-i18n="appColor"></span>
+          <div class="ctl colors" role="radiogroup" aria-labelledby="colorLabel">
+            <label class="swatch"><input class="vh" type="radio" name="color" value="#C8F04A" data-i18n-label="colorLime"><span class="tint"></span></label>
+            <label class="swatch"><input class="vh" type="radio" name="color" value="#FF9A3D" data-i18n-label="colorOrange"><span class="tint"></span></label>
+            <label class="swatch"><input class="vh" type="radio" name="color" value="#FF6FB5" data-i18n-label="colorPink"><span class="tint"></span></label>
+            <label class="swatch"><input class="vh" type="radio" name="color" value="#FFFFFF" data-i18n-label="colorWhite"><span class="tint"></span></label>
           </div>
-          <h2 data-i18n="appNotOnList"></h2>
-          <div class="thumb">
-            <div class="art b" aria-hidden="true"></div>
-            <span class="dur" aria-hidden="true">22:23</span>
+        </div>
+        <div class="opt">
+          <span id="cornerLabel" class="lbl" data-i18n="appCorner"></span>
+          <div class="seg ctl" role="radiogroup" aria-labelledby="cornerLabel">
+            <label><input class="vh" type="radio" name="corner" value="tl" data-i18n-label="cornerTlName"><span data-i18n="cornerTl"></span></label>
+            <label><input class="vh" type="radio" name="corner" value="tr" data-i18n-label="cornerTrName"><span data-i18n="cornerTr"></span></label>
+            <label><input class="vh" type="radio" name="corner" value="bl" data-i18n-label="cornerBlName"><span data-i18n="cornerBl"></span></label>
+            <label><input class="vh" type="radio" name="corner" value="br" data-i18n-label="cornerBrName"><span data-i18n="cornerBr"></span></label>
           </div>
         </div>
       </div>
     </section>
-    <section id="tab-detection" data-tab="detection" class="cols" hidden>
-      <div class="col">
-        <h1 data-i18n="detTitle"></h1>
 
-        <div class="example">
-          <p class="help" data-i18n="detLineLabel"></p>
-          <p class="mono">- [x] [<mark>Pare de escolher errado</mark>](https://www.youtube.com/watch?v=<mark>sample_0008</mark>)</p>
-        </div>
+    <section id="tab-detection" data-tab="detection" class="col" hidden>
+      <h1 data-i18n="navDetection"></h1>
 
-        <div class="sw-row bordered">
-          <div><p id="linkLabel" class="lbl" data-i18n="linkIdLabel"></p><p class="help" data-i18n="linkIdHelp"></p></div>
-          <button id="linkSwitch" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="linkLabel"><span class="track"><span class="knob"></span></span></button>
-        </div>
-        <div class="sw-row bordered">
-          <div><p id="titleLabel" class="lbl" data-i18n="videoTitleLabel"></p><p class="help" data-i18n="videoTitleHelp"></p></div>
-          <button id="titleSwitch" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="titleLabel"><span class="track"><span class="knob"></span></span></button>
-        </div>
-        <p class="help" data-i18n="detNote"></p>
-
-        <h2 id="placesTitle" data-i18n="placesTitle"></h2>
-        <div class="places" role="group" aria-labelledby="placesTitle">
-          <label class="place"><input type="checkbox" data-place="home"><span class="box"></span><span data-i18n="placeHome"></span></label>
-          <label class="place"><input type="checkbox" data-place="subscriptions"><span class="box"></span><span data-i18n="placeSubscriptions"></span></label>
-          <label class="place"><input type="checkbox" data-place="channel"><span class="box"></span><span data-i18n="placeChannel"></span></label>
-          <label class="place"><input type="checkbox" data-place="members"><span class="box"></span><span data-i18n="placeMembers"></span></label>
-          <label class="place"><input type="checkbox" data-place="search"><span class="box"></span><span data-i18n="placeSearch"></span></label>
-          <label class="place"><input type="checkbox" data-place="recommended"><span class="box"></span><span data-i18n="placeRecommended"></span></label>
-          <label class="place"><input type="checkbox" data-place="playlists"><span class="box"></span><span data-i18n="placePlaylists"></span></label>
-          <label class="place"><input type="checkbox" data-place="shorts"><span class="box"></span><span data-i18n="placeShorts"></span></label>
-        </div>
+      <div class="sw-row bordered">
+        <div><p id="linkLabel" class="lbl" data-i18n="linkIdLabel"></p><p class="help" data-i18n="linkIdHelp"></p></div>
+        <button id="linkSwitch" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="linkLabel"><span class="track"><span class="knob"></span></span></button>
+      </div>
+      <div class="sw-row bordered">
+        <div><p id="titleLabel" class="lbl" data-i18n="videoTitleLabel"></p><p class="help" data-i18n="videoTitleHelp"></p></div>
+        <button id="titleSwitch" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="titleLabel"><span class="track"><span class="knob"></span></span></button>
       </div>
 
-      <div class="col">
-        <div class="test-panel">
-          <h2 data-i18n="testTitle"></h2>
-          <label for="testInput" class="lbl" data-i18n="testLabel"></label>
-          <input id="testInput" class="field mono light" type="text" autocomplete="off" spellcheck="false">
-          <div id="samples" class="samples">
-            <button type="button" class="chip" data-i18n="sampleLink"></button>
-            <button type="button" class="chip" data-i18n="sampleTitle"></button>
-            <button type="button" class="chip" data-i18n="sampleNotListed"></button>
-          </div>
-          <div id="testResult" class="result" aria-live="polite">
-            <p id="resTitle" class="res-title"></p>
-            <p id="resId" class="res-id mono"></p>
-            <p id="resLine" class="res-line"></p>
-            <p id="resMsg" class="res-msg"></p>
-          </div>
+      <h2 id="placesTitle" data-i18n="placesTitle"></h2>
+      <div class="places" role="group" aria-labelledby="placesTitle">
+        <label class="place"><input type="checkbox" data-place="home"><span class="box"></span><span data-i18n="placeHome"></span></label>
+        <label class="place"><input type="checkbox" data-place="subscriptions"><span class="box"></span><span data-i18n="placeSubscriptions"></span></label>
+        <label class="place"><input type="checkbox" data-place="channel"><span class="box"></span><span data-i18n="placeChannel"></span></label>
+        <label class="place"><input type="checkbox" data-place="members"><span class="box"></span><span data-i18n="placeMembers"></span></label>
+        <label class="place"><input type="checkbox" data-place="search"><span class="box"></span><span data-i18n="placeSearch"></span></label>
+        <label class="place"><input type="checkbox" data-place="recommended"><span class="box"></span><span data-i18n="placeRecommended"></span></label>
+        <label class="place"><input type="checkbox" data-place="playlists"><span class="box"></span><span data-i18n="placePlaylists"></span></label>
+        <label class="place"><input type="checkbox" data-place="shorts"><span class="box"></span><span data-i18n="placeShorts"></span></label>
+      </div>
+
+      <h2 data-i18n="testTitle"></h2>
+      <input id="testInput" class="field mono" type="text" autocomplete="off" spellcheck="false" data-i18n-label="testLabel" data-i18n-placeholder="testPlaceholder">
+      <div id="samples" class="samples" role="group" aria-labelledby="samplesLabel">
+        <span id="samplesLabel" class="help" data-i18n="samplesLabel"></span>
+        <button type="button" class="btn secondary" data-i18n="sampleLink"></button>
+        <button type="button" class="btn secondary" data-i18n="sampleTitle"></button>
+        <button type="button" class="btn secondary" data-i18n="sampleNotListed"></button>
+      </div>
+      <div id="testResult" class="result neutral" aria-live="polite">
+        <div class="res-head">
+          <p id="resTitle" class="res-title"></p>
+          <p id="resId" class="res-id mono"></p>
         </div>
+        <p id="resLine"></p>
+        <p id="resMsg"></p>
       </div>
     </section>
   </main>

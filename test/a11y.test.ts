@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { hideToast, showToast } from '../src/content/toast';
 
-// The code part of the §8.3 audit. A real keyboard and screen-reader run in Chrome is in §16 (not run).
+// The code part of the §8.6 audit. A real keyboard and screen-reader run in Chrome is in §16 (not run).
 const read = (p: string) => readFileSync(p, 'utf8');
 const files = (dir: string, ext: RegExp): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${dir}/${e.name}`, ext) : ext.test(e.name) ? [`${dir}/${e.name}`] : []));
 const source = files('src', /\.(ts|css|html)$/);
@@ -11,7 +11,7 @@ const html = (p: string) => new DOMParser().parseFromString(read(p).replace(/<li
 
 afterEach(() => { hideToast(); document.body.innerHTML = ''; });
 
-describe('keyboard (§8.3)', () => {
+describe('keyboard (§8.6)', () => {
   it('no positive tabindex anywhere: the tab order is the document order', () => {
     for (const f of source) expect(read(f), f).not.toMatch(/tabindex\s*=\s*["']?[1-9]/i);
   });
@@ -41,24 +41,20 @@ describe('keyboard (§8.3)', () => {
     }
   });
 
-  it('the page ring is #F4F7EA (text) on dark and #15180E (ink) on lime, from theme.css', () => {
-    const css = read('src/shared/theme.css');
-    expect(css).toMatch(/--text:\s*#f4f7ea/i);
-    expect(css).toMatch(/--ink:\s*#15180e/i);
-    expect(css).toMatch(/:focus-visible\s*\{\s*outline:\s*3px solid var\(--text\)/);
-    expect(css).toMatch(/\.on-lime :focus-visible[^{]*\{\s*outline-color:\s*var\(--ink\)/);
+  it('every focus ring on the extension pages is 3 px var(--ink), 2 px away (§8.6)', () => {
+    const theme = read('src/shared/theme.css');
+    expect(theme).toMatch(/:focus-visible\s*\{\s*outline:\s*3px solid var\(--ink\);\s*outline-offset:\s*2px/);
+    for (const f of ['src/shared/theme.css', 'src/popup/popup.css', 'src/options/options.css']) {
+      const css = read(f);
+      for (const m of css.matchAll(/(?<![-\w])outline\s*:\s*([^;}]*)/g)) expect(m[1].trim(), f).toBe('3px solid var(--ink)');
+      for (const m of css.matchAll(/outline-offset\s*:\s*([^;}]*)/g)) expect(m[1].trim(), f).toBe('2px');
+      expect(css, f).not.toMatch(/outline-color/);
+    }
   });
 
-  // The ring is drawn outside the control (offset 2 px), so it must contrast with what is OUTSIDE it.
-  it('the ink ring is used only where it is drawn on lime: the options header, the popup switch in the lime header, and a checked option, inset', () => {
-    expect(read('src/options/options.html')).toMatch(/<header class="on-lime">/);
-    for (const f of ['src/popup/popup.html', 'src/options/options.html']) {
-      for (const el of html(f).querySelectorAll('.on-lime')) expect(el.tagName, `${f} #${el.id}`).toBe('HEADER');
-      // A lime button on the dark page: an ink ring would be ink on ink.
-      for (const b of html(f).querySelectorAll('button.primary')) expect(b.classList.contains('on-lime'), `${f} #${b.id}`).toBe(false);
-    }
-    for (const f of ['src/popup/popup.css', 'src/options/options.css']) expect(read(f)).toMatch(/:checked:focus-visible\)\s*\{\s*outline-color:\s*var\(--ink\);\s*outline-offset:\s*-4px/);
-    expect(read('src/popup/popup.css')).toMatch(/\.switch:focus-visible\s*\{\s*outline-color:\s*var\(--ink\)/);
+  it('no header is lime any more, so no ring needs a lime variant (D-28 is superseded)', () => {
+    expect(read('src/options/options.html')).not.toContain('on-lime');
+    expect(read('src/shared/theme.css')).not.toContain('on-lime');
   });
 
   it('inside the shadow roots: the toast Undo ring is #F4F7EA on its dark box; the mark button ring is ink on the light page and #F4F7EA on dark and on a compact card', () => {
@@ -72,7 +68,7 @@ describe('keyboard (§8.3)', () => {
   });
 });
 
-describe('screen reader (§8.3)', () => {
+describe('screen reader (§8.6)', () => {
   it.each(['src/popup/popup.html', 'src/options/options.html'])('%s: every switch is a button with role=switch, aria-checked and a name', (f) => {
     const switches = [...html(f).querySelectorAll('[role="switch"]')];
     expect(switches.length).toBeGreaterThan(0);
@@ -88,7 +84,7 @@ describe('screen reader (§8.3)', () => {
   });
 });
 
-describe('prefers-reduced-motion (§8.3)', () => {
+describe('prefers-reduced-motion (§8.6)', () => {
   it('on the extension pages, one rule turns off every transition and animation', () => {
     expect(read('src/shared/theme.css')).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*transition: none !important; animation: none !important/);
     for (const f of ['src/popup/popup.html', 'src/options/options.html']) expect(read(f)).toContain('../shared/theme.css');

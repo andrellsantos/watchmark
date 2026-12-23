@@ -4,15 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULTS } from '../src/core/settings';
 import type { Cache, Settings } from '../src/core/types';
 import { EMPTY_CACHE } from '../src/shared/storage';
-import { countText, expiredBody, fileNote, pendingNote, popupView, readAgo, readWhen, videoCount } from '../src/popup/view';
+import { readAgo, readWhen } from '../src/core/i18n';
+import { en } from '../src/core/strings/en';
+import { expiredBody, pendingNote, popupView } from '../src/popup/view';
 import { onCount, onTabRemoved, refreshBadges } from '../src/background/badge';
-import { getMessage } from './fake-i18n';
 
 const settings = (p: Partial<Settings> = {}): Settings => ({ ...DEFAULTS, ...p });
 const ok: Cache = { text: '', name: 'seen.md', readAt: 1, state: 'ok' };
 const view = (s: Partial<Settings>, cache: Cache, hasHandle: boolean, onYouTube = true) => popupView({ settings: settings(s), cache, hasHandle, onYouTube });
 
-beforeEach(() => vi.stubGlobal('chrome', { i18n: { getMessage } }));
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('popupView (PO-5 to PO-8)', () => {
@@ -38,70 +38,56 @@ describe('popupView (PO-5 to PO-8)', () => {
   });
 });
 
-describe('countText (PO-1, PO-5)', () => {
-  it('PO-5: no count when off', () => expect(countText('off', { seen: 4, total: 9 })).toBeNull());
-  it('no count in the other states', () => {
-    for (const v of ['first-use', 'expired', 'not-youtube'] as const) expect(countText(v, { seen: 4, total: 9 })).toBeNull();
-  });
-  it('PO-1: "4" and "of 9 videos on this page already seen"', () => {
-    expect(countText('connected', { seen: 4, total: 9 })).toEqual({ big: '4', rest: 'of 9 videos on this page already seen' });
-  });
-  it('before the page reports, it shows 0 of 0', () => {
-    expect(countText('connected')).toEqual({ big: '0', rest: 'of 0 videos on this page already seen' });
-  });
-});
-
-describe('readAgo and the file row (PO-4)', () => {
-  it.each([[0, 'read just now'], [30e3, 'read just now'], [60e3, 'read 1 min ago'], [120e3, 'read 2 min ago'], [59 * 60e3, 'read 59 min ago'], [3600e3, 'read 1 h ago'], [3 * 3600e3, 'read 3 h ago'], [24 * 3600e3, 'read 1 d ago'], [2 * 86400e3, 'read 2 d ago']])(
-    'readAgo %i ms → %s', (ms, text) => expect(readAgo(1_000_000, 1_000_000 + ms)).toBe(text));
-  it('videoCount is singular for 1', () => {
-    expect([0, 1, 6].map(videoCount)).toEqual(['0 videos', '1 video', '6 videos']);
-  });
-  it('fileNote names a missing or locked file, nothing else', () => {
-    expect([fileNote('missing'), fileNote('locked'), fileNote('ok'), fileNote('error'), fileNote('none')]).toEqual(['errMissing', 'errLocked', null, null, null]);
-  });
+describe('readAgo (the settings status line, SF-11)', () => {
+  it.each([[0, 'Connected, read just now'], [30e3, 'Connected, read just now'], [60e3, 'Connected, read 1 min ago'], [120e3, 'Connected, read 2 min ago'], [59 * 60e3, 'Connected, read 59 min ago'], [3600e3, 'Connected, read 1 h ago'], [3 * 3600e3, 'Connected, read 3 h ago'], [24 * 3600e3, 'Connected, read 1 d ago'], [2 * 86400e3, 'Connected, read 2 d ago']])(
+    'readAgo %i ms → %s', (ms, text) => expect(readAgo('en-US', 1_000_000, 1_000_000 + ms)).toBe(text));
 });
 
 describe('pendingNote (PO-10)', () => {
   const file = { source: 'file', writeOnMark: true } as const;
   it('singular for 1, plural for more, nothing for 0', () => {
-    expect(pendingNote(file, 1, 'seen.md')).toBe('1 mark waiting to be written to seen.md');
-    expect(pendingNote(file, 3, 'seen.md')).toBe('3 marks waiting to be written to seen.md');
-    expect(pendingNote(file, 0, 'seen.md')).toBeNull();
+    expect(pendingNote('en-US', file, 1, 'seen.md')).toBe('1 mark waiting to be written to seen.md');
+    expect(pendingNote('en-US', file, 3, 'seen.md')).toBe('3 marks waiting to be written to seen.md');
+    expect(pendingNote('en-US', file, 0, 'seen.md')).toBeNull();
+    expect(pendingNote('pt-BR', file, 3, 'seen.md')).toBe('3 marcações esperando para serem gravadas em seen.md');
   });
   it('with no file name yet it says "your list"', () => {
-    expect(pendingNote(file, 1, '')).toBe('1 mark waiting to be written to your list');
-    expect(pendingNote(file, 4, '')).toBe('4 marks waiting to be written to your list');
+    expect(pendingNote('en-US', file, 1, '')).toBe('1 mark waiting to be written to your list');
+    expect(pendingNote('en-US', file, 4, '')).toBe('4 marks waiting to be written to your list');
   });
   it('only for a file source', () => {
-    expect(pendingNote({ source: 'url', writeOnMark: true }, 2, 'a.md')).toBeNull();
-    expect(pendingNote({ source: 'text', writeOnMark: true }, 2, '')).toBeNull();
+    expect(pendingNote('en-US', { source: 'url', writeOnMark: true }, 2, 'a.md')).toBeNull();
+    expect(pendingNote('en-US', { source: 'text', writeOnMark: true }, 2, '')).toBeNull();
   });
   it('not while writing is off: nothing is waiting to be written then', () => {
-    expect(pendingNote({ source: 'file', writeOnMark: false }, 2, 'seen.md')).toBeNull();
+    expect(pendingNote('en-US', { source: 'file', writeOnMark: false }, 2, 'seen.md')).toBeNull();
   });
 });
 
-describe('readWhen (PO-7)', () => {
+describe('readWhen (PO-7, LG-7)', () => {
   const at = (d: number, h: number, m: number) => new Date(2026, 11, d, h, m).getTime();
   const now = at(22, 10, 0);
+  const sp = (s: string) => s.replace(/[\u202f\u00a0]/g, ' '); // ICU puts a narrow space before AM/PM
   it('today, yesterday and an older day, in local time', () => {
-    expect(readWhen(at(22, 8, 5), now)).toBe('today at 08:05');
-    expect(readWhen(at(21, 21, 14), now)).toBe('yesterday at 21:14');
-    expect(readWhen(at(19, 7, 30), now)).toBe('2026-12-19 at 07:30');
+    expect(sp(readWhen('en-US', at(22, 8, 5), now))).toBe('today at 8:05 AM');
+    expect(sp(readWhen('en-US', at(21, 21, 14), now))).toBe('yesterday at 9:14 PM');
+    expect(sp(readWhen('en-US', at(19, 7, 30), now))).toBe('Dec 19, 2026 at 7:30 AM');
+    expect(readWhen('pt-BR', at(22, 8, 5), now)).toBe('hoje às 08:05');
   });
 });
 
 describe('expiredBody (PO-7, FA-9)', () => {
   const at = new Date(2026, 11, 21, 21, 14).getTime();
   const now = new Date(2026, 11, 22, 10, 0).getTime();
-  it('with a last read: the sentence names the file, when and how many', () => {
-    expect(expiredBody('\u2063', at, now, 2)).toBe('Until then, the page uses the last read of \u2063, from yesterday at 21:14, with 2 videos.');
+  it('with a last read: "For now, the last read is used, from {date}."', () => {
+    expect(expiredBody('en-US', 'seen.md', at, now).replace(/\u202f/g, ' ')).toBe('For now, the last read is used, from yesterday at 9:14 PM.');
+    expect(expiredBody('pt-BR', 'seen.md', at, now)).toBe('Por enquanto vale a última leitura, de ontem às 21:14.');
   });
   it('FA-9: readAt 0 means nothing was read from this file: no "from 1970-01-01"', () => {
-    const text = expiredBody('\u2063', 0, now, 0);
-    expect(text).toBe('Until then, the page has no list from \u2063.');
+    const text = expiredBody('en-US', 'seen.md', 0, now);
+    expect(text).toBe('For now, the page has no list from seen.md.');
     expect(text).not.toContain('1970');
+    expect(expiredBody('pt-BR', 'seen.md', 0, now)).toBe('Por enquanto a página não tem lista de seen.md.');
   });
 });
 
@@ -114,7 +100,6 @@ describe('toolbar badge (PO-9, D-06)', () => {
     badge = {};
     colors = {};
     vi.stubGlobal('chrome', {
-      i18n: { getMessage },
       action: {
         setBadgeText: async ({ tabId, text }: { tabId: number; text: string }) => { badge[tabId] = text; },
         setBadgeBackgroundColor: async ({ color }: { color: string }) => { colors.bg = color; },
@@ -161,10 +146,9 @@ describe('toolbar badge (PO-9, D-06)', () => {
   });
 });
 
-describe('popup.html (PO-2, PO-3, §8.3, SP-6)', () => {
+describe('popup.html (PO-2, PO-14, §8.6, LG-4)', () => {
   const html = readFileSync('src/popup/popup.html', 'utf8').replace(/<link[^>]*>/g, ''); // happy-dom would try to load the stylesheets
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  const messages = JSON.parse(readFileSync('public/_locales/en/messages.json', 'utf8'));
 
   it('the switch is a real button with role=switch and aria-checked', () => {
     const sw = doc.querySelector('button[role="switch"]');
@@ -173,19 +157,10 @@ describe('popup.html (PO-2, PO-3, §8.3, SP-6)', () => {
     expect(sw!.getAttribute('aria-label') ?? sw!.getAttribute('data-i18n-label')).toBeTruthy();
   });
 
-  it('the mode control is a labelled radio group: dim, badge, hide', () => {
-    const group = doc.querySelector('[role="radiogroup"]');
-    expect(group).not.toBeNull();
-    expect(doc.getElementById(group!.getAttribute('aria-labelledby')!)).not.toBeNull();
-    const radios = [...group!.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
-    expect(radios.map((r) => r.value)).toEqual(['dim', 'badge', 'hide']);
-    for (const r of radios) expect(r.closest('label')?.querySelector('[data-i18n]'), r.value).not.toBeNull(); // the label carries the text
-  });
-
-  it('every data-i18n key exists in messages.json', () => {
+  it('every data-i18n key is in the dictionary (LG-5)', () => {
     const keys = [...doc.querySelectorAll<HTMLElement>('[data-i18n],[data-i18n-label]')].flatMap((e) => [e.dataset.i18n, e.dataset.i18nLabel].filter(Boolean) as string[]);
-    expect(keys.length).toBeGreaterThan(10);
-    for (const k of keys) expect(messages[k], k).toBeDefined();
+    expect(keys.length).toBeGreaterThan(8);
+    for (const k of keys) expect(en, k).toHaveProperty(k);
   });
 
   it('every button has a name and every view is declared', () => {

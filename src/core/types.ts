@@ -1,4 +1,5 @@
 // Shared types. Pure: no Chrome or DOM APIs.
+import type { Language } from './i18n';
 
 export type Rule = 'checked' | 'any' | 'section';
 export type Mode = 'dim' | 'badge' | 'hide';
@@ -19,11 +20,12 @@ export interface Settings {
   writeOnMark: boolean;                           // true
   mode: 'dim' | 'badge' | 'hide';                 // 'dim'
   dimStrength: number;                            // 62
-  badgeText: string;                              // 'Seen'
+  badgeText: string | null;                       // null: the language's default text (SA-8, LG-6)
   badgeColor: string;                             // '#C8F04A'
   badgeCorner: 'tl' | 'tr' | 'bl' | 'br';         // 'tl'
   matchLink: boolean;                             // true
   matchTitle: boolean;                            // true
+  language: Language;                             // 'en-US'; on install, Chrome's language (LG-2, D-31)
   places: {
     home: boolean; subscriptions: boolean; channel: boolean; members: boolean;
     search: boolean; recommended: boolean; playlists: boolean; // all true

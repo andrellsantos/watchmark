@@ -1,4 +1,4 @@
-/* Night lime tokens (§8.1) and bundled fonts (§8.2). Nothing loads from the network. */
+/* Light tokens (§8.4), type (§8.5), shared components and bundled fonts. Nothing loads from the network. */
 @font-face {
   font-family: "Schibsted Grotesk";
   font-style: normal;
@@ -22,22 +22,56 @@
 }
 
 :root {
+  --white: #ffffff;
+  --ink: #15180e;
+  --muted: #5c6150;
   --lime: #c8f04a;
   --lime-soft: #ddf58f;
-  --ink: #15180e;
-  --surface: #2a2f1e;
-  --line: #3a4029;
-  --border: #6e7657;
-  --text: #f4f7ea;
-  --text-muted: #b2b8a2;
-  --switch-off: #5a6048;
-  --header-off: #c9cdbd;
+  --surface: #f4f5ef;
+  --language-track: #e9ece0;
+  --line: #e1e4d8;
+  --border: #c3c7b6;
+  --field-border: #85896f;
 }
 
-:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
-/* Ink ring where the ring is drawn ON lime (§8.3): the header and what sits in it, and (inset) a checked option. Never on a lime button on a dark page: the ring is outside it, on the page. */
-.on-lime:focus-visible, .on-lime :focus-visible { outline-color: var(--ink); }
+/* The one focus ring (§8.6): ink, 3 px, 2 px away. Every page is white, so no variant is needed. */
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+.mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 500; overflow-wrap: anywhere; }
+
+/* Switch (§8.5): 44 x 26 track, 18 knob, 44 px touch area. Off: field-border track, white knob. On: ink track, lime knob. */
+.switch { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: flex; align-items: center; }
+.switch .track { width: 44px; height: 26px; border-radius: 13px; background: var(--ink); display: flex; align-items: center; padding: 4px; transition: background .15s; }
+.switch .knob { width: 18px; height: 18px; border-radius: 50%; background: var(--lime); transform: translateX(18px); transition: transform .15s; }
+.switch[aria-checked="false"] .track { background: var(--field-border); }
+.switch[aria-checked="false"] .knob { background: var(--white); transform: none; }
+.switch:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Segmented control: radios in labels, the selected option is lime. */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: 11px; background: var(--surface); }
+.seg label { position: relative; display: grid; place-items: center; text-align: center; padding: 10px 6px; border-radius: 8px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg label:has(input:checked) { background: var(--lime); }
+.seg label:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* The language control: a darker track, and a white selected option with a light shadow. */
+.seg.lang { background: var(--language-track); }
+.seg.lang label:has(input:checked) { background: var(--white); box-shadow: 0 1px 3px rgba(21, 24, 14, .18); }
+
+/* Buttons: radius 10. .icon is the square one for the read-again icon. */
+.btn { padding: 12px 18px; border-radius: 10px; border: 1px solid transparent; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.btn.primary { background: var(--lime); color: var(--ink); }
+.btn.secondary { background: var(--white); border-color: var(--border); color: var(--ink); }
+.btn.icon { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+
+/* Text field: radius 10, field-border. */
+.field { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--field-border); background: var(--white); color: var(--ink); font-size: 15px; }
+.field::placeholder { color: var(--muted); }
+.field:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Status pill: lime for Seen, surface for the others. */
+.pill { text-align: center; padding: 4px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; background: var(--lime); color: var(--ink); }
+.pill.not-counted, .pill.no-link { background: var(--surface); }

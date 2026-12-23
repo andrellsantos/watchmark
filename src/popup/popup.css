@@ -1,57 +1,32 @@
-/* Popup, 360 px wide (§6, §8). Tokens and fonts come from theme.css. */
+/* Popup, 280 px wide (PO-14, §8.5). Tokens, fonts and the shared components (.switch, .btn) come from theme.css. */
 [hidden] { display: none !important; }
 
 * { box-sizing: border-box; }
 body {
-  width: 360px;
+  width: 280px;
   margin: 0;
-  background: var(--ink);
-  color: var(--text);
+  padding: 12px 16px 16px;
+  background: var(--white);
+  color: var(--ink);
   font: 400 15px/1.4 "Schibsted Grotesk", system-ui, sans-serif;
 }
 p, h1 { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
 
-/* Header: lime when connected, gray when off, lime for first use, surface when access expired. */
-header { background: var(--lime); color: var(--ink); padding: 20px 20px 24px; }
-body[data-view="off"] header { background: var(--header-off); }
-body[data-view="expired"] header { background: var(--surface); color: var(--text); }
-.top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
-.brand { font-size: 22px; font-weight: 800; }
-body[data-view="expired"] .brand { color: var(--lime); }
+.top { display: flex; align-items: center; gap: 10px; }
+.logo { flex: none; }
+.brand { flex: 1; font-size: 16px; font-weight: 700; }
+.switch { margin-right: -2px; } /* the 44 px track sits at the edge, the touch area is the same */
 
-.count { display: flex; align-items: flex-end; gap: 10px; margin-top: 4px; }
-.big { font-size: 76px; font-weight: 800; line-height: .9; }
-.rest { font-size: 19px; font-weight: 600; line-height: 1.25; padding-bottom: 4px; }
-.state-title { font-size: 34px; font-weight: 800; line-height: 1.05; margin-top: 24px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.count strong { font-weight: 700; }
+#status .btn.icon { background: none; border: 0; }
 
-/* Switch (§8.2): 52 x 30 track, 22 knob, 44 px touch area. */
-.switch { width: 52px; height: 44px; padding: 0; border: 0; background: none; display: flex; align-items: center; }
-.track { width: 52px; height: 30px; border-radius: 15px; background: var(--ink); display: flex; align-items: center; padding: 4px; transition: background .15s; }
-.knob { width: 22px; height: 22px; border-radius: 50%; background: var(--lime); transform: translateX(22px); transition: transform .15s; }
-.switch[aria-checked="false"] .track { background: var(--switch-off); }
-.switch[aria-checked="false"] .knob { background: var(--text); transform: none; }
-.switch:focus-visible { outline-color: var(--ink); }
+.state { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.state-title { font-size: 17px; font-weight: 700; line-height: 1.25; }
+.help { font-size: 14px; }
+.muted { color: var(--muted); }
+body[data-view="off"] .count { color: var(--muted); }
 
-main { padding: 20px; }
-main section { display: flex; flex-direction: column; gap: 12px; }
-.muted { color: var(--text-muted); }
-.body { margin-bottom: 8px; }
-.mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 500; overflow-wrap: anywhere; }
-.muted code { font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--text); }
-
-.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 4px; border-radius: 16px; background: var(--surface); margin-bottom: 8px; }
-.modes label { position: relative; display: block; text-align: center; padding: 12px 4px; border-radius: 12px; font-weight: 700; cursor: pointer; }
-.modes input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.modes label:has(input:checked) { background: var(--lime); color: var(--ink); }
-.modes label:has(input:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
-.modes label:has(input:checked:focus-visible) { outline-color: var(--ink); outline-offset: -4px; }
-
-.file { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 4px; }
-.file-text { min-width: 0; }
-.icon-btn { flex: none; width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; }
-
-.btn { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid transparent; font-size: 17px; font-weight: 700; }
-.btn.primary { background: var(--lime); color: var(--ink); }
-.btn.secondary { background: transparent; border-color: var(--border); color: var(--text); }
-#openSettings { margin-top: 4px; }
+.state .btn { width: 100%; padding: 14px 16px; font-size: 17px; }
+.link { align-self: center; min-height: 44px; padding: 0 8px; border: 0; background: none; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }

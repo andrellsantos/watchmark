@@ -1,3 +1,4 @@
+import { defaultLanguage } from '../core/i18n';
 import { DEFAULTS } from '../core/settings';
 import type { Settings } from '../core/types';
 import type { MarkResult, Msg } from '../shared/messages';
@@ -47,11 +48,15 @@ const deps: MarkDeps = {
   saveCache: (cache) => chrome.storage.local.set({ cache }),
   savePending: (pending) => chrome.storage.local.set({ pending }),
 };
-const failed = (e: unknown): MarkResult => { console.warn('Watchmark: mark failed', e); return { ok: false, message: 'errGeneric', subs: [] }; };
+const failed = (e: unknown): MarkResult => { console.warn('Watchmark: mark failed', e); return { ok: false, message: 'errUnreachable', vars: {} }; };
 
+// D-31: install takes Chrome's language. The update from 0.1.0 (stored settings with no language) also reads its stored
+// default "Seen" as the language's default, so the badge follows the language (LG-6). schemaVersion stays 1.
 chrome.runtime.onInstalled.addListener(async () => {
-  const { settings } = await chrome.storage.local.get('settings');
-  if (!settings) await chrome.storage.local.set({ settings: DEFAULTS }); // schema v1
+  const { settings } = await chrome.storage.local.get<{ settings?: Partial<Settings> }>('settings');
+  const language = defaultLanguage(chrome.i18n.getUILanguage());
+  if (!settings) await chrome.storage.local.set({ settings: { ...DEFAULTS, language } });
+  else if (!settings.language) await chrome.storage.local.set({ settings: { ...settings, language, ...(settings.badgeText === 'Seen' && { badgeText: null }) } });
 });
 
 chrome.runtime.onMessage.addListener((msg: Msg & { target?: string }, sender, reply) => {

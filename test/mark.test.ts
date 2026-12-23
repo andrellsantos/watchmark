@@ -47,11 +47,8 @@ function make(over: { settings?: Partial<Settings>; state?: FileState; file?: st
   };
 }
 
-beforeEach(() => {
-  vi.stubGlobal('chrome', { i18n: { getMessage: (key: string) => key } });
-  make();
-});
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => make());
+afterEach(() => vi.restoreAllMocks());
 
 describe('AC-12, WR-6: marks that start at once', () => {
   it('10 marks started at once → 10 lines, each ID once', async () => {
@@ -71,22 +68,22 @@ describe('AC-12, WR-6: marks that start at once', () => {
   });
 });
 
-const NAME = ['seen.md'];
-const routingRows: { source: Settings['source']; write: boolean; state: FileState; to: 'file' | 'text' | 'overrides'; on: string; off: string; subs: string[] }[] = [
-  { source: 'file', write: true, state: 'ok', to: 'file', on: 'toastAdded', off: 'toastRemoved', subs: NAME },
-  { source: 'file', write: false, state: 'ok', to: 'overrides', on: 'toastLocalMarked', off: 'toastLocalUnmarked', subs: [] },
-  { source: 'file', write: false, state: 'expired', to: 'overrides', on: 'toastLocalMarked', off: 'toastLocalUnmarked', subs: [] },
-  { source: 'url', write: true, state: 'ok', to: 'overrides', on: 'toastLocalMarked', off: 'toastLocalUnmarked', subs: [] },
-  { source: 'url', write: false, state: 'none', to: 'overrides', on: 'toastLocalMarked', off: 'toastLocalUnmarked', subs: [] },
-  { source: 'text', write: true, state: 'none', to: 'text', on: 'toastAdded', off: 'toastRemoved', subs: ['pastedTextName'] },
-  { source: 'text', write: false, state: 'ok', to: 'overrides', on: 'toastLocalMarked', off: 'toastLocalUnmarked', subs: [] },
+const NAME = { file: 'seen.md' };
+const routingRows: { source: Settings['source']; write: boolean; state: FileState; to: 'file' | 'text' | 'overrides'; on: string; off: string; vars: Record<string, string> }[] = [
+  { source: 'file', write: true, state: 'ok', to: 'file', on: 'toastAdded', off: 'toastRemoved', vars: NAME },
+  { source: 'file', write: false, state: 'ok', to: 'overrides', on: 'toastLocalMarked', off: 'toastLocalUnmarked', vars: {} },
+  { source: 'file', write: false, state: 'expired', to: 'overrides', on: 'toastLocalMarked', off: 'toastLocalUnmarked', vars: {} },
+  { source: 'url', write: true, state: 'ok', to: 'overrides', on: 'toastLocalMarked', off: 'toastLocalUnmarked', vars: {} },
+  { source: 'url', write: false, state: 'none', to: 'overrides', on: 'toastLocalMarked', off: 'toastLocalUnmarked', vars: {} },
+  { source: 'text', write: true, state: 'none', to: 'text', on: 'toastAdded', off: 'toastRemoved', vars: { file: 'your pasted list' } },
+  { source: 'text', write: false, state: 'ok', to: 'text', on: 'toastAdded', off: 'toastRemoved', vars: { file: 'your pasted list' } }, // WR-12: pasted text ignores the switch
 ];
 
-describe('WR-8, WR-9: where a mark is written', () => {
+describe('WR-8, WR-12: where a mark is written', () => {
   it.each(routingRows)('mark: %o', async (row) => {
     make({ settings: { source: row.source, writeOnMark: row.write, text: '# Pasted\n' }, state: row.state });
     const r = await handleMark({ video: vid(A), seen: true }, deps);
-    expect(r).toMatchObject({ ok: true, message: row.on, subs: row.subs });
+    expect(r).toMatchObject({ ok: true, message: row.on, vars: row.vars });
     expect(w.file !== '# Seen\n').toBe(row.to === 'file');
     expect(w.settings.text.includes(link(A))).toBe(row.to === 'text');
     expect(w.overrides[A] === true).toBe(row.to === 'overrides');
@@ -97,10 +94,29 @@ describe('WR-8, WR-9: where a mark is written', () => {
     const text = `- [x] [T ${A}](${link(A)})\n`;
     make({ settings: { source: row.source, writeOnMark: row.write, text }, state: row.state, file: text });
     const r = await handleMark({ video: vid(A), seen: false }, deps);
-    expect(r).toMatchObject({ ok: true, message: row.off, subs: row.subs });
+    expect(r).toMatchObject({ ok: true, message: row.off, vars: row.vars });
     expect(w.file.includes('[x]')).toBe(row.to !== 'file');
     expect(w.settings.text.includes('[x]')).toBe(row.to !== 'text');
     expect(w.overrides[A] === false).toBe(row.to === 'overrides');
+  });
+
+  it('WR-12: pasted text with writing off still edits the text: no override, the text toast, and Undo removes the line', async () => {
+    make({ settings: { source: 'text', writeOnMark: false, text: '# Pasted\n' } });
+    const m = await handleMark({ video: vid(A), seen: true }, deps);
+    expect(m).toMatchObject({ ok: true, message: 'toastAdded', vars: { file: 'your pasted list' }, undo: { where: 'text' } });
+    expect(w.settings.text).toBe(`# Pasted\n- [x] [T ${A}](${link(A)})\n`);
+    expect(w.overrides).toEqual({});
+    expect(w.editCalls).toBe(0);
+    expect(await handleUndo(undoOf(m), deps)).toMatchObject({ ok: true });
+    expect(w.settings.text).toBe('# Pasted\n');
+    expect(w.overrides).toEqual({});
+  });
+
+  it('WR-8: a file source with writing off still takes the override path', async () => {
+    make({ settings: { source: 'file', writeOnMark: false } });
+    expect(await handleMark({ video: vid(A), seen: true }, deps)).toMatchObject({ ok: true, message: 'toastLocalMarked', undo: { where: 'local' } });
+    expect(w.overrides).toEqual({ [A]: true });
+    expect(w.file).toBe('# Seen\n');
   });
 
   it('writeOnMark off with a file source never touches the file', async () => {
@@ -118,10 +134,10 @@ describe('WR-8, WR-9: where a mark is written', () => {
   it('a line with other text → toastOtherText, nothing written', async () => {
     const text = `- [x] [T](${link(A)}) and a note\n`;
     make({ settings: { rule: 'any' }, file: text });
-    expect(await handleMark({ video: vid(A), seen: false }, deps)).toEqual({ ok: false, message: 'toastOtherText', subs: [] });
+    expect(await handleMark({ video: vid(A), seen: false }, deps)).toEqual({ ok: false, message: 'toastOtherText', vars: {} });
     expect(w.file).toBe(text);
     make({ settings: { rule: 'any', source: 'text', text } });
-    expect(await handleMark({ video: vid(A), seen: false }, deps)).toEqual({ ok: false, message: 'toastOtherText', subs: [] });
+    expect(await handleMark({ video: vid(A), seen: false }, deps)).toEqual({ ok: false, message: 'toastOtherText', vars: {} });
     expect(w.settings.text).toBe(text);
   });
 });
@@ -141,7 +157,7 @@ describe('TS-3, D-15, D-24: a file that cannot be written', () => {
       make();
       w.fileFail = state;
       const r = await handleMark({ video: vid(A), seen: true }, deps);
-      expect(r).toMatchObject({ ok: true, message: 'toastPending', subs: ['seen.md'], undo: { where: 'pending', id: A, before: null, pendingBefore: null } });
+      expect(r).toMatchObject({ ok: true, message: 'toastPending', vars: { file: 'seen.md' }, undo: { where: 'pending', id: A, before: null, pendingBefore: null } });
       expect(w.cache).toEqual({ text: '# Seen\n', name: 'seen.md', readAt: 1, state });
       expect(w.file).toBe('# Seen\n');
       expect(w.overrides).toEqual({ [A]: true });
@@ -157,11 +173,11 @@ describe('TS-3, D-15, D-24: a file that cannot be written', () => {
     expect(w.cache.state).toBe('error');
   });
 
-  it('no file name yet → toastPendingNoName with no substitution', async () => {
+  it('no file name yet → toastPendingNoName with no placeholder', async () => {
     make();
     w.cache = { ...EMPTY_CACHE };
     w.fileFail = 'expired';
-    expect(await handleMark({ video: vid(A), seen: true }, deps)).toMatchObject({ ok: true, message: 'toastPendingNoName', subs: [] });
+    expect(await handleMark({ video: vid(A), seen: true }, deps)).toMatchObject({ ok: true, message: 'toastPendingNoName', vars: {} });
   });
 
   it('an unmark is kept the same way', async () => {
@@ -372,14 +388,14 @@ describe('WR-7: undo', () => {
     const m = await handleMark({ video: vid(A), seen: true }, deps);
     w.file = '# Seen\n'; // the user removed the line by hand
     const u = await handleUndo(undoOf(m), deps);
-    expect(u).toEqual({ ok: false, message: 'errUndo', subs: [] });
+    expect(u).toEqual({ ok: false, message: 'errUndo', vars: {} });
     expect(w.file).toBe('# Seen\n');
   });
 
   it('WR-11: a mark on a file that is not UTF-8 gives errEncoding and keeps no override and no pending entry', async () => {
     make({ overrides: { [B]: true } });
     deps.editFile = async () => ({ error: 'encoding' });
-    expect(await handleMark({ video: vid(A), seen: true }, deps)).toEqual({ ok: false, message: 'errEncoding', subs: ['seen.md'] });
+    expect(await handleMark({ video: vid(A), seen: true }, deps)).toEqual({ ok: false, message: 'errEncoding', vars: { file: 'seen.md' } });
     expect(w.overrides).toEqual({ [B]: true });
     expect(w.pending).toEqual([]);
     expect(w.cache).toEqual({ text: '# Seen\n', name: 'seen.md', readAt: 1, state: 'ok' });
@@ -389,13 +405,13 @@ describe('WR-7: undo', () => {
     make();
     const m = await handleMark({ video: vid(A), seen: true }, deps);
     deps.editFile = async () => ({ error: 'encoding' });
-    expect(await handleUndo(undoOf(m), deps)).toEqual({ ok: false, message: 'errEncoding', subs: ['seen.md'] });
+    expect(await handleUndo(undoOf(m), deps)).toEqual({ ok: false, message: 'errEncoding', vars: { file: 'seen.md' } });
   });
 
   it('undo with an expired file → the access error', async () => {
     make();
     const m = await handleMark({ video: vid(A), seen: true }, deps);
     w.fileFail = 'expired';
-    expect(await handleUndo(undoOf(m), deps)).toEqual({ ok: false, message: 'errExpired', subs: ['seen.md'] });
+    expect(await handleUndo(undoOf(m), deps)).toEqual({ ok: false, message: 'errExpired', vars: { file: 'seen.md' } });
   });
 });

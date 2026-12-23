@@ -8,6 +8,7 @@ let listeners: Record<string, Listener>;
 let sendMessage: ReturnType<typeof vi.fn>;
 let tabs: unknown[];
 let alarms: Set<string>;
+let ui: string;
 
 beforeEach(() => {
   vi.resetModules();
@@ -15,6 +16,7 @@ beforeEach(() => {
   listeners = {};
   tabs = [];
   alarms = new Set();
+  ui = 'en-US';
   sendMessage = vi.fn(async () => ({ state: 'none' }));
   const on = (name: string) => ({ addListener: (l: Listener) => { listeners[name] = l; } });
   vi.stubGlobal('chrome', {
@@ -37,6 +39,7 @@ beforeEach(() => {
       clear: async (name: string) => alarms.delete(name),
     },
     tabs: { query: async () => tabs, onRemoved: on('removed') },
+    i18n: { getUILanguage: () => ui },
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -195,6 +198,36 @@ describe('reread (FA-4, PO-7)', () => {
     expect(await reread()).toEqual(EMPTY_CACHE);
     expect(sendMessage).not.toHaveBeenCalled();
     expect(store.cache).toBeUndefined();
+  });
+});
+
+describe('service worker: install and the update from 0.1.0 (LG-2, D-31)', () => {
+  const install = async (reason: 'install' | 'update') => { await import('../src/background/index'); await listeners.installed({ reason }); };
+  const { language: _, ...old } = { ...DEFAULTS, mode: 'hide', dimStrength: 40, badgeText: 'Seen' }; // 0.1.0 had no language
+
+  it('install: DEFAULTS in Chrome\'s language', async () => {
+    delete store.settings;
+    ui = 'pt-BR';
+    await install('install');
+    expect(store.settings).toEqual({ ...DEFAULTS, language: 'pt-BR' });
+  });
+  it('update from 0.1.0: the language from Chrome, the stored "Seen" becomes the default, every other field kept', async () => {
+    store.settings = old;
+    ui = 'pt-PT';
+    await install('update');
+    expect(store.settings).toEqual({ ...old, language: 'pt-BR', badgeText: null });
+  });
+  it('update from 0.1.0: a typed badge text is kept', async () => {
+    store.settings = { ...old, badgeText: 'Assistido' };
+    await install('update');
+    expect(store.settings).toEqual({ ...old, language: 'en-US', badgeText: 'Assistido' });
+  });
+  it('an update with a language already set leaves the settings alone', async () => {
+    const now = { ...DEFAULTS, language: 'en-US', badgeText: 'Seen' };
+    store.settings = now;
+    ui = 'pt-BR';
+    await install('update');
+    expect(store.settings).toEqual(now);
   });
 });
 

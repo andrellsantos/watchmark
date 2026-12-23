@@ -5,8 +5,8 @@ describe('settings (§9.3, DET-3, AC-7)', () => {
   it('DEFAULTS equal §9.3', () =>
     expect(DEFAULTS).toEqual({
       schemaVersion: 1, enabled: true, source: 'file', url: '', text: '', rule: 'checked', section: '',
-      autoReload: true, writeOnMark: true, mode: 'dim', dimStrength: 62, badgeText: 'Seen', badgeColor: '#C8F04A',
-      badgeCorner: 'tl', matchLink: true, matchTitle: true,
+      autoReload: true, writeOnMark: true, mode: 'dim', dimStrength: 62, badgeText: null, badgeColor: '#C8F04A',
+      badgeCorner: 'tl', matchLink: true, matchTitle: true, language: 'en-US',
       places: { home: true, subscriptions: true, channel: true, members: true, search: true, recommended: true, playlists: true, shorts: false },
     }));
   it('withDefaults fills missing keys and keeps the given ones', () => {
@@ -24,6 +24,18 @@ describe('settings (§9.3, DET-3, AC-7)', () => {
   });
   it.each([null, undefined, 'x', 42, [], { mode: 5, dimStrength: 'a', matchLink: 'yes', places: 'all' }])('withDefaults never throws on %j', bad =>
     expect(withDefaults(bad)).toEqual(DEFAULTS));
+  it('D-31: language defaults to en-US and badgeText to null; a bad stored value falls back', () => {
+    expect(DEFAULTS.language).toBe('en-US');
+    expect(DEFAULTS.badgeText).toBeNull();
+    expect(withDefaults({})).toMatchObject({ language: 'en-US', badgeText: null });
+    expect(withDefaults({ language: 'xx' }).language).toBe('en-US');
+    expect(withDefaults({ badgeText: 7 }).badgeText).toBeNull();
+    expect(withDefaults({ badgeText: { a: 1 } }).badgeText).toBeNull();
+  });
+  it('D-31: a stored language and badge text are kept, the empty text too', () => {
+    expect(withDefaults({ language: 'pt-BR', badgeText: 'Assistido' })).toMatchObject({ language: 'pt-BR', badgeText: 'Assistido' });
+    expect(withDefaults({ badgeText: '' }).badgeText).toBe('');
+  });
   it('withDefaults returns a fresh object', () => {
     const s = withDefaults(null);
     s.places.home = false;

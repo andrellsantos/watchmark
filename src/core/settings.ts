@@ -13,11 +13,12 @@ export const DEFAULTS: Settings = {
   writeOnMark: true,
   mode: 'dim',
   dimStrength: 62,
-  badgeText: 'Seen',
+  badgeText: null,
   badgeColor: '#C8F04A',
   badgeCorner: 'tl',
   matchLink: true,
   matchTitle: true,
+  language: 'en-US',
   places: { home: true, subscriptions: true, channel: true, members: true, search: true, recommended: true, playlists: true, shorts: false },
 };
 
@@ -33,7 +34,9 @@ function merge<T>(def: T, stored: unknown): T {
 
 /** Fills missing or mistyped keys, drops unknown ones, sets schemaVersion 1. */
 export function withDefaults(stored: unknown): Settings {
-  return { ...merge(DEFAULTS, stored), schemaVersion: 1 };
+  const s = (typeof stored === 'object' && stored !== null ? stored : {}) as Partial<Record<keyof Settings, unknown>>;
+  // D-31: the two fields merge cannot type-check from their default: one of two languages, and a text or null.
+  return { ...merge(DEFAULTS, stored), schemaVersion: 1, language: s.language === 'pt-BR' ? 'pt-BR' : 'en-US', badgeText: typeof s.badgeText === 'string' ? s.badgeText : null };
 }
 
 /** DET-3: at least one option stays on; turning off the last active one turns the other on. */

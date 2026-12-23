@@ -42,8 +42,8 @@ function make(over: { settings?: Partial<Settings>; pending?: PendingMark[]; ove
   };
 }
 
-beforeEach(() => { vi.stubGlobal('chrome', { i18n: { getMessage: (k: string) => k } }); make(); });
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+beforeEach(() => make());
+afterEach(() => vi.restoreAllMocks());
 
 describe('withEntry', () => {
   it('replaces by id, moves the entry to the end, and null removes it', () => {

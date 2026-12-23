@@ -1,7 +1,7 @@
 // The "Seen" badge (§8.2, SA-3 to SA-5): a <watchmark-badge> whose content lives in an open shadow root (SP-3).
 // The page (D-09) and the Appearance preview use the same function.
 import type { Corner, Settings } from '../core/types';
-import { t } from '../shared/i18n';
+import { badgeLabel } from '../core/i18n';
 
 const CSS = `
 .badge { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px 7px 10px; border-radius: 9px; background: var(--bg); color: #15180E;
@@ -32,21 +32,23 @@ export function renderBadge(host: HTMLElement, s: Settings, small: boolean): voi
   const sides = { top: 'auto', right: 'auto', bottom: 'auto', left: 'auto', [v]: '12px', [h]: '12px' };
   host.style.cssText = `position: absolute; z-index: 2; pointer-events: none; top: ${sides.top}; right: ${sides.right}; bottom: ${sides.bottom}; left: ${sides.left};`;
 
+  host.lang = s.language; // LG-3
   const badge = document.createElement('span');
   badge.className = 'badge';
   badge.style.setProperty('--bg', s.badgeColor);
   badge.style.transformOrigin = `${v} ${h}`;
   if (small) badge.setAttribute('data-small', '');
   badge.append(checkIcon());
-  if (s.badgeText) {
+  const { text, name } = badgeLabel(s); // SA-8: null is the language's default
+  if (text) {
     const label = document.createElement('span');
     label.className = 'label';
-    label.textContent = s.badgeText; // SP-2: text, never markup
+    label.textContent = text; // SP-2: text, never markup
     badge.append(label);
   } else {
     badge.setAttribute('data-icon-only', '');
     badge.setAttribute('role', 'img');
-    badge.setAttribute('aria-label', t('statusSeen')); // SA-3
+    badge.setAttribute('aria-label', name);
   }
 
   const style = document.createElement('style');

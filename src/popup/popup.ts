@@ -1,10 +1,9 @@
-import { buildIndex, seenCount } from '../core/match';
-import { parseList } from '../core/parse';
 import type { Counts } from '../shared/messages';
 import { loadHandle } from '../shared/handle';
-import { localize, t } from '../shared/i18n';
-import { listText, loadState, onState, saveSettings, type State } from '../shared/storage';
-import { countText, expiredBody, fileNote, pendingNote, popupView, readAgo, videoCount } from './view';
+import { parts, t } from '../core/i18n';
+import { applyLanguage } from '../shared/i18n';
+import { loadState, onState, saveSettings, type State } from '../shared/storage';
+import { expiredBody, pendingNote, popupView } from './view';
 
 // No chrome.runtime.onMessage here: the worker's { target: 'offscreen' } messages reach every extension page. State arrives through storage.onChanged.
 let state: State;
@@ -18,35 +17,32 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const openOptions = (suffix: string) => chrome.tabs.create({ url: chrome.runtime.getURL(`src/options/options.html${suffix}`) });
 
 function render() {
-  const { settings, cache, overrides, pending } = state;
+  const { settings, cache, pending } = state;
   const now = Date.now();
+  const lang = settings.language;
+  applyLanguage(document, lang); // LG-3: at open and on every change; cheap, and the computed text below is set after it
   const view = popupView({ settings, cache, hasHandle: handle !== null, onYouTube: tab.onYouTube });
   document.body.dataset.view = view;
   for (const e of document.querySelectorAll<HTMLElement>('[data-views]')) e.hidden = !e.dataset.views!.split(' ').includes(view);
 
-  const sw = $('switch');
-  sw.setAttribute('aria-checked', String(settings.enabled));
-  const c = countText(view, tab.id === undefined ? undefined : counts[tab.id]);
-  $('big').hidden = !c;
-  $('big').textContent = c?.big ?? '';
-  $('rest').textContent = c ? c.rest : t(view === 'off' ? 'popupOff' : 'popupNotYouTube');
-  document.querySelectorAll<HTMLInputElement>('input[name="mode"]').forEach((r) => { r.checked = r.value === settings.mode; });
+  $('switch').setAttribute('aria-checked', String(settings.enabled));
 
-  const seen = seenCount(buildIndex(parseList(listText(settings, cache)), settings.rule, settings.section, overrides));
-  const name = settings.source === 'text' ? t('pastedTextName') : cache.name;
-  const note = fileNote(cache.state);
-  $('fileName').textContent = name;
-  $('fileMeta').textContent = note ? t(note, name)
-    : settings.source === 'text' || !cache.readAt ? videoCount(seen) : t('popupFileMeta', videoCount(seen), readAgo(cache.readAt, now));
+  // PO-11, PO-12, PO-8: the count line. The two numbers are set apart in <strong>; every piece goes in through textContent (SP-2).
+  const count = tab.id === undefined ? undefined : counts[tab.id];
+  $('count').replaceChildren(...(view === 'connected'
+    ? parts(lang, 'popupCount', { seen: count?.seen ?? 0, total: count?.total ?? 0 }).map((p) => {
+      if (typeof p === 'string') return p;
+      const n = document.createElement('strong');
+      n.textContent = p.value;
+      return n;
+    })
+    : [t(lang, view === 'off' ? 'popupOff' : 'popupNotYouTube')]));
 
-  // The file name is set in mono, so the sentence is built around it. U+2063 marks where it goes.
-  const [before, after = ''] = expiredBody('\u2063', cache.readAt, now, seen).split('\u2063');
-  const code = document.createElement('code');
-  code.textContent = name;
-  $('expiredBody').replaceChildren(before, code, after);
-
-  const waiting = pendingNote(settings, pending.length, name); // PO-10
-  for (const id of ['filePending', 'expiredPending']) { $(id).hidden = waiting === null; $(id).textContent = waiting ?? ''; }
+  const name = cache.name;
+  $('expiredBody').textContent = expiredBody(lang, name, cache.readAt, now);
+  const waiting = view === 'expired' ? pendingNote(lang, settings, pending.length, name) : null; // PO-10, PO-15: this view only
+  $('expiredPending').hidden = waiting === null;
+  $('expiredPending').textContent = waiting ?? '';
 }
 
 // FA-5: requestPermission must run inside the click. Nothing before it is awaited.
@@ -62,7 +58,6 @@ async function allow() {
 }
 
 async function init() {
-  localize(document);
   const [s, h, tabs, session] = await Promise.all([
     loadState(),
     loadHandle().catch(() => null),
@@ -80,11 +75,8 @@ async function init() {
   });
 
   $('switch').addEventListener('click', () => void saveSettings({ enabled: !state.settings.enabled })); // PO-2
-  document.querySelectorAll<HTMLInputElement>('input[name="mode"]').forEach((r) =>
-    r.addEventListener('change', () => void saveSettings({ mode: r.value as State['settings']['mode'] }))); // PO-3
-  $('reread').addEventListener('click', () => void chrome.runtime.sendMessage({ type: 'reread' })); // PO-4
   $('openSettings').addEventListener('click', () => void chrome.runtime.openOptionsPage());
-  document.querySelectorAll<HTMLElement>('[data-open]').forEach((b) => b.addEventListener('click', () => void openOptions(b.dataset.open!))); // PO-6, PO-7
+  document.querySelectorAll<HTMLElement>('[data-open]').forEach((b) => b.addEventListener('click', () => void openOptions(b.dataset.open!))); // PO-13, PO-7
   $('allow').addEventListener('click', () => void allow());
   render();
 }

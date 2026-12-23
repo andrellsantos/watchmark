@@ -30,6 +30,16 @@ describe('the toast (TS-1, TS-2)', () => {
     expect(onUndo).toHaveBeenCalledTimes(1);
   });
 
+  it('D-37: a toast open when the language changes keeps its text; the next one is in the new language, and the host says so', () => {
+    showToast({ text: 'Added to a.md', lang: 'en-US' });
+    vi.advanceTimersByTime(20);
+    expect(hosts()[0].lang).toBe('en-US');
+    expect(shown()).toBe('Added to a.md'); // the switch itself does nothing to it
+    showToast({ text: 'Adicionado a a.md', lang: 'pt-BR' });
+    expect(shown()).toBe('Adicionado a a.md');
+    expect(hosts()[0].lang).toBe('pt-BR');
+  });
+
   it('TS-1: no Undo button without a callback (an error toast)', () => {
     showToast({ text: "Couldn't write to a.md." });
     vi.advanceTimersByTime(20);

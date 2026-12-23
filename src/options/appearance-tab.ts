@@ -1,4 +1,5 @@
-// The Appearance tab (§7.2): how a seen video looks, and a live preview drawn with the page's own badge and dim formula.
+// The Appearance tab (§7.2): the preview cards are the effect control, drawn with the page's own badge and dim formula (SA-7).
+import { badgeLabel } from '../core/i18n';
 import { dimOpacity } from '../core/settings';
 import type { Corner, Mode } from '../core/types';
 import { renderBadge } from '../content/badge';
@@ -17,28 +18,28 @@ export function initAppearanceTab(first: State): (s: State) => void {
   const field = $<HTMLInputElement>('badgeText');
   for (const r of radios('color')) (r.nextElementSibling as HTMLElement).style.background = r.value; // the swatch shows the value it saves
 
-  // The preview follows the controls, not the saved state: the slider and the text box show before they save (SA-6).
+  // The cards follow the controls, not the saved state: the slider and the text box show before they save (SA-6).
+  const cards = (): [HTMLElement, HTMLElement] => [$('dimBadge'), $('onlyBadge')];
   function draw() {
     const live = { ...state.settings, dimStrength: Number(range.value), badgeText: field.value };
-    const { showBadge } = appearanceView(live);
     $('strengthValue').textContent = `${range.value}%`;
     range.setAttribute('aria-valuetext', `${range.value}%`); // a screen reader says "62%", not "62"
-    $('preview').dataset.mode = live.mode;
-    $('seenArt').style.opacity = live.mode === 'dim' ? String(dimOpacity(live.dimStrength)) : ''; // the same formula as the page (SA-2)
-    renderBadge($('seenBadge'), live, false);
-    $('seenBadge').hidden = !showBadge;
+    $('dimArt').style.opacity = String(dimOpacity(live.dimStrength)); // the same formula as the page (SA-2)
+    for (const host of cards()) renderBadge(host, live, true);
   }
 
   function render(next: State) {
     state = next;
     const { settings } = next;
-    const { showStrength, showBadge } = appearanceView(settings);
+    const { showStrength, showBadge, showHideNote } = appearanceView(settings);
     for (const [name, value] of [['mode', settings.mode], ['color', settings.badgeColor], ['corner', settings.badgeCorner]]) for (const r of radios(name)) r.checked = r.value === value;
+    for (const r of radios('mode')) r.closest('label')!.classList.toggle('selected', r.checked);
     // A control being used keeps what the user has; the rest follows storage (D-04).
     if (document.activeElement !== range) range.value = String(settings.dimStrength);
-    if (document.activeElement !== field) field.value = settings.badgeText;
+    if (document.activeElement !== field) field.value = badgeLabel(settings).text; // D-34: null shows the language's default
     $('strengthField').hidden = !showStrength;
     $('badgeFields').hidden = !showBadge;
+    $('hideNote').hidden = !showHideNote;
     draw();
   }
 

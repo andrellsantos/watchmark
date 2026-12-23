@@ -57,7 +57,7 @@ export function createMarker(doc: Document): Marker {
     // The button follows the decision on every pass: its state and place are cheap to check, and YouTube may have rebuilt the card around it.
     const sync = (seen: boolean) => {
       const { onToggle } = ctx;
-      if (onToggle) ensureButton(card, info, seen, onToggle); else removeButton(card);
+      if (onToggle) ensureButton(card, info, seen, onToggle, ctx.settings.language); else removeButton(card);
     };
     if (prev?.key === key && intact(card, info, prev.seen, ctx.settings)) { sync(prev.seen); return { id: info.id, seen: prev.seen }; }
 

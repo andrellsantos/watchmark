@@ -10,13 +10,12 @@ import { buildIndex } from '../src/core/match';
 import { parseList } from '../src/core/parse';
 import { DEFAULTS } from '../src/core/settings';
 import type { Settings } from '../src/core/types';
-import { getMessage } from './fake-i18n';
 
 type Listener = (c: Record<string, unknown>, area: string) => void;
 type Loaded = { el: Element; info: NonNullable<ReturnType<typeof readCard>> };
 let store: Record<string, unknown>;
 let listeners: Listener[];
-let fake: { runtime: { id?: string; sendMessage: ReturnType<typeof vi.fn>; getURL: (p: string) => string }; storage: any; i18n: any };
+let fake: { runtime: { id?: string; sendMessage: ReturnType<typeof vi.fn>; getURL: (p: string) => string }; storage: any };
 
 const fixture = (name: string) => readFileSync(`fixtures/youtube/${name}.html`, 'utf8');
 const wait = (ms = 40) => new Promise((r) => setTimeout(r, ms));
@@ -56,7 +55,6 @@ beforeEach(() => {
         removeListener: (l: Listener) => { listeners = listeners.filter((x) => x !== l); },
       },
     },
-    i18n: { getMessage },
   };
   vi.stubGlobal('chrome', fake);
 });
@@ -125,6 +123,32 @@ describe('the three modes (§4.1, PG-1 to PG-4)', () => {
     const home = load('home', '/').find((c) => !c.info.compact)!;
     await boot({ ids: [home.info.id] });
     expect(badges()[0].shadowRoot!.querySelector('.badge')!.hasAttribute('data-small')).toBe(false);
+  });
+});
+
+describe('a language change on the page (LG-3, LG-6, D-37)', () => {
+  const switchTo = async (language: string, extra: Partial<Settings> = {}) => {
+    store.settings = { ...(store.settings as object), language, ...extra };
+    emitState();
+    await wait();
+  };
+
+  it('LG-3: every badge is rebuilt in the new language and carries lang; the default text follows', async () => {
+    const cards = load().slice(0, 3);
+    await boot({ ids: cards.map((c) => c.info.id) });
+    expect(badges().length).toBe(3);
+    expect(badges().every((b) => b.shadowRoot!.querySelector('.label')!.textContent === 'Seen' && b.lang === 'en-US')).toBe(true);
+    await switchTo('pt-BR');
+    expect(badges().length).toBe(3);
+    expect(badges().every((b) => b.shadowRoot!.querySelector('.label')!.textContent === 'Já vi' && b.lang === 'pt-BR')).toBe(true);
+  });
+
+  it('LG-6: a badge text the owner typed stays, in either language', async () => {
+    const [c] = load();
+    await boot({ ids: [c.info.id], patch: { badgeText: 'Assistido' } });
+    await switchTo('pt-BR');
+    expect(badges()[0].shadowRoot!.querySelector('.label')!.textContent).toBe('Assistido');
+    expect(badges()[0].lang).toBe('pt-BR');
   });
 });
 

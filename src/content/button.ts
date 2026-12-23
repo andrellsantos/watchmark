@@ -1,6 +1,6 @@
 // The mark button on a card (BT-1 to BT-5): a <watchmark-button> whose real <button> lives in an open shadow root (SP-3).
 // It knows nothing about videos: the caller passes the state and a click handler, and re-reads the card when it is clicked (YT-2).
-import { t } from '../shared/i18n';
+import { t, type Language } from '../core/i18n';
 import type { CardInfo } from './cards';
 import { MENU } from './selectors';
 
@@ -111,18 +111,19 @@ function place(host: HTMLElement, card: Element, info: CardInfo): boolean {
   return true;
 }
 
-/** Adds or updates the card's button. `pressed` is whether the video counts as seen. */
-export function ensureButton(card: Element, info: CardInfo, pressed: boolean, onToggle: (host: Element) => void): void {
+/** Adds or updates the card's button. `pressed` is whether the video counts as seen; `lang` names it. */
+export function ensureButton(card: Element, info: CardInfo, pressed: boolean, onToggle: (host: Element) => void, lang: Language): void {
   // A cloned card carries a host with no shadow root (cloneNode does not copy it): not ours to reuse.
   const found = [...card.querySelectorAll<HTMLElement>(TAG)];
   const host = found.find((h) => h.shadowRoot) ?? create();
   found.forEach((h) => { if (h !== host) h.remove(); });
   if (!place(host, card, info)) { host.remove(); return; }
   handlers.set(host, onToggle);
+  host.lang = lang; // LG-3
   host.toggleAttribute('data-compact', info.compact);
   const btn = host.shadowRoot!.querySelector('button')!;
   btn.setAttribute('aria-pressed', String(pressed));
-  btn.setAttribute('aria-label', t(pressed ? 'btnUnmark' : 'btnMark')); // BT-2
+  btn.setAttribute('aria-label', t(lang, pressed ? 'btnUnmark' : 'btnMark')); // BT-2
 }
 
 export function removeButton(card: Element): void {
