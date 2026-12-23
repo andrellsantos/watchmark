@@ -1,4 +1,5 @@
 // Messages from pages and content scripts to the service worker. Messages with a `target` go to the offscreen document instead.
+import type { Key } from '../core/i18n';
 import type { Patch, PendingMark } from '../core/types';
 
 export type UndoToken =
@@ -16,7 +17,7 @@ export type Msg =
   | { type: 'undo'; undo: UndoToken }
   | { type: 'reread'; fresh?: true }; // fresh (FA-9): after a change of file or source a failed read must not keep the old list
 
-/** `message` is a key from messages.json; `subs` fill its placeholders. */
+/** `message` is a dictionary key ('' for a quiet undo); `vars` fill its placeholders. The page says it in its language (LG-3). */
 export type MarkResult =
-  | { ok: true; message: string; subs: string[]; undo: UndoToken }
-  | { ok: false; message: string; subs: string[] };
+  | { ok: true; message: Key | ''; vars: Record<string, string>; undo: UndoToken }
+  | { ok: false; message: Key; vars: Record<string, string> };

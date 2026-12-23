@@ -48,7 +48,6 @@ beforeEach(() => {
     offscreen: { createDocument: async () => {} },
     alarms: { onAlarm: on('alarm'), create: async () => {}, get: async () => undefined, clear: async () => true },
     tabs: { query: async () => [], onRemoved: on('removed') },
-    i18n: { getMessage: (key: string) => key },
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -68,7 +67,7 @@ describe('service worker: mark and undo (WR-6, D-08)', () => {
   it('mark writes the file through the offscreen edit message, updates the cache and replies with an undo token', async () => {
     await import('../src/background/index');
     const r = await send({ type: 'mark', video: { id: A, title: 'T' }, seen: true });
-    expect(r).toMatchObject({ ok: true, message: 'toastAdded', subs: ['seen.md'], undo: { where: 'file' } });
+    expect(r).toMatchObject({ ok: true, message: 'toastAdded', vars: { file: 'seen.md' }, undo: { where: 'file' } });
     expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ target: 'offscreen', type: 'edit' }));
     expect((store.cache as { text: string }).text).toBe(file);
     expect(file).toContain(A);

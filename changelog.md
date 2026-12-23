@@ -7,6 +7,19 @@ All notable changes to Watchmark, newest first.
 
 ## [Unreleased]
 
+### Added
+- Two interface languages in the code, Brazilian Portuguese and US English (brief v2 Task 1, LG-2, LG-4, LG-5, LG-7, AC-17, D-30 to D-32, D-36, D-38). The text lives in two typed dictionaries, `src/core/strings/en.ts` (`en`, whose keys are the type `Key`) and `src/core/strings/pt.ts` (`pt: Record<Key, string>`), so a missing or extra Portuguese key fails `tsc`. `src/core/i18n.ts` has `t(lang, key, vars)` with `{name}` placeholders, `plural` (singular only for 1), `formatNumber`, `readAgo` and `readWhen` (moved from the popup; clock times and older dates through `Intl`), `badgeLabel`, `newFile`, `parts` and `defaultLanguage`. The English text follows `design/strings.json` where an entry has the same meaning and placeholders as a 0.1.0 key (with "Watchmark", NM-1); the Portuguese is the `strings.json` text, and the 58 strings the screens do not show are [Proposed] (listed in `requirements.md` §16). New keys `badgeSeen`, `popupCountV2`, `listTitleOne`, `listTitleMany`, `newFileName` and `newFileHeading`. There is no language control yet (LG-1 comes with the settings page).
+- The `language` setting (`'pt-BR' | 'en-US'`, D-31): on install it follows Chrome's language (any `pt` tag gives Portuguese); on the update from 0.1.0, settings with no `language` get it the same way and a stored badge text of exactly "Seen" becomes `null`, the language's default. `badgeText` is now `string | null`; the YouTube badge and the Appearance text field show "Seen" or "Já vi" while it is null, and an empty text still means the icon alone (SA-8). Create a new file makes `seen-videos.md` with `# Seen videos`, or `videos-vistos.md` with `# Vídeos vistos` (LG-9).
+- `public/_locales/pt_BR/messages.json`, with the name and the description.
+
+### Changed
+- `chrome.i18n.getMessage` is no longer used: every page, the content script and the worker call `t(settings.language, …)`, and `localize(root, lang)` fills the `data-i18n` attributes. `_locales/en` keeps only `extName` and `extDescription` ("Mark seen videos"; SP-6 is superseded by LG-4). The worker's mark answer carries `vars` in place of `subs`, and the page builds the toast in its language.
+- `npm run build` runs `tsc --noEmit` before the two Vite builds (D-32).
+- English copy from `strings.json`, for example "Marking is off", "Choose your MD file", "Choose file", "Allow the file again", "Counts as seen", "Reread automatically", "Save when I mark a video" and the Detection help texts; the time forms now read "yesterday at 9:14 PM" and "Dec 19, 2026 at 7:30 AM", and the big counts of the popup and the MD file tab are grouped ("5,000", "1.234" in Portuguese) through `Intl` (LG-7).
+
+### Removed
+- `test/fake-i18n.ts`: the tests use the real dictionaries.
+
 ### Fixed
 - A write that fails midway no longer leaves a `.crswap` file next to the user's file: `editFile` calls `abort()` on the stream when `write` or `close` throws, then rethrows so the usual state handling runs (final review M3, FA-7).
 - Space and Enter, as `keydown` and `keyup`, are stopped at the mark button's host, so YouTube's hotkeys on /watch (Space pauses) do not see them. They are never default-prevented, so the button still activates; Tab and other keys are untouched (BT-3, final review M5). Unverified in Chrome (§16).

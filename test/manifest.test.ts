@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 const manifest = JSON.parse(readFileSync('public/manifest.json', 'utf8'));
 const messages = JSON.parse(readFileSync('public/_locales/en/messages.json', 'utf8'));
+const messagesPt = JSON.parse(readFileSync('public/_locales/pt_BR/messages.json', 'utf8'));
 
 describe('manifest (§9.2, NM-1)', () => {
   it('declares exactly the permissions of §9.2', () => {
@@ -44,9 +45,12 @@ describe('manifest (§9.2, NM-1)', () => {
     }
   });
 
-  it('every message in _locales/en has a non-empty "message" (SP-6)', () => {
-    for (const [key, value] of Object.entries<{ message?: string }>(messages)) {
-      expect(typeof value.message === 'string' && value.message.length > 0, key).toBe(true);
+  it('LG-4: _locales en and pt_BR hold only the name and the description', () => {
+    for (const m of [messages, messagesPt]) {
+      expect(Object.keys(m).sort()).toEqual(['extDescription', 'extName']);
+      expect(m.extName.message).toBe('Watchmark'); // NM-1
     }
+    expect(messages.extDescription.message).toBe('Mark seen videos');
+    expect(messagesPt.extDescription.message).toBe('Marcar vídeos já vistos');
   });
 });

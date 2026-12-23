@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULTS } from '../src/core/settings';
 import type { Cache, Settings } from '../src/core/types';
 import { cleanSection, fileStatusKey, fileTabView, tabFromHash } from '../src/options/view';
-import { getMessage } from './fake-i18n';
 
 type Fake = { name: string; requestPermission: ReturnType<typeof vi.fn>; createWritable: ReturnType<typeof vi.fn> };
 const calls: string[] = [];
@@ -107,7 +106,6 @@ async function boot(p: { settings?: Partial<Settings>; cache?: Cache; search?: s
   sendMessage = vi.fn(async () => { calls.push('reread'); return cacheOf(); });
   permRequest = vi.fn(async () => { calls.push('origin'); return true; });
   vi.stubGlobal('chrome', {
-    i18n: { getMessage },
     // No runtime.onMessage on purpose: the page must not register one (offscreen messages reach every extension page).
     runtime: { sendMessage },
     permissions: { request: permRequest },
@@ -179,6 +177,13 @@ describe('options.html shell (§7, §7.4)', () => {
 });
 
 describe('MD file tab: what the page shows', () => {
+  it('LG-4: the page speaks the language of the settings', async () => {
+    await boot({ settings: { language: 'pt-BR' } });
+    expect(document.querySelector('nav a[data-tab="file"]')!.textContent).toBe('Arquivo MD');
+    expect($('fileStatus').textContent).toBe('Conectado. A lista nunca sai do seu computador.');
+    expect($('bigText').textContent).toBe('vídeos vistos na lista');
+    expect([...document.querySelectorAll('#rows .pill')].map((p) => p.textContent).slice(0, 3)).toEqual(['Visto', 'Visto', 'Não conta']);
+  });
   it('file source: name, status, count, text read-only, the rows (SF-1, SF-7, SF-8, SF-9)', async () => {
     await boot();
     expect($('fileName').textContent).toBe('seen.md');
@@ -215,7 +220,7 @@ describe('MD file tab: what the page shows', () => {
   it('SF-9: 5,000 lines render at most ~30 rows in the DOM', async () => {
     const big = Array.from({ length: 5000 }, (_, i) => `- [x] [Video ${i}](https://www.youtube.com/watch?v=${String(i).padStart(11, 'x')})`).join('\n');
     await boot({ cache: cacheOf({ text: big }) });
-    expect($('big').textContent).toBe('5000');
+    expect($('big').textContent).toBe('5,000'); // LG-7: Intl
     const n = document.querySelectorAll('#rows [role="listitem"]').length;
     expect(n).toBeGreaterThan(0);
     expect(n).toBeLessThanOrEqual(30);
@@ -446,6 +451,18 @@ describe('Create a new file (?create=1, PO-6, FA-1)', () => {
     expect(saved().source).toBe('file');
   });
 
+  it('LG-9: in Portuguese the new file is videos-vistos.md with "# Vídeos vistos"', async () => {
+    const write = vi.fn(async () => {});
+    const h = { ...fakeHandle(), createWritable: vi.fn(async () => ({ write, close: vi.fn(async () => {}) })) };
+    await boot({ search: '?create=1', hash: '#file', settings: { source: 'text', language: 'pt-BR' } });
+    const save = vi.fn(async () => { calls.push('picker'); return h; });
+    vi.stubGlobal('showSaveFilePicker', save);
+    click('createFile');
+    await vi.waitFor(() => expect(calls).toContain('reread'));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ suggestedName: 'videos-vistos.md' }));
+    expect(write).toHaveBeenCalledWith('# Vídeos vistos\n');
+  });
+
   it('AbortError is silent and writes nothing', async () => {
     await boot({ search: '?create=1' });
     vi.stubGlobal('showSaveFilePicker', vi.fn(async () => { throw abort(); }));
@@ -495,7 +512,7 @@ describe('Allow access on this page (FA-5, spike check 5)', () => {
     const h = fakeHandle(perm);
     await boot({ ...expired, handle: h });
     click('allow');
-    await vi.waitFor(() => expect($('fileMessage').textContent).toBe('Chrome needs you to allow the file again'));
+    await vi.waitFor(() => expect($('fileMessage').textContent).toBe('Allow the file again'));
     expect(sendMessage).not.toHaveBeenCalled();
     expect(h.requestPermission).toHaveBeenCalledOnce();
   });
@@ -505,7 +522,7 @@ describe('Allow access on this page (FA-5, spike check 5)', () => {
     const h = fakeHandle(Object.assign(new Error('no activation'), { name: 'NotAllowedError' }));
     await boot({ ...expired, handle: h });
     click('allow');
-    await vi.waitFor(() => expect($('fileMessage').textContent).toBe('Chrome needs you to allow the file again'));
+    await vi.waitFor(() => expect($('fileMessage').textContent).toBe('Allow the file again'));
     expect(sendMessage).not.toHaveBeenCalled();
   });
 });
@@ -670,13 +687,13 @@ describe('Detection tab (SD-1 to SD-4, DET-3)', () => {
     expect($('resTitle').textContent).toBe('Already seen');
     click('linkSwitch');
     await vi.waitFor(() => expect($('resTitle').textContent).toBe('Option turned off'));
-    expect($('resMsg').textContent).toBe('Turn on "Link ID" to test a link.');
+    expect($('resMsg').textContent).toBe('Turn on “Link ID” to test a link.');
     click('linkSwitch');
     await vi.waitFor(() => expect($('resTitle').textContent).toBe('Already seen'));
     click('titleSwitch');
     await vi.waitFor(() => expect(saved().matchTitle).toBe(false));
     type('Pare de escolher errado');
-    expect($('resMsg').textContent).toBe('Turn on "Video title" to test a title.');
+    expect($('resMsg').textContent).toBe('Turn on “Video title” to test a title.');
   });
 
   it('SD-3: the result follows the list (a pasted list is named "your pasted list") and the rule', async () => {

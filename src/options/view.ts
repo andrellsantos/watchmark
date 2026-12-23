@@ -1,4 +1,5 @@
 // Settings page decisions (§7). Pure: no Chrome or DOM APIs.
+import type { Key } from '../core/i18n';
 import type { Cache, FileState, Settings, Source } from '../core/types';
 
 export type Tab = 'file' | 'appearance' | 'detection';
@@ -23,7 +24,7 @@ export function fileTabView(s: Settings, c: Cache, hasPicker: boolean): {
 export const cleanSection = (s: string): string => s.trim().replace(/\s+#+\s*$/, '').trim();
 
 /** FA-7: the message key for the file's state, filled with the file name. `none` has no line. */
-export function fileStatusKey(state: FileState): string | null {
+export function fileStatusKey(state: FileState): Key | null {
   switch (state) {
     case 'none': return null;
     case 'ok': return 'fileConnected';

@@ -1,11 +1,11 @@
 // The MD file tab (§7.1): source, file picker and permission, rule, sync, count, content and line table.
 import { buildIndex, seenCount } from '../core/match';
+import { formatNumber, newFile, t, type Key } from '../core/i18n';
 import { parseList } from '../core/parse';
 import type { Rule, Source } from '../core/types';
 import { toRawUrl } from '../core/url';
 import { fileState } from '../shared/file-errors';
 import { loadHandle, storeHandle } from '../shared/handle';
-import { t } from '../shared/i18n';
 import { listText, saveSettings, type State } from '../shared/storage';
 import { mountRows } from './rows';
 import { cleanSection, fileStatusKey, fileTabView } from './view';
@@ -18,7 +18,6 @@ type Pickers = {
 };
 const pickers = () => globalThis as unknown as Pickers;
 const TYPES = [{ accept: { 'text/markdown': ['.md', '.markdown'], 'text/plain': ['.txt'] } }];
-const NEW_FILE = '# Seen videos\n';
 const DEBOUNCE_MS = 300;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -37,8 +36,8 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
   const content = $<HTMLTextAreaElement>('content');
   const drawRows = mountRows($('rows'));
 
-  const say = (key: string | null, name = '') => {
-    $('fileMessage').textContent = key ? t(key, name) : '';
+  const say = (key: Key | null, name = '') => {
+    $('fileMessage').textContent = key ? t(state.settings.language, key, { file: name }) : '';
     $('fileMessage').hidden = !key;
   };
 
@@ -53,14 +52,15 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
     }
     for (const p of document.querySelectorAll<HTMLElement>('[data-panel]')) p.hidden = p.dataset.panel !== settings.source;
 
+    const lang = settings.language;
     const key = fileStatusKey(cache.state);
-    $('fileName').textContent = cache.name || t('fileNone');
-    $('fileStatus').textContent = key ? t(key, cache.name) : '';
+    $('fileName').textContent = cache.name || t(lang, 'fileNone');
+    $('fileStatus').textContent = key ? t(lang, key, { file: cache.name }) : '';
     $('allow').hidden = !handleLoaded || !(v.showAllow || (allowParam && handle !== null));
     $('changeFile').hidden = !hasPicker;
     $('createFile').hidden = !hasPicker || params.get('create') !== '1';
     if (document.activeElement !== $('url')) $<HTMLInputElement>('url').value = settings.url;
-    $('urlStatus').textContent = settings.source === 'url' && cache.state === 'error' ? t('errRead', settings.url) : '';
+    $('urlStatus').textContent = settings.source === 'url' && cache.state === 'error' ? t(lang, 'errRead', { file: settings.url }) : '';
 
     for (const r of radios('rule')) r.checked = r.value === settings.rule;
     $('sectionField').hidden = !v.showSection;
@@ -75,9 +75,9 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
 
     const lines = parseList(text);
     const n = seenCount(buildIndex(lines, settings.rule, settings.section, overrides));
-    $('big').textContent = String(n); // SF-7
-    $('bigText').textContent = t(n === 1 ? 'listCountOne' : 'listCountMany');
-    drawRows(lines, settings.rule, settings.section);
+    $('big').textContent = formatNumber(lang, n); // SF-7, LG-7
+    $('bigText').textContent = t(lang, n === 1 ? 'listCountOne' : 'listCountMany');
+    drawRows(lines, settings.rule, settings.section, lang);
   }
 
   // FA-7: a cancelled picker is silent; anything else says what happened.
@@ -112,9 +112,10 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
   async function createFile() {
     say(null);
     try {
-      const h = await pickers().showSaveFilePicker!({ suggestedName: 'seen-videos.md', types: TYPES });
+      const file = newFile(state.settings.language); // LG-9
+      const h = await pickers().showSaveFilePicker!({ suggestedName: file.name, types: TYPES });
       const w = await h.createWritable();
-      await w.write(NEW_FILE);
+      await w.write(file.text);
       await w.close();
       await adopt(h);
     } catch (e) { fail(e, true); }
@@ -134,8 +135,8 @@ export function initFileTab(params: URLSearchParams, first: State): (s: State) =
 
   // SF-2: the permission is asked for that one origin, as the first await of the click (a keypress counts too). Denied or invalid changes nothing.
   async function useUrl() {
-    const say = (key: string | null, site = '') => {
-      $('urlMessage').textContent = key ? t(key, site) : '';
+    const say = (key: Key | null, site = '') => {
+      $('urlMessage').textContent = key ? t(state.settings.language, key, { site }) : '';
       $('urlMessage').hidden = !key;
     };
     say(null);

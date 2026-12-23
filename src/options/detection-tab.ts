@@ -1,10 +1,10 @@
 // The Detection tab (§7.3): the two matching switches, where to mark, and "Test a video".
 import { buildIndex } from '../core/match';
 import { parseList } from '../core/parse';
+import { t } from '../core/i18n';
 import { setDetection } from '../core/settings';
 import { samples, TEST_TEXT, testDetails, testVideo } from '../core/testvideo';
 import type { Place } from '../core/types';
-import { t } from '../shared/i18n';
 import { listText, saveSettings, type State } from '../shared/storage';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -23,12 +23,13 @@ export function initDetectionTab(first: State): (s: State) => void {
     const index = buildIndex(lines, settings.rule, settings.section, overrides);
     const kind = testVideo(field.value, index, settings);
     const { id, title } = testDetails(kind, field.value, lines, settings.rule, settings.section);
-    const file = settings.source === 'text' ? t('pastedTextName') : cache.name || t('fileNone');
+    const lang = settings.language;
+    const file = settings.source === 'text' ? t(lang, 'pastedTextName') : cache.name || t(lang, 'fileNone');
     const [titleKey, messageKey] = TEST_TEXT[kind];
-    $('resTitle').textContent = t(titleKey);
+    $('resTitle').textContent = t(lang, titleKey);
     $('resId').textContent = id ?? '';
     $('resLine').textContent = title;
-    $('resMsg').textContent = t(messageKey, file);
+    $('resMsg').textContent = t(lang, messageKey, { file });
     $('resId').hidden = id === null;
     $('resLine').hidden = title === '';
     $('testResult').dataset.kind = kind;

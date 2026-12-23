@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULTS } from '../src/core/settings';
 import type { Cache, PendingMark, Settings } from '../src/core/types';
-import { getMessage } from './fake-i18n';
 
 type Handle = { requestPermission: ReturnType<typeof vi.fn> };
 let handle: Handle | null;
@@ -39,7 +38,6 @@ async function boot(p: { settings?: Partial<Settings>; cache?: Cache; pending?: 
   create = vi.fn(async () => ({}));
   openOptionsPage = vi.fn(async () => {});
   vi.stubGlobal('chrome', {
-    i18n: { getMessage },
     // No runtime.onMessage on purpose: the popup must not register one (offscreen messages reach every extension page).
     runtime: { sendMessage, getURL: (path: string) => `chrome-extension://id/${path}`, openOptionsPage },
     tabs: { query: async () => [{ id: 7, url: p.url ?? 'https://www.youtube.com/watch?v=x' }], create },
@@ -94,7 +92,7 @@ describe('popup, connected (PO-1 to PO-4)', () => {
     await vi.waitFor(() => expect(document.body.dataset.view).toBe('off'));
     expect($('switch').getAttribute('aria-checked')).toBe('false');
     expect($('big').hidden).toBe(true);
-    expect($('rest').textContent).toBe('Marking is turned off');
+    expect($('rest').textContent).toBe('Marking is off');
   });
 
   it('PO-3: a mode radio saves mode', async () => {
@@ -130,6 +128,16 @@ describe('popup, connected (PO-1 to PO-4)', () => {
   });
 });
 
+describe('popup in Portuguese (LG-4, LG-7)', () => {
+  it('the page and the computed text follow the language of the settings', async () => {
+    await boot({ settings: { language: 'pt-BR' } });
+    expect($('showLabel').textContent).toBe('Como mostrar os vídeos vistos');
+    expect($('rest').textContent).toBe('de 9 vídeos desta página já vistos');
+    expect($('fileMeta').textContent).toBe('2 vídeos, lido há 2 min');
+    expect($('switch').getAttribute('aria-label')).toBe('Marcação ligada ou desligada');
+  });
+});
+
 describe('popup, other states (PO-5 to PO-8)', () => {
   it('PO-8: a tab that is not YouTube shows "Open YouTube to see your marks"', async () => {
     await boot({ url: 'https://example.com/' });
@@ -154,7 +162,7 @@ describe('popup, other states (PO-5 to PO-8)', () => {
   it('PO-7: access expired shows the last read; Use another file opens the MD file tab', async () => {
     await boot({ cache: cache({ state: 'expired', readAt: new Date(2026, 11, 21, 21, 14).getTime() }) });
     expect(document.body.dataset.view).toBe('expired');
-    expect($('expiredBody').textContent).toBe('Until then, the page uses the last read of seen.md, from yesterday at 21:14, with 2 videos.');
+    expect($('expiredBody').textContent!.replace(/\u202f/g, ' ')).toBe('Until then, the page uses the last read of seen.md, from yesterday at 9:14 PM, with 2 videos.');
     expect($('expiredBody').querySelector('code')!.textContent).toBe('seen.md');
     click('another');
     expect(create.mock.calls[0][0].url).toBe('chrome-extension://id/src/options/options.html#file');

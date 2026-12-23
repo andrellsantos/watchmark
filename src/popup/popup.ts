@@ -2,9 +2,10 @@ import { buildIndex, seenCount } from '../core/match';
 import { parseList } from '../core/parse';
 import type { Counts } from '../shared/messages';
 import { loadHandle } from '../shared/handle';
-import { localize, t } from '../shared/i18n';
+import { readAgo, t } from '../core/i18n';
+import { localize } from '../shared/i18n';
 import { listText, loadState, onState, saveSettings, type State } from '../shared/storage';
-import { countText, expiredBody, fileNote, pendingNote, popupView, readAgo, videoCount } from './view';
+import { countText, expiredBody, fileNote, pendingNote, popupView, videoCount } from './view';
 
 // No chrome.runtime.onMessage here: the worker's { target: 'offscreen' } messages reach every extension page. State arrives through storage.onChanged.
 let state: State;
@@ -20,32 +21,33 @@ const openOptions = (suffix: string) => chrome.tabs.create({ url: chrome.runtime
 function render() {
   const { settings, cache, overrides, pending } = state;
   const now = Date.now();
+  const lang = settings.language;
   const view = popupView({ settings, cache, hasHandle: handle !== null, onYouTube: tab.onYouTube });
   document.body.dataset.view = view;
   for (const e of document.querySelectorAll<HTMLElement>('[data-views]')) e.hidden = !e.dataset.views!.split(' ').includes(view);
 
   const sw = $('switch');
   sw.setAttribute('aria-checked', String(settings.enabled));
-  const c = countText(view, tab.id === undefined ? undefined : counts[tab.id]);
+  const c = countText(lang, view, tab.id === undefined ? undefined : counts[tab.id]);
   $('big').hidden = !c;
   $('big').textContent = c?.big ?? '';
-  $('rest').textContent = c ? c.rest : t(view === 'off' ? 'popupOff' : 'popupNotYouTube');
+  $('rest').textContent = c ? c.rest : t(lang, view === 'off' ? 'popupOff' : 'popupNotYouTube');
   document.querySelectorAll<HTMLInputElement>('input[name="mode"]').forEach((r) => { r.checked = r.value === settings.mode; });
 
   const seen = seenCount(buildIndex(parseList(listText(settings, cache)), settings.rule, settings.section, overrides));
-  const name = settings.source === 'text' ? t('pastedTextName') : cache.name;
+  const name = settings.source === 'text' ? t(lang, 'pastedTextName') : cache.name;
   const note = fileNote(cache.state);
   $('fileName').textContent = name;
-  $('fileMeta').textContent = note ? t(note, name)
-    : settings.source === 'text' || !cache.readAt ? videoCount(seen) : t('popupFileMeta', videoCount(seen), readAgo(cache.readAt, now));
+  $('fileMeta').textContent = note ? t(lang, note, { file: name })
+    : settings.source === 'text' || !cache.readAt ? videoCount(lang, seen) : t(lang, 'popupFileMeta', { count: videoCount(lang, seen), ago: readAgo(lang, cache.readAt, now) });
 
   // The file name is set in mono, so the sentence is built around it. U+2063 marks where it goes.
-  const [before, after = ''] = expiredBody('\u2063', cache.readAt, now, seen).split('\u2063');
+  const [before, after = ''] = expiredBody(lang, '\u2063', cache.readAt, now, seen).split('\u2063');
   const code = document.createElement('code');
   code.textContent = name;
   $('expiredBody').replaceChildren(before, code, after);
 
-  const waiting = pendingNote(settings, pending.length, name); // PO-10
+  const waiting = pendingNote(lang, settings, pending.length, name); // PO-10
   for (const id of ['filePending', 'expiredPending']) { $(id).hidden = waiting === null; $(id).textContent = waiting ?? ''; }
 }
 
@@ -62,7 +64,6 @@ async function allow() {
 }
 
 async function init() {
-  localize(document);
   const [s, h, tabs, session] = await Promise.all([
     loadState(),
     loadHandle().catch(() => null),
@@ -70,6 +71,7 @@ async function init() {
     chrome.storage.session.get<{ counts?: Counts }>('counts'),
   ]);
   state = s;
+  localize(document, s.settings.language);
   handle = h as Handle | null;
   counts = session.counts ?? {};
   tab = { id: tabs[0]?.id, onYouTube: !!tabs[0]?.url?.startsWith('https://www.youtube.com/') };

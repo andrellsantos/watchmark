@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildIndex } from '../src/core/match';
 import { parseList } from '../src/core/parse';
 import { samples, TEST_TEXT, testDetails, testVideo, type TestKind } from '../src/core/testvideo';
-import { getMessage } from './fake-i18n';
+import { t } from '../src/core/i18n';
 
 const LIST = [
   '- [x] [Pare de escolher errado](https://www.youtube.com/watch?v=sample_0008)',
@@ -69,7 +68,7 @@ describe('testDetails', () => {
 describe('TEST_TEXT is the §7.3 table, verbatim', () => {
   const text = (k: TestKind) => {
     const [title, msg] = TEST_TEXT[k];
-    return [getMessage(title), getMessage(msg, ['seen-videos.md'])];
+    return [t('en-US', title), t('en-US', msg, { file: 'seen-videos.md' })];
   };
   it.each([
     ['seen-link', ['Already seen', 'Recognized by the link ID.']],
@@ -77,15 +76,10 @@ describe('TEST_TEXT is the §7.3 table, verbatim', () => {
     ['not-seen-id', ['Not on the list', 'This ID is not marked as seen in seen-videos.md.']],
     ['not-seen-title', ['Not on the list', 'No seen video has this title in seen-videos.md.']],
     ['no-id', ['Link without an ID', 'Check that the address is a YouTube video.']],
-    ['link-off', ['Option turned off', 'Turn on "Link ID" to test a link.']],
-    ['title-off', ['Option turned off', 'Turn on "Video title" to test a title.']],
+    ['link-off', ['Option turned off', 'Turn on “Link ID” to test a link.']],
+    ['title-off', ['Option turned off', 'Turn on “Video title” to test a title.']],
     ['empty', ['Nothing to test', 'Paste a link or type a video title.']],
   ] as [TestKind, string[]][])('%s', (k, expected) => expect(text(k)).toEqual(expected));
-
-  it('every key exists in messages.json (the fake throws on an unknown key)', () => {
-    const messages = JSON.parse(readFileSync('public/_locales/en/messages.json', 'utf8'));
-    for (const keys of Object.values(TEST_TEXT)) for (const key of keys) expect(messages[key]?.message, key).toBeTruthy();
-  });
 });
 
 describe('samples (SD-4)', () => {

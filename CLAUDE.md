@@ -22,7 +22,7 @@ Watchmark is a Chrome (Manifest V3) extension that marks YouTube videos the user
 
 ```bash
 npm install
-npm run build        # → dist/ (load unpacked in chrome://extensions)
+npm run build        # tsc --noEmit, then → dist/ (load unpacked in chrome://extensions)
 npm test             # vitest
 npx tsc --noEmit     # type check
 ```
@@ -44,6 +44,8 @@ Planned; update each line as its file is built.
   - `place.ts`: `placeFor` (§3.2, WH-1, D-12, D-13). Built.
   - `testvideo.ts`: `testVideo` (the §7.3 table as a `TestKind`, through `decide` with the other option off, SD-3), `testDetails`, `samples` (SD-4) and `TEST_TEXT` (message keys).
   - `url.ts`: `toRawUrl` (SF-2): https only, GitHub `blob` links to raw. Built.
+  - `i18n.ts`: `Language`, `Key`, `t(lang, key, vars)` (`{name}` placeholders, numbers through `formatNumber`), `plural` (singular only for 1, D-30), `formatNumber`, `readAgo`, `readWhen` (`Intl`, LG-7), `badgeLabel` (SA-8), `newFile` (LG-9), `parts` (a template split for bold values, PO-11) and `defaultLanguage` (LG-2). Built.
+  - `strings/en.ts` and `strings/pt.ts`: the two dictionaries. `en` is `as const` and its keys are `Key`; `pt` is `Record<Key, string>`, so a missing key fails `tsc` and the build (D-32). Built.
 - `src/content/`: the content script.
   - `selectors.ts` holds **every** YouTube selector (YT-4), with values from `docs/spike-report.md` §6. Built. `AD` is unverified and `MEMBERS` depends on class names (`requirements.md` §16).
   - `cards.ts`: `findCards` (outermost card only, YT-5), `cardOf` (the outermost card of a node) and `readCard` (null for ads, collections and cards with no video link, DET-6, D-20). Built.
@@ -64,17 +66,18 @@ Planned; update each line as its file is built.
 - `src/offscreen/`: `file.ts` (`readFile`, `editFile`; it always calls `queryPermission` first and never prompts, FA-4; it keeps the BOM; `readFile` returns `name` with every state, FA-9; `editFile` decodes strictly and answers `{ error: 'encoding' }` without writing when the file is not UTF-8, WR-11) and `offscreen.ts`, the message listener for `{ target: 'offscreen', type: 'read' | 'edit' }`; it keeps its last handle in `held` (observed to keep the session grant alive; verified in the spike while an extension page is open). Built.
 - `src/shared/`:
   - `storage.ts`: `loadState` (`State` is `settings`, `cache`, `overrides` and `pending`), `saveSettings`, `onState`, `listText`, `EMPTY_CACHE`. Built.
-  - `i18n.ts`: `t`, `localize`. Built.
+  - `i18n.ts`: `localize(root, lang)` fills `data-i18n`, `data-i18n-label` and `data-i18n-placeholder` from the dictionary. Built.
   - `handle.ts`: `loadHandle`, `storeHandle`, `forgetHandle` over the IndexedDB `watchmark` (thin, no unit test). Built.
   - `file-errors.ts`: `fileState`. Built.
   - `messages.ts`: `Msg`, `UndoToken` (file, text, local and pending variants), `MarkResult`. Built.
   - `theme.css`: the §8.1 tokens, fonts and focus ring.
 - `scripts/make-icons.mjs`: dependency-free PNG writer that draws `public/icons/{16,32,48,128}.png` (lime square, ink check, §8.2). Run it only to change the icon.
-- `public/`: `manifest.json` (MV3, §9.2 permissions), `_locales/en/messages.json`, `icons/`, `fonts/` (woff2 and OFL licenses). Copied as is to `dist/`.
+- `public/`: `manifest.json` (MV3, §9.2 permissions), `_locales/en` and `_locales/pt_BR` (`messages.json` with only `extName` and `extDescription`, LG-4), `icons/`, `fonts/` (woff2 and OFL licenses). Copied as is to `dist/`.
 - `vite.config.ts` (service worker and HTML pages, also holds the vitest config) and `vite.content.config.ts` (content script IIFE).
-- `test/manifest.test.ts`: permissions, icon files, bundled fonts, nothing remote in `src/**/*.html` and `*.css`, non-empty messages.
+- `test/manifest.test.ts`: permissions, icon files, bundled fonts, nothing remote in `src/**/*.html` and `*.css`, `_locales` holds only the name and description.
+- `test/i18n.test.ts`: the two dictionaries (AC-17) and every function of `src/core/i18n.ts`. Tests use the real dictionaries; there is no fake `chrome.i18n` (`test/fake-i18n.ts` was removed).
 - `test/contrast.test.ts`: WCAG contrast of the text pairs, with the tokens read from `src/shared/theme.css`; one known failure (the field placeholder) is pinned. `test/a11y.test.ts`: a static audit of the keyboard, focus ring, switch and reduced-motion rules (§8.3, D-27, D-28). Run both after any color or focus-ring change.
-- `src/popup/`: `view.ts` (`popupView`, `countText`, `readAgo`, `readWhen`, `videoCount`, `fileNote`, `pendingNote`, hidden while writing is off; pure, PO-1 to PO-8 and PO-10) and the page: `popup.html` (every state is a `data-views` element), `popup.css` and `popup.ts` (loads the handle at open so **Allow access** calls `requestPermission` first in its click, FA-5; no `runtime.onMessage`, it follows storage `onChanged`). Built.
+- `src/popup/`: `view.ts` (`popupView`, `countText`, `expiredBody`, `videoCount`, `fileNote`, `pendingNote`, hidden while writing is off; pure, PO-1 to PO-8 and PO-10; each text helper takes the language first) and the page: `popup.html` (every state is a `data-views` element), `popup.css` and `popup.ts` (loads the handle at open so **Allow access** calls `requestPermission` first in its click, FA-5; no `runtime.onMessage`, it follows storage `onChanged`). Built.
 - `src/options/`: the settings page, built: the shell, the MD file tab (Task 13), the Appearance tab (Task 14) and the Detection tab (Task 15).
   - `options.html`, `options.css`, `options.ts`: the three tabs routed by hash (`#file`, `#appearance`, `#detection`), two columns from 860 px (§7.4). `options.ts` registers no `runtime.onMessage` listener.
   - `appearance-tab.ts`: `initAppearanceTab`. The mode, color and corner radios (each group a `fieldset` with a `legend`), the strength range (saved on `change`), the badge text (debounced 300 ms) and the preview: two sample thumbnails drawn with CSS, the seen one with the page's `renderBadge` and `dimOpacity` (SA-1 to SA-6). The preview follows the controls before they save. `appearanceView` in `view.ts` says what shows for each mode.
@@ -114,7 +117,7 @@ Planned; update each line as its file is built.
 ## Conventions and gotchas
 
 - **Name:** **Watchmark**, with only the W in upper case, in the UI, Chrome and the docs (NM-1). The brief and the screens say "WatchMark". Use lowercase `watchmark` for identifiers, package name, IndexedDB and custom element tags (`watchmark-badge`).
-- **Language:** the UI and the docs are in English. All UI text goes in `public/_locales/en/messages.json` (SP-6). Pure functions return message keys. Copy from the requirements is used verbatim.
+- **Language:** the docs are in English; the UI is in Brazilian Portuguese and US English (LG-1). All UI text lives in `src/core/strings/` (`en.ts` and `pt.ts`), and code calls `t(lang, key, vars)` with `{name}` placeholders, `lang` being `settings.language` (LG-4, LG-5, D-30). HTML uses `data-i18n` attributes filled by `localize`. `_locales` holds only the extension's name and description. Pure functions return keys. Copy from `design/strings.json` is used verbatim, with "Watchmark"; Portuguese the screens do not show is [Proposed] (D-36).
 - **The content script must stay a classic script:** no `import` or `export` in `dist/content.js` (D-02). A test checks this.
 - **YouTube selectors live only in `src/content/selectors.ts`** (YT-4). When YouTube changes, fail quietly: no mark is better than a wrong one. A stale mark on a reused card is a serious bug (YT-2).
 - **Untrusted text:** titles from the file and from YouTube are inserted with `textContent` only, never `innerHTML` (SP-2). Never remove YouTube's elements; hide with `display: none` (PG-2).

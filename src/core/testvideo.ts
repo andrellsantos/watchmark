@@ -1,4 +1,5 @@
 // "Test a video" on the Detection tab (§7.3, SD-3, SD-4). Pure: no Chrome or DOM APIs.
+import type { Key } from './i18n';
 import { videoIdFromUrl } from './ids';
 import { decide, normalizeTitle } from './match';
 import { lineStatus } from './parse';
@@ -7,8 +8,8 @@ import type { ParsedLine, Rule, SeenIndex } from './types';
 export type TestKind = 'empty' | 'seen-link' | 'seen-title' | 'not-seen-id' | 'not-seen-title' | 'no-id' | 'link-off' | 'title-off';
 type Opts = { matchLink: boolean; matchTitle: boolean };
 
-/** The §7.3 table as message keys: [title, message]. The messages with a file name take it as $1. */
-export const TEST_TEXT: Record<TestKind, [titleKey: string, messageKey: string]> = {
+/** The §7.3 table as message keys: [title, message]. The messages with a file name take it as {file}. */
+export const TEST_TEXT: Record<TestKind, [titleKey: Key, messageKey: Key]> = {
   empty: ['testEmptyTitle', 'testEmptyMsg'],
   'seen-link': ['testSeenTitle', 'testSeenLinkMsg'],
   'seen-title': ['testSeenTitle', 'testSeenTitleMsg'],

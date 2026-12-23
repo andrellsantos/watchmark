@@ -48,7 +48,7 @@ Watchmark reads that list and marks matching videos on YouTube. A marked video c
    npm install
    npm run build
    ```
-   This creates the `dist/` folder. `npm run build` runs two Vite builds:
+   This creates the `dist/` folder. `npm run build` type-checks the code with `tsc --noEmit` (a missing translation fails here), then runs two Vite builds:
    - the popup, options page, offscreen document and service worker;
    - the content script, as a single classic script (`dist/content.js`).
 2. Open `chrome://extensions` and turn on **Developer mode**.
@@ -82,7 +82,7 @@ Before saying a change is done, run all three main commands (test, type check, b
 
 | Part | Where | Responsibility |
 |---|---|---|
-| Shared core | `src/core/` | Parser, matching and line edits. Pure functions with no Chrome or DOM APIs. Unit-tested. |
+| Shared core | `src/core/` | Parser, matching, line edits and the interface text in English and Portuguese. Pure functions with no Chrome or DOM APIs. Unit-tested. |
 | Content script | `src/content/` → `dist/content.js` | Finds YouTube cards, applies marks, and shows the button, badge and toast (in Shadow DOM). |
 | Service worker | `src/background/` | Messages, the reread alarm, the write queue, the toolbar badge and state in storage. |
 | Offscreen document | `src/offscreen/` | Reads and writes the local file. The service worker cannot use File System Access permissions. |
@@ -96,10 +96,11 @@ State (settings, the last text read and local overrides) lives in `chrome.storag
 
 ```
 public/manifest.json         Manifest V3
-public/_locales/en/          all UI text (messages.json)
+public/_locales/             the extension's name and description only (en, pt_BR)
 public/icons/                lime icon with a check (16/32/48/128), drawn by scripts/make-icons.mjs
 public/fonts/                Schibsted Grotesk and JetBrains Mono (woff2, OFL licenses); nothing loads from the internet
-src/core/                    ids, parse, match, settings, lines, edit, place, testvideo, url
+src/core/                    ids, parse, match, settings, lines, edit, place, testvideo, url, i18n
+src/core/strings/            the interface text: en.ts and pt.ts (typed, a missing key fails the build)
 src/content/                 selectors (every YouTube selector), cards, marks, styles, badge, button, toast, index
 src/background/              index, offscreen, source, queue, mark, badge
 src/offscreen/               offscreen.html, file

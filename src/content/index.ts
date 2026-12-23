@@ -1,9 +1,9 @@
 // The content script (a classic script, D-02): marks seen videos on YouTube and keeps the marks right as YouTube changes the page.
 import { buildIndex } from '../core/match';
 import { parseList } from '../core/parse';
-import { dimOpacity } from '../core/settings';
+import { t } from '../core/i18n';
+import { DEFAULTS, dimOpacity } from '../core/settings';
 import type { Settings } from '../core/types';
-import { t } from '../shared/i18n';
 import type { MarkResult, Msg } from '../shared/messages';
 import { listText, loadState, onState, type State } from '../shared/storage';
 import { cardOf, findCards, readCard } from './cards';
@@ -116,6 +116,9 @@ export async function start(): Promise<void> {
   }
 
   const pageCtx = (c: Omit<PageCtx, 'pathname'>): PageCtx => ({ ...c, pathname: location.pathname });
+  // A toast speaks the language of the settings now (D-37). No answer at all: the worker could not be reached.
+  const lang = () => ctx?.settings.language ?? DEFAULTS.language;
+  const say = (r: MarkResult | undefined) => t(lang(), r?.message || 'errUnreachable', r?.vars);
 
   // BT-3, YT-2: what a click acts on is read from the card NOW, and the card is found from the clicked button, not from the last pass:
   // YouTube may have reused the card, or moved the button, for another video since the button was drawn.
@@ -138,11 +141,11 @@ export async function start(): Promise<void> {
       // Waiting for the storage event would leave the card on the pending decision when nothing changed in storage.
       try { apply(await loadState()); } catch { fullPass(); }
       if (!live() || !attached) return;
-      const toast = showToast({ text: t(r.message, ...r.subs), undoLabel: t('toastUndo'), onUndo: () => void undo(r.undo, toast) });
+      const toast = showToast({ text: say(r), undoLabel: t(lang(), 'toastUndo'), onUndo: () => void undo(r.undo, toast) });
       return;
     }
     fullPass(); // TS-3: back to what the list says
-    showToast({ text: r ? t(r.message, ...r.subs) : t('errUnreachable') });
+    showToast({ text: say(r) });
   }
 
   // `from` is the toast the Undo button belongs to: a late answer must not close a newer toast.
@@ -150,7 +153,7 @@ export async function start(): Promise<void> {
     const r = await ask({ type: 'undo', undo: token });
     if (!live() || !attached) return;
     if (r?.ok && !r.message) closeToast(from); // the card follows the storage change
-    else showToast({ text: r ? t(r.message, ...r.subs) : t('errUnreachable') });
+    else showToast({ text: say(r) });
   }
 
   // D-06: unique IDs, and only for cards on the page now: a card of an earlier page that YouTube keeps in a [hidden] subtree is left out.

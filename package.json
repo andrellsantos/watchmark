@@ -5,7 +5,7 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
-    "build": "vite build && vite build -c vite.content.config.ts",
+    "build": "tsc --noEmit && vite build && vite build -c vite.content.config.ts",
     "test": "vitest run"
   },
   "devDependencies": {

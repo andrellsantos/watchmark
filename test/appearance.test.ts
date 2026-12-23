@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULTS, dimOpacity } from '../src/core/settings';
 import type { Settings } from '../src/core/types';
 import { appearanceView } from '../src/options/view';
-import { getMessage } from './fake-i18n';
 
 vi.mock('../src/shared/handle', () => ({ loadHandle: async () => null, storeHandle: async () => {} }));
 
@@ -45,7 +44,6 @@ async function boot(settings: Partial<Settings> = {}) {
   local = { settings: { ...DEFAULTS, ...settings } };
   changed = [];
   vi.stubGlobal('chrome', {
-    i18n: { getMessage },
     // No runtime.onMessage on purpose: the page must not register one.
     runtime: { sendMessage: vi.fn(async () => ({})) },
     permissions: { request: vi.fn(async () => true) },
@@ -96,6 +94,17 @@ describe('Appearance tab: the markup (SA-1 to SA-5, §8.3)', () => {
     expect(document.querySelector('label[for="badgeText"]')!.textContent).toBe('Badge text');
   });
 
+  it('SA-8, D-34: with no typed text the field and the preview show the language\'s default; an empty text stays empty', async () => {
+    await boot();
+    expect(($('badgeText') as HTMLInputElement).value).toBe('Seen');
+    expect(badge().querySelector('.label')!.textContent).toBe('Seen');
+    await boot({ language: 'pt-BR' });
+    expect(($('badgeText') as HTMLInputElement).value).toBe('Já vi');
+    expect(badge().querySelector('.label')!.textContent).toBe('Já vi');
+    await boot({ badgeText: '' });
+    expect(($('badgeText') as HTMLInputElement).value).toBe('');
+  });
+
   it('SA-4: four colour radios in a fieldset, each with its visible name (colour is never the only signal)', async () => {
     await boot({ badgeColor: '#FF6FB5' });
     const group = radio('color', '#C8F04A').closest('fieldset')!;
@@ -131,7 +140,7 @@ describe('Appearance tab: what shows for each mode (SA-2, screen 12)', () => {
     expect($('strengthField').hidden).toBe(true);
     expect($('badgeFields').hidden).toBe(true);
     expect($('preview').dataset.mode).toBe('hide');
-    expect($('hideNote').textContent).toBe('The card leaves the page and the next ones take its place');
+    expect($('hideNote').textContent).toBe('The card leaves the page and the next ones take its place.');
   });
 });
 
@@ -176,7 +185,7 @@ describe('Appearance tab: settings save at once (SA-1 to SA-5)', () => {
     field.value = 'Visto';
     field.dispatchEvent(new Event('input', { bubbles: true }));
     vi.advanceTimersByTime(299);
-    expect(saved().badgeText).toBe('Seen');
+    expect(saved().badgeText).toBeNull(); // the default: nothing typed yet (SA-8)
     vi.advanceTimersByTime(1);
     vi.useRealTimers();
     await vi.waitFor(() => expect(saved().badgeText).toBe('Visto'));
@@ -220,7 +229,7 @@ describe('Appearance tab: the preview (SA-6)', () => {
     field.value = 'Done';
     field.dispatchEvent(new Event('input', { bubbles: true }));
     expect(badge().querySelector('.label')!.textContent).toBe('Done');
-    expect(saved().badgeText).toBe('Seen');
+    expect(saved().badgeText).toBeNull(); // the default: nothing typed yet (SA-8)
   });
 
   it('dim: the seen sample takes the same opacity as the page; badge only does not dim', async () => {

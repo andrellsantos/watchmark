@@ -1,4 +1,5 @@
 // The Appearance tab (§7.2): how a seen video looks, and a live preview drawn with the page's own badge and dim formula.
+import { badgeLabel } from '../core/i18n';
 import { dimOpacity } from '../core/settings';
 import type { Corner, Mode } from '../core/types';
 import { renderBadge } from '../content/badge';
@@ -36,7 +37,7 @@ export function initAppearanceTab(first: State): (s: State) => void {
     for (const [name, value] of [['mode', settings.mode], ['color', settings.badgeColor], ['corner', settings.badgeCorner]]) for (const r of radios(name)) r.checked = r.value === value;
     // A control being used keeps what the user has; the rest follows storage (D-04).
     if (document.activeElement !== range) range.value = String(settings.dimStrength);
-    if (document.activeElement !== field) field.value = settings.badgeText;
+    if (document.activeElement !== field) field.value = badgeLabel(settings).text; // D-34: null shows the language's default
     $('strengthField').hidden = !showStrength;
     $('badgeFields').hidden = !showBadge;
     draw();
