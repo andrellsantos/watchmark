@@ -135,7 +135,6 @@ export const en = {
   testEmptyMsg: 'Paste a link or type a video title.',
 
   // Settings: Appearance
-  appTitle: 'How seen videos look',
   appEffect: 'Thumbnail effect',
   appStrength: 'Dim strength',
   appText: 'Badge text',
@@ -149,8 +148,9 @@ export const en = {
   cornerTr: 'Top right',
   cornerBl: 'Bottom left',
   cornerBr: 'Bottom right',
-  appCornerHelp: 'YouTube shows the duration at bottom right and buttons at top right. Top left is usually free.',
-  appOnList: 'Video on the list',
-  appNotOnList: 'Video not on the list',
+  cornerTlName: 'Top left',
+  cornerTrName: 'Top right',
+  cornerBlName: 'Bottom left',
+  cornerBrName: 'Bottom right',
   appHidden: 'The card leaves the page and the next ones take its place.',
 } as const;

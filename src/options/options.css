@@ -93,44 +93,39 @@ mark { background: var(--lime); color: var(--ink); padding: 2px 4px; border-radi
 .res-line { font-weight: 700; }
 .res-msg { font-size: 15px; }
 
-/* Appearance tab (§7.2) */
+/* Appearance tab (§7.2): three preview cards are the effect control, then rows of label and control (images 12 to 14) */
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-legend { padding: 0; margin-bottom: 10px; }
-.strength { display: flex; flex-direction: column; gap: 10px; }
-.strength-head { display: flex; justify-content: space-between; align-items: baseline; }
-input[type="range"] { width: 100%; accent-color: var(--lime); }
+.lbl + .field { margin-top: 8px; }
+/* Visually hidden, still in the accessibility tree and the keyboard order (not display: none) */
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.mode { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 6px 6px 12px; border-radius: 14px; background: var(--surface); text-align: center; cursor: pointer; }
+.mode.selected { background: var(--lime); font-weight: 700; }
+.mode:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* The sample thumbnail is drawn with CSS only (SA-9); both cards use it. The badge sits on the sample, the dim is on the art alone. */
+.sample { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: var(--white); }
+.art { position: absolute; inset: 0; background: radial-gradient(circle at 70% 38%, #f4d9a6 0 13%, transparent 13.5%), linear-gradient(180deg, transparent 62%, #1b3a4b 62%), linear-gradient(135deg, #2f6f8f, #7fb7a4); }
+#dimArt { filter: grayscale(1); }
+.sample[data-dur]::after { content: attr(data-dur); position: absolute; right: 8px; bottom: 8px; padding: 2px 6px; border-radius: 6px; background: rgba(0, 0, 0, .8); color: #fff; font: 600 11px/1.3 "Schibsted Grotesk", system-ui, sans-serif; }
+.sample.empty { background: transparent; border: 1.5px dashed var(--field-border); }
+
+#strengthField, #badgeFields { margin-top: 10px; }
+.opt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.opt:last-child { border-bottom: 0; }
+.opt .field { width: 200px; max-width: 100%; }
+.ctl { min-width: 0; }
+.range { display: flex; align-items: center; gap: 16px; flex: 0 1 300px; }
+.range output { flex: none; min-width: 3ch; text-align: right; }
+input[type="range"] { flex: 1; min-width: 0; accent-color: var(--ink); }
 input[type="range"]:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-.colors { display: flex; flex-wrap: wrap; gap: 16px; }
-.colors label { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
-.colors input, .corners input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.swatch { width: 52px; height: 44px; border-radius: 10px; border: 1px solid var(--border); }
-.colors input:checked + .swatch { border: 3px solid var(--ink); box-shadow: inset 0 0 0 2px var(--white); }
-.colors label:has(input:focus-visible) .swatch { outline: 3px solid var(--ink); outline-offset: 2px; }
-
-.corners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
-.corners label { position: relative; display: grid; place-items: center; padding: 12px 6px; border-radius: 10px; border: 1px solid var(--border); font-weight: 600; cursor: pointer; }
-.corners label:has(input:checked) { background: var(--lime); border-color: var(--lime); color: var(--ink); }
-.corners label:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
-fieldset > .help { margin-top: 12px; }
-.lbl + .field { margin-top: 8px; }
-
-/* The preview: white card, two sample thumbnails drawn with gradients and shapes (SA-6). */
-.preview { background: var(--white); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 32px; display: flex; flex-direction: column; gap: 14px; }
-.preview h2 { margin: 0; }
-.preview h2:not(:first-child) { margin-top: 18px; }
-.thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: var(--white); }
-.thumb:not(.seen) { max-width: 62%; }
-.art { position: absolute; inset: 0; }
-.art.a { background: radial-gradient(circle at 70% 38%, #f4d9a6 0 13%, transparent 13.5%), linear-gradient(180deg, transparent 62%, #1b3a4b 62%), linear-gradient(135deg, #2f6f8f, #7fb7a4); }
-.art.b { background: radial-gradient(circle at 28% 40%, #fff4d6 0 11%, transparent 11.5%), linear-gradient(0deg, #3a1f4d 0 30%, transparent 30%), linear-gradient(135deg, #ff9a3d, #d6407a); }
-.preview[data-mode="dim"] .seen .art { filter: grayscale(1); }
-.dur { position: absolute; right: 12px; bottom: 12px; padding: 2px 6px; border-radius: 6px; background: rgba(0, 0, 0, .8); color: #fff; font: 600 13px/1.3 "Schibsted Grotesk", system-ui, sans-serif; }
-.thumb:not(.seen) .dur { right: 8px; bottom: 8px; }
-.hide-note { display: none; }
-.preview[data-mode="hide"] .seen { border: 2px dashed #8a8c78; background: transparent; display: grid; place-items: center; text-align: center; padding: 0 24px; }
-.preview[data-mode="hide"] .seen .art, .preview[data-mode="hide"] .seen .dur { display: none; }
-.preview[data-mode="hide"] .hide-note { display: block; color: var(--muted); font-weight: 600; }
+.colors { display: flex; gap: 4px; }
+.swatch { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; }
+.tint { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--field-border); }
+.swatch:has(input:checked) .tint { box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--ink); }
+.swatch:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 @media (max-width: 859px) {
   .card { flex-wrap: wrap; }

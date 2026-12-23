@@ -17,13 +17,13 @@ describe('dimOpacity (SA-2): the one strength-to-opacity formula, for the page a
 
 describe('appearanceView (SA-2, screen 12)', () => {
   it('dim: the strength and the badge options', () => {
-    expect(appearanceView(withMode('dim'))).toEqual({ showStrength: true, showBadge: true });
+    expect(appearanceView(withMode('dim'))).toEqual({ showStrength: true, showBadge: true, showHideNote: false });
   });
   it('badge only: only the badge options', () => {
-    expect(appearanceView(withMode('badge'))).toEqual({ showStrength: false, showBadge: true });
+    expect(appearanceView(withMode('badge'))).toEqual({ showStrength: false, showBadge: true, showHideNote: false });
   });
-  it('hide: neither', () => {
-    expect(appearanceView(withMode('hide'))).toEqual({ showStrength: false, showBadge: false });
+  it('hide: no options, the note instead', () => {
+    expect(appearanceView(withMode('hide'))).toEqual({ showStrength: false, showBadge: false, showHideNote: true });
   });
 });
 
@@ -37,7 +37,10 @@ const idle = () => new Promise((r) => setImmediate(r));
 const saved = () => local.settings as Settings;
 const radio = (name: string, value: string) => document.querySelector<HTMLInputElement>(`#tab-appearance input[name="${name}"][value="${value}"]`)!;
 const pick = (name: string, value: string) => { const r = radio(name, value); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); };
-const badge = () => ($('seenBadge') as HTMLElement).shadowRoot!;
+const badgeOf = (id: string) => ($(id) as HTMLElement).shadowRoot!;
+const label = (id: string) => badgeOf(id).querySelector('.label')?.textContent;
+const names = (sel: string) => [...document.querySelectorAll<HTMLInputElement>('#tab-appearance ' + sel)].map((r) => r.getAttribute('aria-label') ?? r.closest('label')!.textContent);
+const store = (patch: Partial<Settings>) => { local.settings = { ...saved(), ...patch }; changed.forEach((l) => l({ settings: { newValue: local.settings } }, 'local')); };
 
 async function boot(settings: Partial<Settings> = {}) {
   vi.resetModules();
@@ -69,227 +72,233 @@ async function boot(settings: Partial<Settings> = {}) {
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); document.body.innerHTML = ''; });
 
-describe('Appearance tab: the markup (SA-1 to SA-5, §8.3)', () => {
-  it('SA-1: three mode radios in a fieldset with a legend, the saved one checked', async () => {
-    await boot({ mode: 'badge' });
+
+describe('Cards: the effect control (SA-1, SA-7, image 12)', () => {
+  it('one radio group of three, named in the language', async () => {
+    await boot();
     const group = radio('mode', 'dim').closest('fieldset')!;
-    expect(group.querySelector('legend')!.textContent).toBe('Thumbnail effect');
-    expect([...group.querySelectorAll('label')].map((l) => l.textContent)).toEqual(['Dim', 'Badge only', 'Hide']);
-    expect(radio('mode', 'badge').checked).toBe(true);
+    const legend = group.querySelector('legend')!;
+    expect(legend.textContent).toBe('Thumbnail effect');
+    expect(legend.classList.contains('vh')).toBe(true); // visually hidden, still read
+    expect(group.querySelectorAll('input[name="mode"]')).toHaveLength(3);
+    expect(names('input[name="mode"]')).toEqual(['Dim', 'Badge only', 'Hide']);
+    await boot({ language: 'pt-BR' });
+    expect(names('input[name="mode"]')).toEqual(['Esmaecer', 'Só selo', 'Ocultar']);
   });
 
-  it('SA-2: the range runs 20 to 90 in steps of 1, has a name and a visible value', async () => {
+  it('the radios are clipped, not display:none (they stay in the keyboard order)', async () => {
+    await boot();
+    expect(radio('mode', 'dim').classList.contains('vh')).toBe(true);
+    expect(readFileSync('src/options/options.css', 'utf8')).toMatch(/\.vh\s*\{[^}]*clip/);
+    expect(readFileSync('src/options/options.css', 'utf8')).toMatch(/\.mode:has\(:focus-visible\)/);
+  });
+
+  it('choosing a card saves mode; the checked card has the selected class', async () => {
+    await boot({ mode: 'badge' });
+    const card = (v: string) => radio('mode', v).closest('label')!;
+    expect(card('badge').classList.contains('selected')).toBe(true);
+    expect(card('dim').classList.contains('selected')).toBe(false);
+    pick('mode', 'hide');
+    await vi.waitFor(() => expect(saved().mode).toBe('hide'));
+    await vi.waitFor(() => expect(card('hide').classList.contains('selected')).toBe(true));
+    expect(card('badge').classList.contains('selected')).toBe(false);
+  });
+
+  it('the Dim card is dimmed by dimOpacity and follows the range on input, before the save; Badge only is not', async () => {
+    await boot();
+    expect($('dimArt').style.opacity).toBe(String(dimOpacity(62)));
+    expect($('dimArt').style.opacity).toBe('0.38');
+    expect($('onlyArt').style.opacity).toBe('');
+    const range = $('strength') as HTMLInputElement;
+    range.value = '90';
+    range.dispatchEvent(new Event('input', { bubbles: true }));
+    expect($('dimArt').style.opacity).toBe('0.1');
+    expect(saved().dimStrength).toBe(62);
+  });
+
+  it('the badge in the Dim and Badge only cards follows the text, color and corner; Hide has none', async () => {
+    await boot({ badgeText: 'Visto', badgeColor: '#FF6FB5', badgeCorner: 'br', mode: 'hide' });
+    for (const id of ['dimBadge', 'onlyBadge']) {
+      expect(label(id)).toBe('Visto');
+      expect((badgeOf(id).querySelector('.badge') as HTMLElement).style.getPropertyValue('--bg')).toBe('#FF6FB5');
+      expect([$(id).style.bottom, $(id).style.right]).toEqual(['12px', '12px']);
+    }
+    expect(radio('mode', 'hide').closest('label')!.querySelector('watchmark-badge')).toBeNull();
+  });
+
+  it('shows the badge text as text, never as markup (SP-2)', async () => {
+    await boot({ badgeText: '<b>x</b>' });
+    expect(label('dimBadge')).toBe('<b>x</b>');
+    expect(badgeOf('dimBadge').querySelector('b')).toBeNull();
+  });
+
+  it('SA-9: the samples are drawn with CSS: no <img>, no src, no remote URL', async () => {
+    await boot();
+    const tab = $('tab-appearance');
+    expect(tab.querySelector('img, video, iframe, [src], [style*="url("]')).toBeNull();
+    expect(tab.innerHTML).not.toMatch(/https?:/);
+    expect(readFileSync('src/options/options.css', 'utf8')).not.toMatch(/url\(\s*['"]?(https?:|data:)/);
+    expect(tab.querySelectorAll('.sample .art')).toHaveLength(2); // one drawing, reused in two cards; Hide is an empty frame
+    expect(tab.querySelectorAll('.sample.empty')).toHaveLength(1);
+  });
+});
+
+describe('Rows: what shows for each mode (SA-2, images 12 to 14)', () => {
+  const shown = () => [$('strengthField').hidden, $('badgeFields').hidden, $('hideNote').hidden];
+  it('dim: strength and badge rows, no note', async () => {
+    await boot({ mode: 'dim' });
+    expect(shown()).toEqual([false, false, true]);
+  });
+  it('badge only: badge rows only', async () => {
+    await boot({ mode: 'badge' });
+    expect(shown()).toEqual([true, false, true]);
+  });
+  it('hide: no rows, the note under the cards', async () => {
+    await boot({ mode: 'hide' });
+    expect(shown()).toEqual([true, true, false]);
+    expect($('hideNote').textContent).toBe('The card leaves the page and the next ones take its place.');
+  });
+  it('picking a card changes the rows', async () => {
+    await boot();
+    pick('mode', 'hide');
+    await vi.waitFor(() => expect($('badgeFields').hidden).toBe(true));
+  });
+});
+
+describe('Dim strength (SA-2)', () => {
+  it('the range runs 20 to 90, has a label, a value and an aria-valuetext in step; it saves on change', async () => {
     await boot();
     const range = $('strength') as HTMLInputElement;
     expect([range.type, range.min, range.max, range.step, range.value]).toEqual(['range', '20', '90', '1', '62']);
     expect(document.querySelector('label[for="strength"]')!.textContent).toBe('Dim strength');
     expect($('strengthValue').textContent).toBe('62%');
-  });
-
-  it('SA-3: the badge text has a label, maxlength 18 and the saved text', async () => {
-    await boot({ badgeText: 'Visto' });
-    const field = $('badgeText') as HTMLInputElement;
-    expect(field.maxLength).toBe(18);
-    expect(field.value).toBe('Visto');
-    expect(document.querySelector('label[for="badgeText"]')!.textContent).toBe('Badge text');
-  });
-
-  it('SA-8, D-34: with no typed text the field and the preview show the language\'s default; an empty text stays empty', async () => {
-    await boot();
-    expect(($('badgeText') as HTMLInputElement).value).toBe('Seen');
-    expect(badge().querySelector('.label')!.textContent).toBe('Seen');
-    await boot({ language: 'pt-BR' });
-    expect(($('badgeText') as HTMLInputElement).value).toBe('Já vi');
-    expect(badge().querySelector('.label')!.textContent).toBe('Já vi');
-    await boot({ badgeText: '' });
-    expect(($('badgeText') as HTMLInputElement).value).toBe('');
-  });
-
-  it('SA-4: four colour radios in a fieldset, each with its visible name (colour is never the only signal)', async () => {
-    await boot({ badgeColor: '#FF6FB5' });
-    const group = radio('color', '#C8F04A').closest('fieldset')!;
-    expect(group.querySelector('legend')!.textContent).toBe('Badge color');
-    const rows = [...group.querySelectorAll('label')].map((l) => [l.querySelector('input')!.value, l.textContent]);
-    expect(rows).toEqual([['#C8F04A', 'Lime'], ['#FF9A3D', 'Orange'], ['#FF6FB5', 'Pink'], ['#FFFFFF', 'White']]);
-    expect(radio('color', '#FF6FB5').checked).toBe(true);
-  });
-
-  it('SA-5: four corner radios in a fieldset, each with its name', async () => {
-    await boot({ badgeCorner: 'br' });
-    const group = radio('corner', 'tl').closest('fieldset')!;
-    expect(group.querySelector('legend')!.textContent).toBe('Badge corner');
-    const rows = [...group.querySelectorAll('label')].map((l) => [l.querySelector('input')!.value, l.textContent]);
-    expect(rows).toEqual([['tl', 'Top left'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['br', 'Bottom right']]);
-    expect(radio('corner', 'br').checked).toBe(true);
-  });
-});
-
-describe('Appearance tab: what shows for each mode (SA-2, screen 12)', () => {
-  it('dim: the strength and the badge options show', async () => {
-    await boot({ mode: 'dim' });
-    expect($('strengthField').hidden).toBe(false);
-    expect($('badgeFields').hidden).toBe(false);
-  });
-  it('badge only: no strength', async () => {
-    await boot({ mode: 'badge' });
-    expect($('strengthField').hidden).toBe(true);
-    expect($('badgeFields').hidden).toBe(false);
-  });
-  it('hide: only the effect is left, and the preview says where the card goes', async () => {
-    await boot({ mode: 'hide' });
-    expect($('strengthField').hidden).toBe(true);
-    expect($('badgeFields').hidden).toBe(true);
-    expect($('preview').dataset.mode).toBe('hide');
-    expect($('hideNote').textContent).toBe('The card leaves the page and the next ones take its place.');
-  });
-});
-
-describe('Appearance tab: settings save at once (SA-1 to SA-5)', () => {
-  it('SA-1: a mode radio saves mode, and the controls follow', async () => {
-    await boot();
-    pick('mode', 'hide');
-    await vi.waitFor(() => expect(saved().mode).toBe('hide'));
-    await vi.waitFor(() => expect($('badgeFields').hidden).toBe(true));
-  });
-
-  it('SA-2: the range saves dimStrength when it is let go, and shows the value while it moves', async () => {
-    await boot();
-    const range = $('strength') as HTMLInputElement;
+    expect(range.getAttribute('aria-valuetext')).toBe('62%');
     range.value = '40';
     range.dispatchEvent(new Event('input', { bubbles: true }));
-    expect($('strengthValue').textContent).toBe('40%');
+    expect([$('strengthValue').textContent, range.getAttribute('aria-valuetext')]).toEqual(['40%', '40%']);
     expect(saved().dimStrength).toBe(62);
     range.dispatchEvent(new Event('change', { bubbles: true }));
     await vi.waitFor(() => expect(saved().dimStrength).toBe(40));
   });
 
-  it('SA-4: a colour radio saves badgeColor', async () => {
+  it('the fill and the thumb are ink, not lime (lime on white is about 1.3:1; §8.6 needs 3:1)', () => {
+    const css = readFileSync('src/options/options.css', 'utf8');
+    expect(css).toMatch(/input\[type="range"\]\s*\{[^}]*accent-color:\s*var\(--ink\)/);
+    expect(css).not.toMatch(/accent-color:\s*var\(--lime\)/);
+  });
+});
+
+describe('Badge text (SA-8, D-34, LG-6)', () => {
+  it('null: the field shows the language default and switches with the language', async () => {
+    await boot();
+    const field = $('badgeText') as HTMLInputElement;
+    expect(field.value).toBe('Seen');
+    expect(field.maxLength).toBe(18);
+    expect(document.querySelector('label[for="badgeText"]')!.textContent).toBe('Badge text');
+    store({ language: 'pt-BR' });
+    await vi.waitFor(() => expect(field.value).toBe('Já vi'));
+    expect(label('dimBadge')).toBe('Já vi');
+    expect(saved().badgeText).toBeNull();
+  });
+
+  it('typing saves the typed text 300 ms after the last key; it stays after a language switch', async () => {
+    await boot();
+    vi.useFakeTimers();
+    const field = $('badgeText') as HTMLInputElement;
+    field.value = 'Assis';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    vi.advanceTimersByTime(200);
+    field.value = 'Assistido';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    vi.advanceTimersByTime(299);
+    expect(saved().badgeText).toBeNull();
+    vi.advanceTimersByTime(1);
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(saved().badgeText).toBe('Assistido'));
+    store({ language: 'pt-BR' });
+    await vi.waitFor(() => expect(document.documentElement.lang).toBe('pt-BR'));
+    expect(field.value).toBe('Assistido');
+    expect(label('dimBadge')).toBe('Assistido');
+  });
+
+  it('clearing the field saves an empty text: the icon only, named with the default', async () => {
+    await boot();
+    const field = $('badgeText') as HTMLInputElement;
+    field.value = '';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(label('dimBadge')).toBeUndefined();
+    expect(badgeOf('dimBadge').querySelector('.badge')!.getAttribute('aria-label')).toBe('Seen');
+    field.dispatchEvent(new Event('blur'));
+    await vi.waitFor(() => expect(saved().badgeText).toBe(''));
+    expect(field.value).toBe('');
+  });
+
+  it('a storage echo does not overwrite the field while it has focus', async () => {
+    await boot({ badgeText: 'Seen' });
+    const field = $('badgeText') as HTMLInputElement;
+    field.focus();
+    field.value = 'Visto';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    store({});
+    await idle();
+    expect(field.value).toBe('Visto');
+    expect(label('dimBadge')).toBe('Visto');
+  });
+
+  it('a field that is not in use follows the stored value', async () => {
+    await boot({ badgeText: 'Seen' });
+    store({ badgeText: 'Visto' });
+    await vi.waitFor(() => expect(($('badgeText') as HTMLInputElement).value).toBe('Visto'));
+  });
+});
+
+describe('Badge color and corner (SA-4, SA-5)', () => {
+  it('four round swatches, each named in the language, in a labelled radio group', async () => {
+    await boot({ badgeColor: '#FF6FB5' });
+    expect([...document.querySelectorAll<HTMLInputElement>('#tab-appearance input[name="color"]')].map((r) => r.value)).toEqual(['#C8F04A', '#FF9A3D', '#FF6FB5', '#FFFFFF']);
+    expect(names('input[name="color"]')).toEqual(['Lime', 'Orange', 'Pink', 'White']);
+    expect(radio('color', '#FF6FB5').checked).toBe(true);
+    expect(radio('color', '#C8F04A').closest('[role="radiogroup"]')!.getAttribute('aria-labelledby')).toBeTruthy();
+    await boot({ language: 'pt-BR' });
+    expect(names('input[name="color"]')).toEqual(['Limão', 'Laranja', 'Rosa', 'Branco']);
+  });
+
+  it('a swatch saves badgeColor', async () => {
     await boot();
     pick('color', '#FF9A3D');
     await vi.waitFor(() => expect(saved().badgeColor).toBe('#FF9A3D'));
   });
 
-  it('SA-5: a corner radio saves badgeCorner', async () => {
+  it('the corner is a .seg; in English the visible label and the accessible name are the same', async () => {
+    await boot({ badgeCorner: 'br' });
+    const seg = radio('corner', 'tl').closest('.seg')!;
+    expect(seg.getAttribute('role')).toBe('radiogroup');
+    expect([...seg.querySelectorAll('label')].map((l) => l.textContent)).toEqual(['Top left', 'Top right', 'Bottom left', 'Bottom right']);
+    expect(names('input[name="corner"]')).toEqual(['Top left', 'Top right', 'Bottom left', 'Bottom right']);
+    expect(radio('corner', 'br').checked).toBe(true);
+  });
+
+  it('Portuguese: the visible label is short, the accessible name is the full one', async () => {
+    await boot({ language: 'pt-BR' });
+    const tl = radio('corner', 'tl');
+    expect(tl.closest('label')!.querySelector('span')!.textContent).toBe('Alto esq.');
+    expect(tl.getAttribute('aria-label')).toBe('Alto à esquerda');
+    expect(names('input[name="corner"]')).toEqual(['Alto à esquerda', 'Alto à direita', 'Baixo à esquerda', 'Baixo à direita']);
+  });
+
+  it('a corner radio saves badgeCorner', async () => {
     await boot();
     pick('corner', 'bl');
     await vi.waitFor(() => expect(saved().badgeCorner).toBe('bl'));
   });
-
-  it('SA-3: the text saves 300 ms after the last keystroke, and the box keeps what is typed', async () => {
-    await boot();
-    vi.useFakeTimers();
-    const field = $('badgeText') as HTMLInputElement;
-    field.value = 'Vis';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    vi.advanceTimersByTime(200);
-    field.value = 'Visto';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    vi.advanceTimersByTime(299);
-    expect(saved().badgeText).toBeNull(); // the default: nothing typed yet (SA-8)
-    vi.advanceTimersByTime(1);
-    vi.useRealTimers();
-    await vi.waitFor(() => expect(saved().badgeText).toBe('Visto'));
-  });
-
-  it('SA-3: an empty text is saved as empty (the icon alone)', async () => {
-    await boot();
-    const field = $('badgeText') as HTMLInputElement;
-    field.value = '';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    field.dispatchEvent(new Event('blur'));
-    await vi.waitFor(() => expect(saved().badgeText).toBe(''));
-  });
 });
 
-describe('Appearance tab: the preview (SA-6)', () => {
-  it('uses renderBadge: the text, the colour and the corner come from the settings', async () => {
-    await boot({ badgeText: 'Visto', badgeColor: '#FF6FB5', badgeCorner: 'br' });
-    expect(badge().querySelector('.label')!.textContent).toBe('Visto');
-    expect((badge().querySelector('.badge') as HTMLElement).style.getPropertyValue('--bg')).toBe('#FF6FB5');
-    const host = $('seenBadge');
-    expect(host.style.bottom).toBe('12px');
-    expect(host.style.right).toBe('12px');
-  });
-
-  it('shows the badge text as text, never as markup (SP-2)', async () => {
-    await boot({ badgeText: '<b>x</b>' });
-    expect(badge().querySelector('.label')!.textContent).toBe('<b>x</b>');
-    expect(badge().querySelector('b')).toBeNull();
-  });
-
-  it('an empty text leaves the check icon with the accessible name "Seen" (SA-3)', async () => {
-    await boot({ badgeText: '' });
-    expect(badge().querySelector('.label')).toBeNull();
-    expect(badge().querySelector('.badge')!.getAttribute('aria-label')).toBe('Seen');
-  });
-
-  it('follows the controls live, before anything is saved', async () => {
-    await boot();
-    const field = $('badgeText') as HTMLInputElement;
-    field.value = 'Done';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    expect(badge().querySelector('.label')!.textContent).toBe('Done');
-    expect(saved().badgeText).toBeNull(); // the default: nothing typed yet (SA-8)
-  });
-
-  it('dim: the seen sample takes the same opacity as the page; badge only does not dim', async () => {
-    await boot({ dimStrength: 62 });
-    expect($('seenArt').style.opacity).toBe(String(dimOpacity(62)));
-    expect($('preview').dataset.mode).toBe('dim');
-    const range = $('strength') as HTMLInputElement;
-    range.value = '90';
-    range.dispatchEvent(new Event('input', { bubbles: true }));
-    expect($('seenArt').style.opacity).toBe('0.1');
-    pick('mode', 'badge');
-    await vi.waitFor(() => expect($('preview').dataset.mode).toBe('badge'));
-    expect($('seenArt').style.opacity).toBe('');
-  });
-
-  it('hide: no badge in the preview', async () => {
-    await boot({ mode: 'hide' });
-    expect($('seenBadge').hidden).toBe(true);
-  });
-
-  it('the samples are drawn with CSS: no <img>, no remote URL (the screens belong to a channel)', async () => {
-    await boot();
-    expect($('preview').querySelector('img, video, iframe, [src], [style*="url("]')).toBeNull();
-    expect($('preview').innerHTML).not.toMatch(/https?:/);
-    const css = readFileSync('src/options/options.css', 'utf8');
-    expect(css).not.toMatch(/url\(\s*['"]?(https?:|data:)/);
-    expect($('preview').querySelectorAll('.thumb')).toHaveLength(2);
-  });
-});
-
-describe('Appearance tab: the range and the control in use (§8.3, Task 14 leftovers)', () => {
-  it('the range has an aria-valuetext with the percent, kept in step with the value', async () => {
-    await boot();
-    const range = $('strength') as HTMLInputElement;
-    expect(range.getAttribute('aria-valuetext')).toBe('62%');
-    range.value = '40';
-    range.dispatchEvent(new Event('input', { bubbles: true }));
-    expect(range.getAttribute('aria-valuetext')).toBe('40%');
-    expect($('strengthValue').textContent).toBe('40%');
-  });
-
-  it('a storage echo with the old value does not overwrite the text field in use', async () => {
-    await boot({ badgeText: 'Seen' });
-    const field = $('badgeText') as HTMLInputElement;
-    field.focus();
-    expect(document.activeElement).toBe(field);
-    field.value = 'Visto';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    changed.forEach((l) => l({ settings: { newValue: local.settings } }, 'local')); // still the old "Seen": the debounce has not saved yet
-    await idle();
-    expect(field.value).toBe('Visto');
-    expect(badge().querySelector('.label')!.textContent).toBe('Visto');
-  });
-
-  it('control: a field that is not in use follows the stored value', async () => {
-    await boot({ badgeText: 'Seen' });
-    const field = $('badgeText') as HTMLInputElement;
-    expect(document.activeElement).not.toBe(field);
-    local.settings = { ...saved(), badgeText: 'Visto' };
-    changed.forEach((l) => l({ settings: { newValue: local.settings } }, 'local'));
-    await vi.waitFor(() => expect(field.value).toBe('Visto'));
+describe('Markup leftovers', () => {
+  it('no `segmented` class and no .cols/.col wrapper inside this tab, and no dead CSS for `segmented`', () => {
+    const html = readFileSync('src/options/options.html', 'utf8');
+    const start = html.indexOf('id="tab-appearance"');
+    const tab = html.slice(html.indexOf('>', start), html.indexOf('id="tab-detection"')); // the section itself is the page's one column, like the file tab
+    expect(tab).not.toMatch(/segmented|class="cols?"/);
+    expect(readFileSync('src/options/options.css', 'utf8')).not.toMatch(/\.segmented/);
   });
 });

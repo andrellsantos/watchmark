@@ -137,7 +137,6 @@ export const pt: Record<Key, string> = {
   testEmptyMsg: 'Cole um link ou escreva o título de um vídeo.',
 
   // Settings: Appearance
-  appTitle: 'Como os vídeos vistos aparecem',
   appEffect: 'Efeito na thumb',
   appStrength: 'Força do esmaecido',
   appText: 'Texto do selo',
@@ -151,8 +150,9 @@ export const pt: Record<Key, string> = {
   cornerTr: 'Alto dir.',
   cornerBl: 'Baixo esq.',
   cornerBr: 'Baixo dir.',
-  appCornerHelp: 'O YouTube mostra a duração embaixo à direita e botões no alto à direita. O alto à esquerda costuma ficar livre.',
-  appOnList: 'Vídeo na lista',
-  appNotOnList: 'Vídeo fora da lista',
+  cornerTlName: 'Alto à esquerda',
+  cornerTrName: 'Alto à direita',
+  cornerBlName: 'Baixo à esquerda',
+  cornerBrName: 'Baixo à direita',
   appHidden: 'O card some da página e os próximos ocupam o lugar.',
 };

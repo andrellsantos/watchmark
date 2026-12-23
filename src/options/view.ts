@@ -45,5 +45,5 @@ export function statusLine(lang: Language, c: Cache, now: number): string {
   return key ? t(lang, key, { file: c.name }) : '';
 }
 
-/** §7.2, SA-2: Dim shows the strength and the badge options, Badge only just the badge options, Hide neither (screen 12). */
-export const appearanceView = (s: Settings): { showStrength: boolean; showBadge: boolean } => ({ showStrength: s.mode === 'dim', showBadge: s.mode !== 'hide' });
+/** §7.2, SA-2: Dim shows the strength and the badge options, Badge only just the badge options, Hide neither but the note under the cards (images 12 to 14). */
+export const appearanceView = (s: Settings): { showStrength: boolean; showBadge: boolean; showHideNote: boolean } => ({ showStrength: s.mode === 'dim', showBadge: s.mode !== 'hide', showHideNote: s.mode === 'hide' });
