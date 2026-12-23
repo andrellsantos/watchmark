@@ -58,6 +58,9 @@ export const en = {
   navFile: 'MD file',
   navAppearance: 'Appearance',
   navDetection: 'Detection',
+  languageLabel: 'Language',
+  langPortuguese: 'Português', // LG-1: each option is written in its own language, the same in both dictionaries
+  langEnglish: 'English',
   fileTitle: 'Where the list comes from',
   srcFile: 'On this computer',
   srcUrl: 'On the web',

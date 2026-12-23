@@ -1,5 +1,6 @@
+import type { Language } from '../core/i18n';
 import { applyLanguage } from '../shared/i18n';
-import { loadState, onState } from '../shared/storage';
+import { loadState, onState, saveSettings } from '../shared/storage';
 import { initAppearanceTab } from './appearance-tab';
 import { initDetectionTab } from './detection-tab';
 import { initFileTab } from './file-tab';
@@ -15,15 +16,23 @@ function route() {
   }
 }
 
+// LG-1: the header's language control. It only saves; the page re-translates through storage (LG-3).
+function languageControl(lang: Language) {
+  const radios = document.querySelectorAll<HTMLInputElement>('input[name="language"]');
+  radios.forEach((r) => { r.checked = r.value === lang; });
+  return radios;
+}
+
 async function init() {
   route();
   window.addEventListener('hashchange', route);
   const first = await loadState();
   applyLanguage(document, first.settings.language);
+  languageControl(first.settings.language).forEach((r) => r.addEventListener('change', () => { if (r.checked) void saveSettings({ language: r.value as Language }); }));
   const renders = [initFileTab(new URLSearchParams(location.search), first), initAppearanceTab(first), initDetectionTab(first)];
   let lang = first.settings.language;
   onState((s) => {
-    if (s.settings.language !== lang) { lang = s.settings.language; applyLanguage(document, lang); } // LG-3, before the tabs write their computed text
+    if (s.settings.language !== lang) { lang = s.settings.language; applyLanguage(document, lang); languageControl(lang); } // LG-3, before the tabs write their computed text
     renders.forEach((r) => r(s));
   }); // D-04: every change, here or in the popup, arrives through storage
 }

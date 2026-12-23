@@ -176,6 +176,67 @@ describe('options.html shell (§7, §7.4)', () => {
   });
 });
 
+describe('settings shell: header and language control (SG-1, SG-2, LG-1)', () => {
+  const group = () => document.querySelector<HTMLElement>('header [role="radiogroup"]')!;
+  const options = () => [...group().querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+  const labelOf = (i: HTMLInputElement) => i.closest('label')!;
+
+  it('LG-1: a radio group named "Language" (in Portuguese "Idioma"), at the right of the header', async () => {
+    await boot();
+    expect(group().getAttribute('aria-label')).toBe('Language');
+    expect(group().classList.contains('seg') && group().classList.contains('lang')).toBe(true);
+    expect(document.querySelector('header')!.lastElementChild).toBe(group());
+    await boot({ settings: { language: 'pt-BR' } });
+    expect(group().getAttribute('aria-label')).toBe('Idioma');
+  });
+
+  it.each(['en-US', 'pt-BR'] as const)('LG-1: "Português" and "English" in this order, never translated, each with its own lang (page in %s)', async (language) => {
+    await boot({ settings: { language } });
+    expect(options().map((i) => i.value)).toEqual(['pt-BR', 'en-US']);
+    expect(options().map((i) => labelOf(i).textContent)).toEqual(['Português', 'English']);
+    expect(options().map((i) => labelOf(i).querySelector('[lang]')!.getAttribute('lang'))).toEqual(['pt-BR', 'en-US']);
+  });
+
+  it('LG-1: the checked option follows the stored language, also after a change in the popup', async () => {
+    await boot({ settings: { language: 'pt-BR' } });
+    expect(options().map((i) => i.checked)).toEqual([true, false]);
+    await setLocal({ settings: { ...DEFAULTS, language: 'en-US' } });
+    expect(options().map((i) => i.checked)).toEqual([false, true]);
+  });
+
+  it('LG-1: choosing English saves language en-US and the page follows storage', async () => {
+    await boot({ settings: { language: 'pt-BR' } });
+    const en = options()[1];
+    en.checked = true;
+    en.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.waitFor(() => expect(saved().language).toBe('en-US'));
+    expect(saved()).toEqual({ ...DEFAULTS, language: 'en-US' });
+    expect(document.documentElement.lang).toBe('en-US');
+    expect(document.querySelector('nav a[data-tab="file"]')!.textContent).toBe('MD file');
+    expect(group().getAttribute('aria-label')).toBe('Language');
+  });
+
+  it('SG-1: the header has the icon and the name, and the active tab link is the only one with aria-current', async () => {
+    await boot({ hash: '#detection' });
+    expect(document.querySelector('header svg')).not.toBeNull();
+    expect(document.querySelector('header .brand')!.textContent!.trim()).toBe('Watchmark');
+    expect([...document.querySelectorAll('nav a[aria-current="page"]')].map((a) => a.getAttribute('href'))).toEqual(['#detection']);
+  });
+
+  it('SG-1: every tab panel starts with its page title', async () => {
+    await boot();
+    for (const id of ['tab-file', 'tab-appearance', 'tab-detection']) expect($(id).querySelector('h1')).not.toBeNull();
+  });
+
+  it('SG-1, SG-2: one column up to 760 px, the header wraps, no two-column rule', () => {
+    const css = readFileSync('src/options/options.css', 'utf8');
+    expect(css).toMatch(/main\s*\{[^}]*max-width:\s*760px/);
+    expect(css).toMatch(/header\s*\{[^}]*flex-wrap:\s*wrap/);
+    expect(css).not.toMatch(/@media\s*\(min-width:\s*860px\)/);
+    expect(css).not.toMatch(/grid-template-columns:[^;]*1\.15fr/);
+  });
+});
+
 describe('MD file tab: what the page shows', () => {
   it('LG-4: the page speaks the language of the settings', async () => {
     await boot({ settings: { language: 'pt-BR' } });

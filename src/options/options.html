@@ -9,12 +9,19 @@
 </head>
 <body>
   <header>
-    <span class="brand" data-i18n="extName"></span>
+    <span class="brand">
+      <svg class="logo" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#C8F04A"/><path d="M6.5 12.5l3.8 3.8 7.2-8" fill="none" stroke="#15180E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-i18n="extName"></span>
+    </span>
     <nav>
       <a href="#file" data-tab="file" data-i18n="navFile"></a>
       <a href="#appearance" data-tab="appearance" data-i18n="navAppearance"></a>
       <a href="#detection" data-tab="detection" data-i18n="navDetection"></a>
     </nav>
+    <div class="seg lang" role="radiogroup" data-i18n-label="languageLabel">
+      <label><input type="radio" name="language" value="pt-BR"><span lang="pt-BR" data-i18n="langPortuguese"></span></label>
+      <label><input type="radio" name="language" value="en-US"><span lang="en-US" data-i18n="langEnglish"></span></label>
+    </div>
   </header>
 
   <main>

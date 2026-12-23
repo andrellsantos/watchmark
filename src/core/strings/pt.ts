@@ -60,6 +60,9 @@ export const pt: Record<Key, string> = {
   navFile: 'Arquivo MD',
   navAppearance: 'Aparência',
   navDetection: 'Detecção',
+  languageLabel: 'Idioma',
+  langPortuguese: 'Português', // LG-1: each option is written in its own language, the same in both dictionaries
+  langEnglish: 'English',
   fileTitle: 'De onde vem a lista',
   srcFile: 'No computador',
   srcUrl: 'Na web',
