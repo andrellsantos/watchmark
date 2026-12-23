@@ -124,4 +124,4 @@ Planned; update each line as its file is built.
 - **Windows shell:**
   - Run npm and npx from `D:/Workspace/Projetos/watchmark` with an uppercase `D:`. In marknow, a lowercase `d:` broke vitest.
   - Large heredocs with quotes have failed before. Create files with the Write tool.
-- **Git:** `main` is the branch on `origin`. v1 was built on `feat/v1` and merged into `main` at the owner's request (2026-12-23). Whether betas get a `develop` branch is still open (`requirements.md` §16). Commit locally; never push or merge without asking.
+- **Git** (owner decision, 2026-12-23, as in marknow): `develop` is the beta branch that receives the work, and `main` only gets releases. v1 was built on `feat/v1` and merged into `main`; `develop` was created from `main`. Start work from `develop` and commit locally; never push or merge without asking.
