@@ -138,6 +138,18 @@ describe('popup in Portuguese (LG-4, LG-7)', () => {
   });
 });
 
+describe('popup, a language change while open (LG-3)', () => {
+  it('sets <html lang> and re-translates the page and the computed text without a reload', async () => {
+    await boot();
+    expect(document.documentElement.lang).toBe('en-US');
+    expect($('showLabel').textContent).toBe('How to show seen videos');
+    await setLocal({ settings: { ...DEFAULTS, language: 'pt-BR' } });
+    expect(document.documentElement.lang).toBe('pt-BR');
+    expect($('showLabel').textContent).toBe('Como mostrar os vídeos vistos');
+    expect($('fileMeta').textContent).toBe('2 vídeos, lido há 2 min');
+  });
+});
+
 describe('popup, other states (PO-5 to PO-8)', () => {
   it('PO-8: a tab that is not YouTube shows "Open YouTube to see your marks"', async () => {
     await boot({ url: 'https://example.com/' });

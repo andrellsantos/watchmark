@@ -126,6 +126,32 @@ describe('the three modes (§4.1, PG-1 to PG-4)', () => {
   });
 });
 
+describe('a language change on the page (LG-3, LG-6, D-37)', () => {
+  const switchTo = async (language: string, extra: Partial<Settings> = {}) => {
+    store.settings = { ...(store.settings as object), language, ...extra };
+    emitState();
+    await wait();
+  };
+
+  it('LG-3: every badge is rebuilt in the new language and carries lang; the default text follows', async () => {
+    const cards = load().slice(0, 3);
+    await boot({ ids: cards.map((c) => c.info.id) });
+    expect(badges().length).toBe(3);
+    expect(badges().every((b) => b.shadowRoot!.querySelector('.label')!.textContent === 'Seen' && b.lang === 'en-US')).toBe(true);
+    await switchTo('pt-BR');
+    expect(badges().length).toBe(3);
+    expect(badges().every((b) => b.shadowRoot!.querySelector('.label')!.textContent === 'Já vi' && b.lang === 'pt-BR')).toBe(true);
+  });
+
+  it('LG-6: a badge text the owner typed stays, in either language', async () => {
+    const [c] = load();
+    await boot({ ids: [c.info.id], patch: { badgeText: 'Assistido' } });
+    await switchTo('pt-BR');
+    expect(badges()[0].shadowRoot!.querySelector('.label')!.textContent).toBe('Assistido');
+    expect(badges()[0].lang).toBe('pt-BR');
+  });
+});
+
 describe('renderBadge (SA-3 to SA-5, §8.2)', () => {
   const host = () => document.createElement('watchmark-badge');
   it('shows the check icon and the text, in the colour and corner of the settings', () => {

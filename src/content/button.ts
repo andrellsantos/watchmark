@@ -119,6 +119,7 @@ export function ensureButton(card: Element, info: CardInfo, pressed: boolean, on
   found.forEach((h) => { if (h !== host) h.remove(); });
   if (!place(host, card, info)) { host.remove(); return; }
   handlers.set(host, onToggle);
+  host.lang = lang; // LG-3
   host.toggleAttribute('data-compact', info.compact);
   const btn = host.shadowRoot!.querySelector('button')!;
   btn.setAttribute('aria-pressed', String(pressed));

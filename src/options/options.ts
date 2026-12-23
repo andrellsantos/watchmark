@@ -1,4 +1,4 @@
-import { localize } from '../shared/i18n';
+import { applyLanguage } from '../shared/i18n';
 import { loadState, onState } from '../shared/storage';
 import { initAppearanceTab } from './appearance-tab';
 import { initDetectionTab } from './detection-tab';
@@ -19,9 +19,13 @@ async function init() {
   route();
   window.addEventListener('hashchange', route);
   const first = await loadState();
-  localize(document, first.settings.language);
+  applyLanguage(document, first.settings.language);
   const renders = [initFileTab(new URLSearchParams(location.search), first), initAppearanceTab(first), initDetectionTab(first)];
-  onState((s) => renders.forEach((r) => r(s))); // D-04: every change, here or in the popup, arrives through storage
+  let lang = first.settings.language;
+  onState((s) => {
+    if (s.settings.language !== lang) { lang = s.settings.language; applyLanguage(document, lang); } // LG-3, before the tabs write their computed text
+    renders.forEach((r) => r(s));
+  }); // D-04: every change, here or in the popup, arrives through storage
 }
 
 void init();

@@ -3,7 +3,7 @@ import { parseList } from '../core/parse';
 import type { Counts } from '../shared/messages';
 import { loadHandle } from '../shared/handle';
 import { readAgo, t } from '../core/i18n';
-import { localize } from '../shared/i18n';
+import { applyLanguage } from '../shared/i18n';
 import { listText, loadState, onState, saveSettings, type State } from '../shared/storage';
 import { countText, expiredBody, fileNote, pendingNote, popupView, videoCount } from './view';
 
@@ -22,6 +22,7 @@ function render() {
   const { settings, cache, overrides, pending } = state;
   const now = Date.now();
   const lang = settings.language;
+  applyLanguage(document, lang); // LG-3: at open and on every change; cheap, and the computed text below is set after it
   const view = popupView({ settings, cache, hasHandle: handle !== null, onYouTube: tab.onYouTube });
   document.body.dataset.view = view;
   for (const e of document.querySelectorAll<HTMLElement>('[data-views]')) e.hidden = !e.dataset.views!.split(' ').includes(view);
@@ -71,7 +72,6 @@ async function init() {
     chrome.storage.session.get<{ counts?: Counts }>('counts'),
   ]);
   state = s;
-  localize(document, s.settings.language);
   handle = h as Handle | null;
   counts = session.counts ?? {};
   tab = { id: tabs[0]?.id, onYouTube: !!tabs[0]?.url?.startsWith('https://www.youtube.com/') };

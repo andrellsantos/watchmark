@@ -172,6 +172,16 @@ describe('service worker: mark and undo (WR-6, D-08)', () => {
     expect(store.pending).toEqual([{ id: A, seen: true, title: 'T' }]);
   });
 
+  it('a worker throw answers with a complete sentence, no raw {placeholder}', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await import('../src/background/index');
+    (chrome.storage.local as any).get = async () => { throw new Error('storage gone'); };
+    const r = await send({ type: 'mark', video: { id: A, title: 'T' }, seen: true });
+    expect(r).toMatchObject({ ok: false, message: 'errUnreachable' });
+    const { t } = await import('../src/core/i18n');
+    expect(t('en-US', r.message, r.vars)).not.toContain('{');
+  });
+
   it('a local mark writes the overrides key', async () => {
     store.settings = { ...DEFAULTS, writeOnMark: false };
     await import('../src/background/index');

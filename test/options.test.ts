@@ -184,6 +184,17 @@ describe('MD file tab: what the page shows', () => {
     expect($('bigText').textContent).toBe('vídeos vistos na lista');
     expect([...document.querySelectorAll('#rows .pill')].map((p) => p.textContent).slice(0, 3)).toEqual(['Visto', 'Visto', 'Não conta']);
   });
+  it('LG-3: a language change sets <html lang> and re-translates the shell and the open tab at once', async () => {
+    await boot();
+    expect(document.documentElement.lang).toBe('en-US');
+    expect(document.querySelector('nav a[data-tab="file"]')!.textContent).toBe('MD file');
+    expect($('bigText').textContent).toBe('seen videos in the list');
+    await setLocal({ settings: { ...DEFAULTS, language: 'pt-BR' } });
+    expect(document.documentElement.lang).toBe('pt-BR');
+    expect(document.querySelector('nav a[data-tab="file"]')!.textContent).toBe('Arquivo MD');
+    expect($('bigText').textContent).toBe('vídeos vistos na lista');
+    expect($('fileStatus').textContent).toBe('Conectado. A lista nunca sai do seu computador.');
+  });
   it('file source: name, status, count, text read-only, the rows (SF-1, SF-7, SF-8, SF-9)', async () => {
     await boot();
     expect($('fileName').textContent).toBe('seen.md');

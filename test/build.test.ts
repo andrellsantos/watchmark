@@ -27,6 +27,6 @@ describe('the content script bundle (D-02)', () => {
   });
   it('SP-1: it holds no remote URL to load from', () => {
     // example.com: the sample address in the dictionaries' text (urlPlaceholder, errUrlInvalid), never loaded
-    expect(src).not.toMatch(/https?:\/\/(?!www\.youtube\.com|www\.w3\.org|example\.com)/);
+    expect(src).not.toMatch(/https?:\/\/(?!www\.youtube\.com|www\.w3\.org|example\.com\/)/);
   });
 });

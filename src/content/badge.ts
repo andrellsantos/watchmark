@@ -32,6 +32,7 @@ export function renderBadge(host: HTMLElement, s: Settings, small: boolean): voi
   const sides = { top: 'auto', right: 'auto', bottom: 'auto', left: 'auto', [v]: '12px', [h]: '12px' };
   host.style.cssText = `position: absolute; z-index: 2; pointer-events: none; top: ${sides.top}; right: ${sides.right}; bottom: ${sides.bottom}; left: ${sides.left};`;
 
+  host.lang = s.language; // LG-3
   const badge = document.createElement('span');
   badge.className = 'badge';
   badge.style.setProperty('--bg', s.badgeColor);

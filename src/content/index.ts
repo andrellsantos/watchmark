@@ -141,11 +141,11 @@ export async function start(): Promise<void> {
       // Waiting for the storage event would leave the card on the pending decision when nothing changed in storage.
       try { apply(await loadState()); } catch { fullPass(); }
       if (!live() || !attached) return;
-      const toast = showToast({ text: say(r), undoLabel: t(lang(), 'toastUndo'), onUndo: () => void undo(r.undo, toast) });
+      const toast = showToast({ text: say(r), lang: lang(), undoLabel: t(lang(), 'toastUndo'), onUndo: () => void undo(r.undo, toast) });
       return;
     }
     fullPass(); // TS-3: back to what the list says
-    showToast({ text: say(r) });
+    showToast({ text: say(r), lang: lang() });
   }
 
   // `from` is the toast the Undo button belongs to: a late answer must not close a newer toast.
@@ -153,7 +153,7 @@ export async function start(): Promise<void> {
     const r = await ask({ type: 'undo', undo: token });
     if (!live() || !attached) return;
     if (r?.ok && !r.message) closeToast(from); // the card follows the storage change
-    else showToast({ text: say(r) });
+    else showToast({ text: say(r), lang: lang() });
   }
 
   // D-06: unique IDs, and only for cards on the page now: a card of an earlier page that YouTube keeps in a [hidden] subtree is left out.

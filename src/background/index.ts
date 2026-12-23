@@ -48,7 +48,7 @@ const deps: MarkDeps = {
   saveCache: (cache) => chrome.storage.local.set({ cache }),
   savePending: (pending) => chrome.storage.local.set({ pending }),
 };
-const failed = (e: unknown): MarkResult => { console.warn('Watchmark: mark failed', e); return { ok: false, message: 'errGeneric', vars: {} }; };
+const failed = (e: unknown): MarkResult => { console.warn('Watchmark: mark failed', e); return { ok: false, message: 'errUnreachable', vars: {} }; };
 
 // D-31: install takes Chrome's language. The update from 0.1.0 (stored settings with no language) also reads its stored
 // default "Seen" as the language's default, so the badge follows the language (LG-6). schemaVersion stays 1.

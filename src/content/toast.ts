@@ -1,6 +1,8 @@
 // The toast (TS-1 to TS-3): one <watchmark-toast> on document.body, with its content in an open shadow root (SP-3).
 // The host and its role=status box stay while marking is on and only the box's children change: a live region is announced
 // reliably when its content changes, not when it arrives with its content.
+import type { Language } from '../core/i18n';
+
 const TAG = 'watchmark-toast';
 const SHOW_MS = 6000; // [Proposed] TS-2
 
@@ -62,10 +64,11 @@ function create(): HTMLElement {
 }
 
 /** TS-1, TS-2: replaces the toast on the page. `text` is already translated; the file name in it is untrusted, so it goes in as text. */
-export function showToast(o: { text: string; undoLabel?: string; onUndo?: () => void }): ToastHandle {
+export function showToast(o: { text: string; lang?: Language; undoLabel?: string; onUndo?: () => void }): ToastHandle {
   closeToast();
   const fresh = !box?.isConnected;
   if (fresh) create();
+  if (o.lang) ((box!.getRootNode() as ShadowRoot).host as HTMLElement).lang = o.lang; // D-37: the host names the language of the text it holds now
   const me: ToastHandle = {};
   current = me;
 

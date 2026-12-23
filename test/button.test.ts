@@ -278,6 +278,25 @@ describe('the button on the page (BT-1, YT-2, TS-3, D-15)', () => {
     expect(toast()!.querySelector('button')!.textContent).toBe('Desfazer');
   });
 
+  it('LG-3: a language change re-labels every button and sets lang on the hosts; a toast after it is in the new language (D-37)', async () => {
+    const cards = load().slice(0, 3);
+    await boot({ ids: [cards[0].info.id] });
+    const labels = () => hosts().map((h) => inner(h).getAttribute('aria-label'));
+    expect(labels()).toContain('Mark as seen');
+    expect(labels()).toContain('Remove from seen list');
+    expect(hosts().every((h) => h.lang === 'en-US')).toBe(true);
+    store.settings = { ...(store.settings as object), language: 'pt-BR' };
+    listeners.forEach((l) => l({ settings: {} }, 'local'));
+    await wait();
+    expect(new Set(labels())).toEqual(new Set(['Marcar como visto', 'Tirar da lista de vistos']));
+    expect(hosts().every((h) => h.lang === 'pt-BR')).toBe(true);
+    reply((m) => (m.type === 'mark' ? ok() : undefined));
+    inner(hosts(cards[1].el)[0]).click();
+    await wait(80);
+    expect(toast()!.textContent).toContain('Adicionado a seen-videos.md');
+    expect(document.querySelector('watchmark-toast')!.getAttribute('lang')).toBe('pt-BR');
+  });
+
   it('TS-3: ok:true with nothing changed in storage (pasted text) does not leave the card on the pending decision', async () => {
     const [a] = load();
     await boot({});
