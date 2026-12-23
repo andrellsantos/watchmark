@@ -70,7 +70,7 @@ Planned; update each line as its file is built.
   - `handle.ts`: `loadHandle`, `storeHandle`, `forgetHandle` over the IndexedDB `watchmark` (thin, no unit test). Built.
   - `file-errors.ts`: `fileState`. Built.
   - `messages.ts`: `Msg`, `UndoToken` (file, text, local and pending variants), `MarkResult`. Built.
-  - `theme.css`: the §8.1 tokens, fonts and focus ring.
+  - `theme.css`: the §8.4 light tokens, fonts, the focus ring and the shared components (`.switch`, `.seg`, `.seg.lang`, `.btn`, `.field`, `.mono`, `.pill`).
 - `scripts/make-icons.mjs`: dependency-free PNG writer that draws `public/icons/{16,32,48,128}.png` (lime square, ink check, §8.2). Run it only to change the icon.
 - `public/`: `manifest.json` (MV3, §9.2 permissions), `_locales/en` and `_locales/pt_BR` (`messages.json` with only `extName` and `extDescription`, LG-4), `icons/`, `fonts/` (woff2 and OFL licenses). Copied as is to `dist/`.
 - `vite.config.ts` (service worker and HTML pages, also holds the vitest config) and `vite.content.config.ts` (content script IIFE).

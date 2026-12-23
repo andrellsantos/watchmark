@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./options.css">
 </head>
 <body>
-  <header class="on-lime">
+  <header>
     <span class="brand" data-i18n="extName"></span>
     <nav>
       <a href="#file" data-tab="file" data-i18n="navFile"></a>
@@ -22,7 +22,7 @@
       <div class="col">
         <h1 id="fileTitle" data-i18n="fileTitle"></h1>
 
-        <div class="segmented" role="radiogroup" aria-labelledby="fileTitle">
+        <div class="segmented seg" role="radiogroup" aria-labelledby="fileTitle">
           <label><input type="radio" name="source" value="file"><span data-i18n="srcFile"></span></label>
           <label><input type="radio" name="source" value="url"><span data-i18n="srcUrl"></span></label>
           <label><input type="radio" name="source" value="text"><span data-i18n="srcText"></span></label>
@@ -89,7 +89,7 @@
 
         <fieldset>
           <legend class="lbl" data-i18n="appEffect"></legend>
-          <div class="segmented">
+          <div class="segmented seg">
             <label><input type="radio" name="mode" value="dim"><span data-i18n="modeDim"></span></label>
             <label><input type="radio" name="mode" value="badge"><span data-i18n="modeBadge"></span></label>
             <label><input type="radio" name="mode" value="hide"><span data-i18n="modeHide"></span></label>
