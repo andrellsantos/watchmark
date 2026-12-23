@@ -1,0 +1,394 @@
+[
+ {
+  "en": "Mark seen videos",
+  "pt": "Marcar vídeos já vistos"
+ },
+ {
+  "en": "Marking is off",
+  "pt": "Marcação desligada"
+ },
+ {
+  "en": "Open settings",
+  "pt": "Abrir configurações"
+ },
+ {
+  "en": "Choose your MD file",
+  "pt": "Escolha seu arquivo MD"
+ },
+ {
+  "en": "It holds the link and title of the videos you have seen.",
+  "pt": "Ele guarda o link e o título dos vídeos que você já viu."
+ },
+ {
+  "en": "Choose file",
+  "pt": "Escolher arquivo"
+ },
+ {
+  "en": "Create a new file",
+  "pt": "Criar um arquivo novo"
+ },
+ {
+  "en": "Allow the file again",
+  "pt": "Libere o arquivo de novo"
+ },
+ {
+  "en": "Allow access",
+  "pt": "Liberar acesso"
+ },
+ {
+  "en": "Use another file",
+  "pt": "Trocar de arquivo"
+ },
+ {
+  "en": "Change file",
+  "pt": "Trocar arquivo"
+ },
+ {
+  "en": "MD file",
+  "pt": "Arquivo MD"
+ },
+ {
+  "en": "Appearance",
+  "pt": "Aparência"
+ },
+ {
+  "en": "Detection",
+  "pt": "Detecção"
+ },
+ {
+  "en": "Read the file again",
+  "pt": "Ler o arquivo de novo"
+ },
+ {
+  "en": "Video list",
+  "pt": "Lista de vídeos"
+ },
+ {
+  "en": "Read only. Marked videos are kept in the extension.",
+  "pt": "Só leitura. Vídeos marcados ficam guardados na extensão."
+ },
+ {
+  "en": "Reread automatically",
+  "pt": "Reler sozinho"
+ },
+ {
+  "en": "When YouTube opens and every 5 minutes",
+  "pt": "Ao abrir o YouTube e a cada 5 minutos"
+ },
+ {
+  "en": "Save when I mark a video",
+  "pt": "Gravar quando eu marcar um vídeo"
+ },
+ {
+  "en": "Adds title and link to the list",
+  "pt": "Adiciona título e link à lista"
+ },
+ {
+  "en": "Counts as seen",
+  "pt": "Conta como visto"
+ },
+ {
+  "en": "Section name",
+  "pt": "Nome da seção"
+ },
+ {
+  "en": "No title",
+  "pt": "Sem título"
+ },
+ {
+  "en": "Seen",
+  "pt": "Visto"
+ },
+ {
+  "en": "Not counted",
+  "pt": "Não conta"
+ },
+ {
+  "en": "No link",
+  "pt": "Sem link"
+ },
+ {
+  "en": "Connected, read just now",
+  "pt": "Conectado, lido agora"
+ },
+ {
+  "en": "On this computer",
+  "pt": "No computador"
+ },
+ {
+  "en": "On the web",
+  "pt": "Na web"
+ },
+ {
+  "en": "Paste text",
+  "pt": "Colar texto"
+ },
+ {
+  "en": "Only items checked with [x]",
+  "pt": "Só itens marcados com [x]"
+ },
+ {
+  "en": "Any video link in the file",
+  "pt": "Qualquer link de vídeo no arquivo"
+ },
+ {
+  "en": "Only links in one section",
+  "pt": "Só links de uma seção"
+ },
+ {
+  "en": "Thumbnail effect",
+  "pt": "Efeito na thumb"
+ },
+ {
+  "en": "Dim",
+  "pt": "Esmaecer"
+ },
+ {
+  "en": "Badge only",
+  "pt": "Só selo"
+ },
+ {
+  "en": "Hide",
+  "pt": "Ocultar"
+ },
+ {
+  "en": "The card leaves the page and the next ones take its place.",
+  "pt": "O card some da página e os próximos ocupam o lugar."
+ },
+ {
+  "en": "Dim strength",
+  "pt": "Força do esmaecido"
+ },
+ {
+  "en": "Badge text",
+  "pt": "Texto do selo"
+ },
+ {
+  "en": "Badge color",
+  "pt": "Cor do selo"
+ },
+ {
+  "en": "Badge corner",
+  "pt": "Canto do selo"
+ },
+ {
+  "en": "Lime",
+  "pt": "Limão"
+ },
+ {
+  "en": "Orange",
+  "pt": "Laranja"
+ },
+ {
+  "en": "Pink",
+  "pt": "Rosa"
+ },
+ {
+  "en": "White",
+  "pt": "Branco"
+ },
+ {
+  "en": "Top left",
+  "pt": "Alto esq."
+ },
+ {
+  "en": "Top right",
+  "pt": "Alto dir."
+ },
+ {
+  "en": "Bottom left",
+  "pt": "Baixo esq."
+ },
+ {
+  "en": "Bottom right",
+  "pt": "Baixo dir."
+ },
+ {
+  "en": "Link ID",
+  "pt": "ID do link"
+ },
+ {
+  "en": "Works even if the channel changes the title or thumbnail",
+  "pt": "Acerta mesmo se o canal trocar o título ou a capa"
+ },
+ {
+  "en": "Video title",
+  "pt": "Título do vídeo"
+ },
+ {
+  "en": "Ignores case, accents and punctuation. Fails if the channel changes the title",
+  "pt": "Ignora maiúsculas, acentos e pontuação. Falha se o canal trocar o título"
+ },
+ {
+  "en": "Where to mark",
+  "pt": "Onde marcar"
+ },
+ {
+  "en": "Test a video",
+  "pt": "Testar um vídeo"
+ },
+ {
+  "en": "Paste a link or a title",
+  "pt": "Cole um link ou um título"
+ },
+ {
+  "en": "Examples",
+  "pt": "Exemplos"
+ },
+ {
+  "en": "Home",
+  "pt": "Página inicial"
+ },
+ {
+  "en": "Subscriptions",
+  "pt": "Inscrições"
+ },
+ {
+  "en": "Channel page",
+  "pt": "Página do canal"
+ },
+ {
+  "en": "Members only",
+  "pt": "Só para membros"
+ },
+ {
+  "en": "Search results",
+  "pt": "Resultados de busca"
+ },
+ {
+  "en": "Recommended",
+  "pt": "Recomendados"
+ },
+ {
+  "en": "Not on the list",
+  "pt": "Fora da lista"
+ },
+ {
+  "en": "Already seen",
+  "pt": "Já visto"
+ },
+ {
+  "en": "Recognized by the link ID.",
+  "pt": "Reconhecido pelo ID do link."
+ },
+ {
+  "en": "Recognized by the title.",
+  "pt": "Reconhecido pelo título."
+ },
+ {
+  "en": "Nothing to test",
+  "pt": "Nada para testar"
+ },
+ {
+  "en": "Paste a link or type a video title.",
+  "pt": "Cole um link ou escreva o título de um vídeo."
+ },
+ {
+  "en": "Link without an ID",
+  "pt": "Link sem ID"
+ },
+ {
+  "en": "Check that the address is a YouTube video.",
+  "pt": "Confira se o endereço é de um vídeo do YouTube."
+ },
+ {
+  "en": "Option turned off",
+  "pt": "Opção desligada"
+ },
+ {
+  "en": "Turn on “Link ID” to test a link.",
+  "pt": "Ligue “ID do link” para testar um link."
+ },
+ {
+  "en": "Turn on “Video title” to test a title.",
+  "pt": "Ligue “Título do vídeo” para testar um texto."
+ },
+ {
+  "en": "{seen} of {total} seen here",
+  "pt": "{seen} de {total} já vistos aqui"
+ },
+ {
+  "en": "{count} seen videos in the list",
+  "pt": "{count} vídeos vistos na lista"
+ },
+ {
+  "en": "1 seen video in the list",
+  "pt": "1 vídeo visto na lista"
+ },
+ {
+  "en": "Connected, read {n} min ago",
+  "pt": "Conectado, lido há {n} min"
+ },
+ {
+  "en": "For now, the last read is used, from {date}.",
+  "pt": "Por enquanto vale a última leitura, de {date}."
+ },
+ {
+  "en": "This ID is not marked as seen in {file}.",
+  "pt": "Este ID não está como visto em {file}."
+ },
+ {
+  "en": "No seen video has this title in {file}.",
+  "pt": "Nenhum vídeo visto tem este título em {file}."
+ },
+ {
+  "en": "Mark as seen",
+  "pt": "Marcar como visto"
+ },
+ {
+  "en": "Remove from seen list",
+  "pt": "Tirar da lista de vistos"
+ },
+ {
+  "en": "Added to {file}",
+  "pt": "Adicionado a {file}"
+ },
+ {
+  "en": "Removed from {file}",
+  "pt": "Removido de {file}"
+ },
+ {
+  "en": "Undo",
+  "pt": "Desfazer"
+ },
+ {
+  "en": "Marked in WatchMark only",
+  "pt": "Marcado só no WatchMark"
+ },
+ {
+  "en": "Unmarked in WatchMark only",
+  "pt": "Desmarcado só no WatchMark"
+ },
+ {
+  "en": "This line has other text. Edit it in the file.",
+  "pt": "Esta linha tem outro texto. Edite no arquivo."
+ },
+ {
+  "en": "Open YouTube to see your marks",
+  "pt": "Abra o YouTube para ver suas marcas"
+ },
+ {
+  "en": "Language",
+  "pt": "Idioma"
+ },
+ {
+  "en": "# Seen videos",
+  "pt": "# Vídeos vistos"
+ },
+ {
+  "en": "seen-videos.md",
+  "pt": "videos-vistos.md"
+ },
+ {
+  "en": "Seen (badge)",
+  "pt": "Já vi"
+ },
+ {
+  "en": "Title",
+  "pt": "Título"
+ },
+ {
+  "en": "Link",
+  "pt": "Link"
+ }
+]
